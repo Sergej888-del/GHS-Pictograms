@@ -119,6 +119,24 @@
   document.addEventListener('click', dirOut, true);
   document.addEventListener('auxclick', dirOut, true);
 
+  // ---- s117: clicks on the directory entry points -> GA4 + Umami `directory_cta`
+  // placement = header | header-mobile | band | band-cat; context = page type of the band; category = section or hub.
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = t && t.closest ? t.closest('a[data-dir-cta]') : null;
+    if (!a) return;
+    var ev = {
+      placement: a.getAttribute('data-dir-cta') || 'unknown',
+      context: a.getAttribute('data-dir-cta-ctx') || 'none',
+      category: a.getAttribute('data-dir-cta-cat') || 'hub',
+      page: location.pathname
+    };
+    gtag('event', 'directory_cta', ev);
+    if (window.umami && typeof window.umami.track === 'function') {
+      window.umami.track('directory_cta', ev);
+    }
+  }, true);
+
   // ---- Cookie consent banner -------------------------------------------------
   (function () {
     var KEY = 'ga-consent';

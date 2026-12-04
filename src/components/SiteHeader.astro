@@ -26,8 +26,11 @@ interface Props {
  * состоит больше чем из одной страницы.
  */
 import { BRANCHES } from '../lib/labelMakerHub'
+import { loadDirectory } from '../lib/directoryData'
 
 const { sdsCount = '109', animateMark = false } = Astro.props
+// s117: live directory count for the header link - same build snapshot as /directory/ (loadDirectory is cached per build).
+const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === 'live').length
 ---
 
 <header class="sh-header">
@@ -60,7 +63,8 @@ const { sdsCount = '109', animateMark = false } = Astro.props
       <a href="/#pictograms">Pictograms</a>
       {/* ⭐ s93 (№148): каталог — в шапке на всех ~4 600 страницах, не только в подвале главной.
           Клики по вендорам — та цифра, что идёт в письма «you are listed»; подвал её не даёт. */}
-      <a href="/directory/">Directory</a>
+      {/* s117: the link stands out (outline + live count) - the directory needs the traffic the tools already get. */}
+      <a href="/directory/" class="sh-dir" data-dir-cta="header">Directory<span class="sh-dir-n">{dirLiveCount}</span></a>
       {/* ⚠ session 87 (№136): «About» в шапке, а не только в подвале — адресат
           письма с просьбой о ссылке ищет «кто это» там, где ищут все. */}
       <a href="/about/">About</a>
@@ -136,7 +140,7 @@ const { sdsCount = '109', animateMark = false } = Astro.props
     <a href="/ghs-label-maker/osha/">OSHA HazCom labels</a>
     <a href="/ghs-label-maker/clp-eu/">EU CLP labels</a>
     <a href="/ghs-label-maker/templates/">Label size templates</a>
-    <a href="/directory/">Tools &amp; services directory</a>
+    <a href="/directory/" data-dir-cta="header-mobile">Tools &amp; services directory · {dirLiveCount} vendors</a>
     <a href="/about/">About this site</a>
     <a href="/ghs-label-maker/" class="sh-cta mobile-cta">Build a label</a>
   </div>
@@ -297,6 +301,24 @@ const { sdsCount = '109', animateMark = false } = Astro.props
   .sh-nav .caret {
     font-size: 9px;
     opacity: 0.7;
+  }
+  .sh-nav a.sh-dir {
+    border: 1px solid rgba(94, 234, 212, 0.55);
+    color: #ffffff;
+  }
+  .sh-nav a.sh-dir:hover {
+    border-color: #5eead4;
+    background: rgba(94, 234, 212, 0.12);
+  }
+  .sh-dir-n {
+    margin-left: 2px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.5;
   }
   .sh-cta {
     background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);

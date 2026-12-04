@@ -6,6 +6,7 @@
 import '../styles/global.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
 import NewsletterCtaBand from '../components/NewsletterCtaBand.astro'
+import DirectoryCtaBand from '../components/DirectoryCtaBand.astro'
 import SiteHeader from '../components/SiteHeader.astro'
 import SiteFooter from '../components/SiteFooter.astro'
 
@@ -148,6 +149,8 @@ const canonicalURL = canonical
       <slot />
     </main>
 
+    {/* s117: large entry point into the directory on every page (not on /directory/*); guard dir-cta-band */}
+    <DirectoryCtaBand path={rawPath} />
     <NewsletterCtaBand />
     <SiteFooter />
   </body>

@@ -1,0 +1,228 @@
+---
+// s117 (04.12.2026): a large entry point into /directory/ on every page built with Layout.astro.
+// Why: in 90 days the directory had ~37 visitors from search while the site gets ~110 search visits a day -
+// almost nobody walked from the tools, SDS and substance pages into the directory. One header link was not enough.
+// The headline follows the page type (what the visitor came for); the button and the six section links are the same
+// everywhere. Numbers come from the same build snapshot as /directory/ (loadDirectory is cached per build).
+// Not rendered on /directory/* (the visitor is already there). The homepage builds its own section (#directory).
+// Rules of the directory hold here too: no ratings, no "best", no vendor names - only counts and what a section is for.
+// Clicks: data-dir-cta -> GoogleAnalytics.astro sends `directory_cta` (placement, context, page) to GA4 and Umami.
+// Guard: check:dist `dir-cta-band`.
+import { CATEGORIES, categoryHref, entriesInCategory } from '../lib/directoryModel'
+import { loadDirectory } from '../lib/directoryData'
+
+interface Props {
+  /** Path of the page, as Layout.astro sees it (Astro.url.pathname). */
+  path: string
+}
+const { path } = Astro.props
+
+const hidden = path.startsWith('/directory/') || path === '/directory'
+
+const { entries, facts } = await loadDirectory()
+const live = entries.filter((e) => e.state === 'live')
+const countries = new Set(live.map((e) => e.hq_country).filter((c): c is string => !!c && c !== '??')).size
+
+type Ctx = 'sds' | 'labels' | 'substances' | 'tools' | 'general'
+const ctx: Ctx =
+  path.startsWith('/sds/') || path.startsWith('/sds-sections/') || path.startsWith('/compliance/sds/')
+    ? 'sds'
+    : path.startsWith('/ghs-label-maker') || path.startsWith('/pictogram') || path.startsWith('/ghs/') || path.startsWith('/label')
+      ? 'labels'
+      : path.startsWith('/substances/') || path.startsWith('/un/') || path.startsWith('/h-statements/') || path.startsWith('/p-statements/')
+        ? 'substances'
+        : path.startsWith('/tools/')
+          ? 'tools'
+          : 'general'
+
+const COPY: Record<Ctx, { h: string; p: string; focus: string[] }> = {
+  sds: {
+    h: 'Writing safety data sheets for your own products?',
+    p: 'Compare SDS authoring software and SDS writing services side by side: published prices, countries and languages covered, and what each vendor’s own terms say it is — and is not — responsible for.',
+    focus: ['sds-authoring-software', 'authoring-services-consultants'],
+  },
+  labels: {
+    h: 'Printing GHS labels beyond a one-off?',
+    p: 'Compare GHS label software, label printers and labelling systems that print from your SDS data: prices, jurisdictions and data sources, each fact linked to the vendor’s own page.',
+    focus: ['label-design-printing', 'sds-authoring-software'],
+  },
+  substances: {
+    h: 'Need the supplier’s SDS, not just the substance data?',
+    p: 'Free SDS search services, chemical safety databases and SDS management software — who runs each, what it covers and what it costs, with the source of every fact.',
+    focus: ['regulatory-databases', 'sds-management'],
+  },
+  tools: {
+    h: 'Classifying mixtures for real products?',
+    p: 'When a free calculator is not enough: SDS authoring software and SDS writing services compared on published prices, jurisdictions, languages and the liability their terms accept.',
+    focus: ['sds-authoring-software', 'authoring-services-consultants'],
+  },
+  general: {
+    h: 'Choosing SDS software or an SDS service?',
+    p: 'One directory of SDS authoring and management software, GHS label systems, chemical safety databases and SDS writing services — published prices, countries, languages and the vendor’s own terms, every fact with its source.',
+    focus: ['sds-authoring-software', 'sds-management'],
+  },
+}
+const copy = COPY[ctx]
+
+const sections = CATEGORIES.filter((c) => c.slug !== 'closed').map((c) => ({
+  slug: c.slug,
+  href: categoryHref(c.slug),
+  label: c.eyebrow.replace('Directory · ', ''),
+  n: entriesInCategory(live, c.slug, facts).length,
+  focus: copy.focus.includes(c.slug),
+}))
+sections.sort((a, b) => Number(b.focus) - Number(a.focus))
+---
+{
+  !hidden && (
+    <section class="dcb" aria-labelledby="dcb-h" data-dir-cta-band={ctx} data-dir-cta-n={live.length}>
+      <div class="dcb-bar" aria-hidden="true" />
+      <div class="dcb-wrap">
+        <div class="dcb-main">
+          <p class="dcb-eyebrow">
+            GHS Tools &amp; Services Directory · {live.length} vendors · {countries} countries · listed, never ranked
+          </p>
+          <h2 id="dcb-h" class="dcb-h">{copy.h}</h2>
+          <p class="dcb-p">{copy.p}</p>
+          <a href="/directory/" class="dcb-btn" data-dir-cta="band" data-dir-cta-ctx={ctx}>
+            Compare {live.length} vendors →
+          </a>
+          <p class="dcb-note">Free to use. Order is never sold. Vendors can claim their listing for free.</p>
+        </div>
+        <ul class="dcb-cats">
+          {sections.map((s) => (
+            <li>
+              <a href={s.href} class={s.focus ? 'dcb-cat is-focus' : 'dcb-cat'} data-dir-cta="band-cat" data-dir-cta-ctx={ctx} data-dir-cta-cat={s.slug}>
+                <span class="dcb-cat-label">{s.label}</span>
+                <span class="dcb-cat-n">{s.n} listed →</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .dcb {
+    position: relative;
+    background: linear-gradient(135deg, #062a78 0%, #0b1f4d 60%, #0f172a 100%);
+    color: #ffffff;
+  }
+  .dcb-bar {
+    height: 4px;
+    background: linear-gradient(90deg, #0d9488 0%, #1e3a8a 50%, #f97316 100%);
+  }
+  .dcb-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 24px 52px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: center;
+  }
+  .dcb-eyebrow {
+    margin: 0 0 12px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #5eead4;
+  }
+  .dcb-h {
+    margin: 0;
+    font-family: var(--font-heading, var(--font-body));
+    font-size: clamp(26px, 3.2vw, 36px);
+    line-height: 1.15;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .dcb-p {
+    margin: 14px 0 26px;
+    max-width: 620px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #cbd5e1;
+  }
+  .dcb-btn {
+    display: inline-block;
+    background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 16px 28px;
+    border-radius: 10px;
+    box-shadow: 0 10px 24px rgba(249, 115, 22, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .dcb-btn:hover {
+    background: linear-gradient(180deg, #fdba74 0%, #ea580c 100%);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px rgba(249, 115, 22, 0.5);
+  }
+  .dcb-note {
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+  .dcb-cats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .dcb-cat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    padding: 14px 16px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #e2e8f0;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dcb-cat:hover {
+    border-color: #5eead4;
+    background: rgba(94, 234, 212, 0.08);
+  }
+  .dcb-cat.is-focus {
+    border-color: rgba(249, 115, 22, 0.7);
+    background: rgba(249, 115, 22, 0.1);
+  }
+  .dcb-cat-label {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #ffffff;
+  }
+  .dcb-cat-n {
+    font-size: 13px;
+    color: #94a3b8;
+  }
+  @media (max-width: 860px) {
+    .dcb-wrap {
+      grid-template-columns: 1fr;
+      gap: 28px;
+      padding: 40px 20px 44px;
+    }
+    .dcb-btn {
+      display: block;
+      text-align: center;
+    }
+  }
+  @media (max-width: 480px) {
+    .dcb-cats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

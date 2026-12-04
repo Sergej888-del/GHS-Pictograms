@@ -8500,6 +8500,59 @@ const CHECKS: Check[] = [
     },
   },
   {
+    id: 'dir-cta-band',
+    group: 'Directory',
+    title: 'Вход в каталог на каждой странице (s117): блок перед подвалом на всех страницах Layout кроме /directory/*, число вендоров = live в базе, шесть разделов; в шапке число = live',
+    run: async () => {
+      const rows = await selectAll<{ id: number; state: string }>('directory_entries', 'id, state', (q) => q.order('id'))
+      const live = rows.filter((r) => r.state === 'live').length
+      const expectCats = DIR_CATEGORIES.filter((c) => c.slug !== 'closed').map((c) => c.slug)
+      // Provenance strip of Layout.astro; the standalone homepage repeats it, so index.html is skipped by name
+      // (the homepage has its own #directory section, guarded by dir-entry-points).
+      const LAYOUT_MARK = 'published regulations — verify against your supplier'
+      const problems: string[] = []
+      let layoutPages = 0
+      let withBand = 0
+      let headerCounts = 0
+      const ctx = new Map<string, number>()
+      for (const { rel, html } of allPages()) {
+        const hm = html.match(/class="sh-dir-n"[^>]*>(\d+)</)
+        if (hm) {
+          headerCounts++
+          if (Number(hm[1]) !== live && problems.length < 40) problems.push(`${rel}: в шапке ${hm[1]} вендоров, в базе live ${live}`)
+        }
+        if (rel === 'index.html' || !html.includes(LAYOUT_MARK)) continue
+        layoutPages++
+        const inDir = rel.startsWith('directory/') || rel.startsWith('directory\\')
+        const m = html.match(/data-dir-cta-band="([a-z]+)" data-dir-cta-n="(\d+)"/)
+        if (inDir) {
+          if (m && problems.length < 40) problems.push(`${rel}: блок-вход стоит на странице самого каталога`)
+          continue
+        }
+        if (!m) {
+          if (problems.length < 40) problems.push(`${rel}: нет блока-входа в каталог`)
+          continue
+        }
+        withBand++
+        ctx.set(m[1], (ctx.get(m[1]) ?? 0) + 1)
+        if (Number(m[2]) !== live && problems.length < 40) problems.push(`${rel}: в блоке ${m[2]} вендоров, в базе live ${live}`)
+        if (!html.includes('data-dir-cta="band"')) problems.push(`${rel}: в блоке нет главной кнопки`)
+        const cats = [...html.matchAll(/data-dir-cta-cat="([^"]+)"/g)].map((x) => x[1])
+        const miss = expectCats.filter((c) => !cats.includes(c))
+        if (miss.length && problems.length < 40) problems.push(`${rel}: в блоке нет разделов ${miss.join(', ')}`)
+      }
+      if (layoutPages === 0) problems.push('не нашёл ни одной страницы Layout (маркер полосы Provenance сменился?)')
+      if (headerCounts === 0) problems.push('в шапке нет числа вендоров (class="sh-dir-n")')
+      return {
+        id: 'dir-cta-band', group: 'Directory', ok: problems.length === 0,
+        headline: problems.length === 0
+          ? `блок на ${withBand} страницах из ${layoutPages} (Layout без /directory/), ${live} вендоров; число в шапке на ${headerCounts} страницах`
+          : `проблем: ${problems.length}`,
+        detail: problems.length ? problems : [[...ctx.entries()].map(([k, v]) => `${k} ${v}`).join(' · ')],
+      }
+    },
+  },
+  {
     id: 'dir-claimed',
     group: 'Directory',
     title: 'Заявленная запись: «Verified by owner · дата», логотип и слова владельца только при tier ≥ claimed; скриншот и Contact — только featured; истёкший featured печатается как claimed (s96)',
