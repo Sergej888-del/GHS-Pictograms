@@ -8559,8 +8559,8 @@ const CHECKS: Check[] = [
     run: async () => {
       const rows = await selectAll<{ id: number; slug: string; category: string; state: string; tier: string; title: string; claimed_on: string | null; owner_confirmed_on: string | null; featured_from: string | null; featured_until: string | null; logo_path: string | null; owner_description: string | null; pricing_url: string | null; terms_url: string | null; screenshot_path: string | null; contact_url: string | null }>(
         'directory_entries', 'id, slug, category, state, tier, title, claimed_on, owner_confirmed_on, featured_from, featured_until, logo_path, owner_description, pricing_url, terms_url, screenshot_path, contact_url', (q) => q.order('id'))
-      const facts = await selectAll<{ id: number; entry_id: number; kind: string; confirmed: boolean | null; provided_by: string }>(
-        'directory_facts', 'id, entry_id, kind, confirmed, provided_by', (q) => q.eq('provided_by', 'owner').order('id'))
+      const facts = await selectAll<{ id: number; entry_id: number; kind: string; confirmed: boolean | null; provided_by: string; status: string | null; source_kind: string | null }>(
+        'directory_facts', 'id, entry_id, kind, confirmed, provided_by, status, source_kind', (q) => q.eq('provided_by', 'owner').order('id'))
       assertAscii('dir-claimed', ['data-dir-claimed', 'data-dir-verified-mini', 'dir-hero-verified', 'data-dir-owner-desc', 'data-dir-contact', 'data-dir-screenshot', 'data-dir-owner-links', 'data-dir-owner-fact', 'stated by the vendor'])
       const problems: string[] = []
       let claimed = 0
@@ -8610,7 +8610,10 @@ const CHECKS: Check[] = [
         }
         if (shown.screenshot && r.screenshot_path && !existsSync(join(DIST, 'directory-screenshots', r.screenshot_path))) problems.push(`${rel}: файла dist/directory-screenshots/${r.screenshot_path} нет`)
         // ④ Факты владельца без подтверждения — с подписью «stated by the vendor».
-        const ownerFacts = facts.filter((f) => f.entry_id === r.id && f.confirmed !== true)
+        // s117 (Chemply): считаются только факты, которые карточка печатает, — тем же printable(), что у карточки.
+        // Вид из UNPRINTED_KINDS (legal_entity и др. — данные отчёта) и status ≠ yes на странице не стоят вовсе,
+        // подписи им не положено: юрлицо владельца 18269 считалось «потерянной подписью».
+        const ownerFacts = facts.filter((f) => f.entry_id === r.id && f.confirmed !== true && dirPrintable(f as any))
         const stated = (html.match(/data-dir-owner-fact/g) ?? []).length
         if (ownerFacts.length && !has('stated by the vendor')) problems.push(`${rel}: ${ownerFacts.length} фактов владельца без подписи «stated by the vendor»`)
         if (stated !== ownerFacts.filter((f) => f.kind !== 'responsibility').length && ownerFacts.length) problems.push(`${rel}: фактов владельца с подписью ${stated}, в базе неподтверждённых ${ownerFacts.length}`)
