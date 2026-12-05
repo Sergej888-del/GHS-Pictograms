@@ -88,6 +88,10 @@ import { displayValue as vocabDisplayValue } from '../src/lib/directoryVocab'
 // s108 (A1b): география общего вида /directory/all/ — те же функции, по которым собрана страница.
 import { marketTokens as dirMarketTokens } from '../src/lib/directoryGeo'
 import { EMERGENCY_VERIFICATIONS } from '../src/lib/emergencyVocab'
+// s119: industry pages - the same functions the pages, the hub and the sitemap are built with
+import {
+  INDUSTRIES as DIR_INDUSTRIES, INDUSTRY_MIN_ENTRIES as DIR_INDUSTRY_MIN, builtIndustries as dirBuiltIndustries, industryHref as dirIndustryHref,
+} from '../src/lib/directoryIndustries'
 import type { LcssRecord } from '../src/lib/lcssProperties'
 // ⚠⚠ Раскладка «код знака → файл» берётся ИЗ ТОГО ЖЕ модуля, что и страница.
 // Списать сюда список кодов — значит завести вторую копию словаря, которая
@@ -9086,6 +9090,89 @@ const CHECKS: Check[] = [
         headline: problems.length === 0
           ? `${read} страниц со списками; data-svc и опции Service / Regime совпали с базой; строк с названной услугой: ${withService}`
           : `проблем: ${problems.length}`,
+        detail: problems.slice(0, 30),
+      }
+    },
+  },
+  {
+    id: 'dir-industries',
+    group: 'Directory',
+    title: 'Industry pages (s119): one page per industry at or above the threshold and no other; rows = live entries with a printable sector fact, in directory order; every quoted line has its source; hub, sitemap and directory home agree',
+    run: async () => {
+      const rows = await selectAll<{
+        id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
+        claimed_on: string | null; owner_confirmed_on: string | null; featured_until: string | null
+      }>('directory_entries', 'id, slug, category, state, tier, title, hq_country, claimed_on, owner_confirmed_on, featured_until', (q) => q.order('id'))
+      const facts = await selectAll<{ id: number; entry_id: number; kind: string; label: string | null; value: string; confirmed: boolean | null; source_kind: string | null; provided_by: string | null; status: string }>(
+        'directory_facts', 'id, entry_id, kind, label, value, confirmed, source_kind, provided_by, status', (q) => q.eq('kind', 'sector').order('id'))
+      const problems: string[] = []
+      const SITE_URL = 'https://ghspictograms.com'
+      // The same order and the same selection as the pages: orderEntries over live entries, then builtIndustries.
+      const ordered = dirOrderEntries(rows.filter((r) => r.state === 'live').map((r) => ({ ...r, tier: r.tier as any })))
+      const built = dirBuiltIndustries(ordered as any, facts as any)
+      const builtSlugs = built.map((x) => x.industry.slug)
+
+      if (new Set(DIR_INDUSTRIES.map((i) => i.slug)).size !== DIR_INDUSTRIES.length) problems.push('two industries share a slug')
+      if (DIR_CATEGORIES.some((c) => c.slug === 'industries')) problems.push('a category is named "industries": it would collide with the hub')
+
+      const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
+      const onDisk = pageSlugs('directory/industries')
+      for (const s of onDisk) if (!builtSlugs.includes(s)) problems.push(`extra page: directory/industries/${s}/ (below the threshold of ${DIR_INDUSTRY_MIN} or not an industry)`)
+
+      const hub = readPage('directory/industries/index.html')
+      if (built.length === 0) {
+        if (hub) problems.push('the hub is built although no industry reaches the threshold')
+      } else if (!hub) problems.push('no dist/directory/industries/index.html')
+      else {
+        if (!hub.includes(`rel="canonical" href="${SITE_URL}/directory/industries/"`)) problems.push('hub: canonical is not /directory/industries/')
+        if (/<meta[^>]+name="robots"[^>]+content="noindex/i.test(hub)) problems.push('hub: noindex')
+        if (!hub.includes('data-dir-principle')) problems.push('hub: no "Listed, not ranked"')
+        if (!sitemap.includes(`<loc>${SITE_URL}/directory/industries/</loc>`)) problems.push('hub is not in the sitemap')
+        const tiles = [...hub.matchAll(/data-ind-tile="([^"]+)" data-ind-n="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}`)
+        const want = built.map((x) => `${x.industry.slug}:${x.rows.length}`)
+        if (tiles.join(',') !== want.join(',')) problems.push(`hub tiles «${tiles.join(', ')}», database gives «${want.join(', ')}»`)
+      }
+
+      let quoted = 0
+      for (const { industry, rows: want } of built) {
+        const rel = `directory/industries/${industry.slug}`
+        const html = readPage(`${rel}/index.html`)
+        if (!html) { problems.push(`no ${rel}/`); continue }
+        if (!html.includes(`rel="canonical" href="${SITE_URL}${dirIndustryHref(industry.slug)}"`)) problems.push(`${rel}: canonical is not its own address`)
+        if (/<meta[^>]+name="robots"[^>]+content="noindex/i.test(html)) problems.push(`${rel}: noindex`)
+        if (!sitemap.includes(`<loc>${SITE_URL}${dirIndustryHref(industry.slug)}</loc>`)) problems.push(`${rel}: not in the sitemap`)
+        if (!html.includes(DIR_ORDER_NOTE)) problems.push(`${rel}: ORDER_NOTE is not printed verbatim`)
+        if (!html.includes('data-dir-principle')) problems.push(`${rel}: no "Listed, not ranked"`)
+        // Rows: exactly the expected entries, each once, in directory order.
+        const chunks = html.split('<tr').slice(1).filter((c) => c.slice(0, c.indexOf('>') + 1).includes('data-ind-row='))
+        const ids = chunks.map((c) => Number(c.match(/data-ind-row="(\d+)"/)?.[1]))
+        const wantIds = want.map((r) => r.entry.id)
+        if (ids.join(',') !== wantIds.join(',')) problems.push(`${rel}: rows ${ids.length}, database gives ${wantIds.length} (or the order differs)`)
+        // Quoted lines: one per printable sector fact of the page, each with a source link.
+        chunks.forEach((c, i) => {
+          const row = c.slice(0, c.indexOf('</tr>'))
+          const said = [...row.matchAll(/data-ind-said="(\d+)"/g)].map((m) => Number(m[1]))
+          const wantSaid = (want[i]?.said ?? []).map((f: any) => f.id)
+          if (said.join(',') !== wantSaid.join(',')) problems.push(`${rel}: entry #${ids[i]} quotes facts «${said.join(', ')}», database gives «${wantSaid.join(', ')}»`)
+          const sources = (row.match(/class="dir-src" href="https?:\/\/[^"]+" rel="nofollow noopener"/g) ?? []).length
+          if (sources !== said.length) problems.push(`${rel}: entry #${ids[i]} has ${said.length} quoted lines and ${sources} source links`)
+          quoted += said.length
+        })
+        for (const other of built) if (other.industry.slug !== industry.slug && !html.includes(`href="${dirIndustryHref(other.industry.slug)}"`)) problems.push(`${rel}: no link to ${other.industry.slug}`)
+      }
+      for (const i of DIR_INDUSTRIES) if (!builtSlugs.includes(i.slug) && sitemap.includes(`<loc>${SITE_URL}${dirIndustryHref(i.slug)}</loc>`)) problems.push(`${i.slug}: below the threshold but in the sitemap`)
+
+      const home = readPage('directory/index.html') ?? ''
+      if (built.length > 0) {
+        if (!home.includes('data-dir-hub-industries')) problems.push('directory home: no "By industry" block')
+        for (const x of built) if (!home.includes(`href="${dirIndustryHref(x.industry.slug)}"`)) problems.push(`directory home: no link to ${x.industry.slug}`)
+      } else if (home.includes('data-dir-hub-industries')) problems.push('directory home: "By industry" block without any page')
+
+      return {
+        id: 'dir-industries', group: 'Directory', ok: problems.length === 0,
+        headline: problems.length === 0
+          ? `${built.length} industry pages (${built.map((x) => `${x.industry.slug} ${x.rows.length}`).join(' · ')}); ${quoted} quoted lines, each with its source; hub, sitemap and directory home agree`
+          : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }
     },

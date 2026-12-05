@@ -1012,3 +1012,44 @@
 .dir-reference-tag { margin: 0; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 .dir-reference-link { display: inline-block; margin-top: 12px; font-weight: 600; color: var(--teal-700); }
 .dir-reference-link:hover { text-decoration: underline; }
+
+/* s119: industry pages (/directory/industries/). Numbers strip, the vendor's-words column, the list of other sectors. */
+.dir-ind-nums {
+  list-style: none;
+  margin: 18px 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.dir-ind-nums li {
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #fff;
+}
+.dir-ind-nums strong { display: block; font-size: 28px; line-height: 1.1; color: var(--ink); }
+.dir-ind-nums span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--ink-3); }
+.dir-table-ind { min-width: 920px; }
+.dir-table-ind td.c-said { max-width: 340px; }
+.dir-table-ind .dir-ind-said { display: block; margin: 0 0 4px; color: var(--ink); }
+.dir-table-ind .dir-ind-said:last-child { margin-bottom: 0; }
+.dir-table-ind .dir-ind-said a.dir-src { margin-left: 6px; font-size: 12px; color: var(--teal-700); text-decoration: underline; }
+.dir-table-ind td.c-num { text-align: center; font-variant-numeric: tabular-nums; }
+.dir-ind-others {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.dir-ind-others li {
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: #fff;
+  font-size: 14px;
+  color: var(--ink);
+}
+.dir-ind-others li .dir-cat-n { margin-left: 4px; color: var(--ink-3); font-size: 12.5px; }

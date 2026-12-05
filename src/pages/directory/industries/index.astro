@@ -1,0 +1,130 @@
+---
+// /directory/industries/ - hub of the industry pages (s119, src/lib/directoryIndustries.ts).
+//
+// Tiles: the industries that have a page (at least INDUSTRY_MIN_ENTRIES providers whose own website names the sector).
+// Below them: the other sectors vendors name, with the number of providers, as plain text (no page, no link).
+// No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../../layouts/Layout.astro'
+import '../../../styles/directory.css'
+import { SITE, formatDate } from '../../../lib/directoryModel'
+import { loadDirectory } from '../../../lib/directoryData'
+import { INDUSTRIES_HREF, INDUSTRY_MIN_ENTRIES, builtIndustries, industryHref, otherSectors } from '../../../lib/directoryIndustries'
+
+export const prerender = true
+
+const { entries, facts } = await loadDirectory()
+const built = builtIndustries(entries, facts)
+const others = otherSectors(entries, facts)
+const listed = new Set(built.flatMap((x) => x.rows.map((r) => r.entry.id))).size
+const lastVerified = entries.filter((e) => e.state === 'live').map((e) => e.last_verified).sort().at(-1) ?? null
+
+const title = 'SDS & Regulatory Providers by Industry | GHS Directory'
+const description =
+  'Find SDS authoring services, regulatory consultants and compliance software by the industry they name on their own websites: cosmetics, biocides, detergents, agrochemicals, pharma, chemicals, paints.'
+const canonical = `${SITE}${INDUSTRIES_HREF}`
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'GHS Tools & Services Directory by industry',
+  description,
+  url: canonical,
+  isPartOf: { '@type': 'CollectionPage', name: 'GHS Tools & Services Directory', url: `${SITE}/directory/` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: built.length,
+    itemListElement: built.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.industry.short, url: `${SITE}${industryHref(x.industry.slug)}` })),
+  },
+}
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'GHS Tools & Services Directory', item: `${SITE}/directory/` },
+    { '@type': 'ListItem', position: 2, name: 'Industries', item: canonical },
+  ],
+}
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumb)} />
+  </Fragment>
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>Industries</p>
+      <p class="hub-hero-eyebrow">Directory · By industry</p>
+      <h1>SDS and regulatory providers, by the industry they name</h1>
+      <p class="hub-hero-sub">
+        You make cosmetics, biocides, detergents or paints and need a safety data sheet, a label, a notification or the
+        software for them. These pages list the providers whose own websites say they work with your sector, in their
+        own words, with the page each line was read on.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">{built.length} industries</span>
+        <span class="hub-hero-chip">{listed} providers</span>
+        <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
+        {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-a">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Industries</p>
+      <h2 class="hub-h2">Pick your industry</h2>
+      <div class="dir-group">
+        <div class="hub-cards four">
+          {built.map(({ industry, rows }) => {
+            const countries = new Set(rows.map((r) => r.entry.hq_country).filter(Boolean)).size
+            return (
+              <a class="hub-card" href={industryHref(industry.slug)} data-ind-tile={industry.slug} data-ind-n={rows.length}>
+                <p class="tag">Industry</p>
+                <h3>{industry.short}</h3>
+                <p class="copy">Providers that say they work with {industry.makers}.</p>
+                <p class="dir-cat-n">{rows.length} providers · {countries} {countries === 1 ? 'country' : 'countries'}</p>
+              </a>
+            )
+          })}
+        </div>
+      </div>
+      <p class="hub-fine">
+        An industry has a page once at least {INDUSTRY_MIN_ENTRIES} providers name it. A provider that names several
+        industries stands on each of their pages.
+      </p>
+    </div>
+  </section>
+
+  {others.length > 0 && (
+    <section class="hub-sec-b">
+      <div class="hub-wrap">
+        <p class="hub-eyebrow navy">02 · Other sectors</p>
+        <h2 class="hub-h2">Other sectors vendors name</h2>
+        <p class="hub-sub">
+          These sectors are named on vendor websites too. They appear on each vendor’s card; none has a page of its own yet.
+        </p>
+        <ul class="dir-ind-others" data-ind-others>
+          {others.map((o) => <li>{o.value} <span class="dir-cat-n">{o.n}</span></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="hub-sec-white">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · How these pages are built</p>
+      <h2 class="hub-h2">Only what the vendor’s own website says</h2>
+      <p class="hub-sub">
+        A provider stands on an industry page for one reason: its own website names that sector, and we found those words
+        on the page when we last checked. A provider that is missing may still work with the sector; its website does not
+        say so in words we could confirm. Nothing is rated, and no position is paid for. Looking for a section instead?
+        <a href="/directory/">Back to the directory home</a>.
+      </p>
+    </div>
+  </section>
+</Layout>

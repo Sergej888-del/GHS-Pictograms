@@ -1,0 +1,254 @@
+---
+// /directory/industries/<slug>/ - one industry page of the directory (s119, src/lib/directoryIndustries.ts).
+//
+// Who stands here: live entries whose own website names the sector (a confirmed, printable `sector` fact).
+// Each row quotes the vendor's own words (the evidence of that fact) with a link to the page they were read on.
+// Order is orderEntries, as everywhere; ORDER_NOTE is printed verbatim. Nothing is rated.
+//
+// The static segment `industries` wins over [category] in Astro routing, the same way `emergency-numbers` does.
+// No regulatory block yet: its statements must be read in primary sources first (rule 4 of directoryIndustries.ts).
+// No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../../../layouts/Layout.astro'
+import DirectoryFilters from '../../../../components/DirectoryFilters.astro'
+import '../../../../styles/directory.css'
+import {
+  CATEGORIES, ORDER_NOTE, SITE, accentClassOfCategory, buildCard, categoryBySlug, categoryHref, countryName, effectiveTier, entryHref, formatDate,
+  hqTokensOf, opsTokensOf, orderEntries, outboundLink, printable,
+} from '../../../../lib/directoryModel'
+import { geoFilterOptions, geoProblems, geoSearchWords } from '../../../../lib/directoryGeo'
+import { loadDirectory } from '../../../../lib/directoryData'
+import { INDUSTRIES_HREF, INDUSTRY_MIN_ENTRIES, builtIndustries, industryHref, type Industry } from '../../../../lib/directoryIndustries'
+import { codeLabel } from '../../../../lib/directoryVocab'
+
+export const prerender = true
+
+export async function getStaticPaths() {
+  const { entries, facts } = await loadDirectory()
+  return builtIndustries(entries, facts).map(({ industry }) => ({ params: { industry: industry.slug }, props: { industry } }))
+}
+
+const { industry } = Astro.props as { industry: Industry }
+const { entries, facts } = await loadDirectory()
+const built = builtIndustries(orderEntries(entries.filter((e) => e.state === 'live')), facts)
+const mine = built.find((x) => x.industry.slug === industry.slug)
+if (!mine) throw new Error(`directory: industry page ${industry.slug} has fewer than ${INDUSTRY_MIN_ENTRIES} entries`)
+const rows = mine.rows.map((r) => ({ ...r, card: buildCard(r.entry, facts) }))
+const n = rows.length
+const others = built.filter((x) => x.industry.slug !== industry.slug)
+
+const geoBad = geoProblems(rows.map((r) => r.entry.hq_country), rows.flatMap((r) => r.card.facts.market ?? []).map((f) => f.detail))
+if (geoBad.length) throw new Error(`directory: ${geoBad.join('; ')}`)
+const hqOf = rows.map((r) => hqTokensOf(r.entry))
+const opsOf = rows.map((r) => opsTokensOf(r.card))
+const hqOpts = geoFilterOptions(hqOf, false)
+const opsOpts = geoFilterOptions(opsOf, true)
+const opsStated = opsOf.filter((t) => t.length > 0).length
+
+const sections = CATEGORIES.filter((c) => c.slug !== 'closed')
+  .map((c) => ({ value: c.slug, label: c.short, n: rows.filter((r) => r.entry.category === c.slug).length }))
+  .filter((s) => s.n > 0)
+
+// The sector in numbers: every figure is counted from the rows of this page at build time.
+const countries = new Set(rows.map((r) => r.entry.hq_country).filter(Boolean)).size
+const focused = rows.filter((r) => r.sectorsNamed <= 3).length
+const withPrice = rows.filter((r) => r.card.prices.length > 0).length
+const services = (r: (typeof rows)[number]) => (r.card.facts.service_scope ?? []).filter(printable).map((f) => f.value)
+// Service facts reach the page as printed labels (directoryData); the labels come from the vocabulary, not from a literal.
+const PCN = codeLabel('service_scope', 'pcn_notification')
+const AUTHORING = codeLabel('service_scope', 'sds_authoring')
+if (!PCN || !AUTHORING) throw new Error('directory: service_scope codes pcn_notification / sds_authoring are missing from the vocabulary')
+const statesPcn = rows.filter((r) => services(r).includes(PCN)).length
+const statesAuthoring = rows.filter((r) => services(r).includes(AUTHORING)).length
+const numbers = [
+  { n, label: n === 1 ? 'provider names this sector' : 'providers name this sector' },
+  { n: countries, label: countries === 1 ? 'country of head office' : 'countries of head office' },
+  { n: focused, label: 'name three sectors or fewer' },
+  { n: statesAuthoring, label: 'state SDS authoring as a service' },
+  { n: statesPcn, label: 'state poison centre notification' },
+  { n: withPrice, label: 'publish a price we could confirm' },
+]
+
+const lastVerified = rows.map((r) => r.entry.last_verified).sort().at(-1) ?? null
+const canonical = `${SITE}${industryHref(industry.slug)}`
+const sectionWords = sections.map((s) => `${s.n} under ${s.label}`).join(', ')
+const lead = `${n} providers in this directory say on their own websites that they work with ${industry.makers}: ${sectionWords}.`
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: industry.h1,
+  description: industry.description,
+  url: canonical,
+  isPartOf: { '@type': 'CollectionPage', name: 'GHS Tools & Services Directory', url: `${SITE}/directory/` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: n,
+    itemListOrder: 'https://schema.org/ItemListUnordered',
+    itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.entry.title, url: `${SITE}${entryHref(r.entry)}` })),
+  },
+}
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'GHS Tools & Services Directory', item: `${SITE}/directory/` },
+    { '@type': 'ListItem', position: 2, name: 'Industries', item: `${SITE}${INDUSTRIES_HREF}` },
+    { '@type': 'ListItem', position: 3, name: industry.short, item: canonical },
+  ],
+}
+const TOOLS = [
+  { href: '/ghs-label-maker/', name: 'GHS label maker' },
+  { href: '/tools/clp-mixture-classifier/', name: 'CLP mixture classifier' },
+  { href: '/tools/ate-mixture-calculator/', name: 'ATE mixture calculator' },
+  { href: '/tools/chemical-storage-compatibility/', name: 'Chemical storage compatibility' },
+]
+---
+
+<Layout title={industry.title} description={industry.description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumb)} />
+  </Fragment>
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb">
+        <a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>
+        <a href={INDUSTRIES_HREF}>Industries</a><span class="sep">/</span>{industry.short}
+      </p>
+      <p class="hub-hero-eyebrow">Directory · By industry</p>
+      <h1>{industry.h1}</h1>
+      <p class="hub-hero-sub" data-ind-lead>{lead}</p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">{n} listed</span>
+        <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
+        {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
+      </div>
+      <nav class="dir-subnav" aria-label="Other industries" data-ind-nav>
+        <a href={INDUSTRIES_HREF}>All industries →</a>
+        {others.map((x) => <a href={industryHref(x.industry.slug)}>{x.industry.short}</a>)}
+      </nav>
+    </div>
+  </section>
+
+  <section class="hub-sec-white">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · The sector in numbers</p>
+      <h2 class="hub-h2">What the listings on this page add up to</h2>
+      <ul class="dir-ind-nums" data-ind-numbers>
+        {numbers.map((x) => <li><strong>{x.n}</strong><span>{x.label}</span></li>)}
+      </ul>
+      <p class="hub-fine">
+        Counted from this page when the site was built. A service or a price is counted only when the vendor’s own page
+        states it and our re-check found it there.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · The list</p>
+      <h2 class="hub-h2">{n} providers that name this sector</h2>
+      <p class="hub-sub">
+        <span data-dir-order-note>{ORDER_NOTE}</span> The quoted words are the vendor’s own, with the page we read them on;
+        open a name for the full card with the source of every line.
+      </p>
+
+      <DirectoryFilters total={n} hq={hqOpts} ops={opsOpts} opsStated={opsStated} sections={sections} />
+
+      <div class="dir-table-wrap">
+        <table class="dir-table dir-table-all dir-table-ind" data-ind-table={industry.slug}>
+          <thead>
+            <tr><th>Name</th><th>Section</th><th>Based in</th><th>In the vendor’s words</th><th>Sectors named</th><th>Website</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const e = r.entry
+              const tier = effectiveTier(e)
+              const out = outboundLink(e)
+              const cat = categoryBySlug(e.category)
+              return (
+                <tr
+                  class={[tier !== 'listed' ? 'is-verified' : '', accentClassOfCategory(e.category)].filter(Boolean).join(' ') || undefined}
+                  data-ind-row={e.id}
+                  data-dir-row={e.id}
+                  data-dir-title={e.title}
+                  data-dir-tier={tier}
+                  data-section={e.category}
+                  data-geo={hqOf[i].join(' ')}
+                  data-ops={opsOf[i].join(' ')}
+                  data-search={[e.title, e.vendor, countryName(e.hq_country), ...geoSearchWords(e.hq_country), cat?.short, e.description, ...r.said.map((f) => f.evidence)].filter(Boolean).join(' | ').toLowerCase()}
+                >
+                  <td class="c-name">
+                    <a href={entryHref(e)}>{e.title}</a>
+                    {tier !== 'listed' && <span class="dir-all-ver">Verified by owner</span>}
+                    {e.vendor && <span class="v">{e.vendor}</span>}
+                  </td>
+                  <td>{cat ? <a class="dir-sect" href={categoryHref(cat.slug)}>{cat.short}</a> : <span class="no">—</span>}</td>
+                  <td>{countryName(e.hq_country) ?? <span class="no">—</span>}</td>
+                  <td class="c-said">
+                    {r.said.map((f) => (
+                      <span class="dir-ind-said" data-ind-said={f.id}>“{f.evidence ?? f.value}”<a class="dir-src" href={f.source_url} rel="nofollow noopener" target="_blank">source</a></span>
+                    ))}
+                  </td>
+                  <td class="c-num">{r.sectorsNamed}</td>
+                  <td>
+                    {out ? (
+                      <a class="dir-out-mini" href={out.href} rel={out.rel} target="_blank" data-dir-out={e.slug} data-dir-cat={e.category} data-dir-tier={tier} data-dir-place="table" title={`Open the ${e.title} website`}>Visit ↗</a>
+                    ) : (
+                      <span class="no">—</span>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p id="dir-empty" class="hub-note hub-hide">Nothing matches these filters. Use “Clear filters” to start again.</p>
+      <p class="hub-fine">
+        “Sectors named” is how many different sectors the vendor’s pages name in all: a vendor that names two works in a
+        narrower field than one that names fifteen. It is a count, not a score.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-b">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow navy">03 · How this list is built</p>
+      <h2 class="hub-h2">Only what the vendor’s own website says</h2>
+      <p class="hub-sub">
+        A provider stands on this page for one reason: its own website names this sector, and we found those words on the
+        page when we last checked. A provider that is missing may still work with {industry.makers}; its website does not
+        say so in words we could confirm. Nothing here is rated, and no position is paid for.
+      </p>
+      <p class="hub-sub" data-ind-tools>
+        Free tools on this site for the same work:
+        {TOOLS.map((t, i) => <>{i > 0 ? ' · ' : ' '}<a href={t.href}>{t.name}</a></>)}.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white">
+    <div class="hub-wrap">
+      <div class="hub-close-panel">
+        <div class="dots" aria-hidden="true"></div>
+        <h2>Is a listing wrong, or missing?</h2>
+        <p>
+          Owners can claim a listing for free and confirm or correct its facts, including the sectors they serve — open
+          the listing and use the form at the bottom. To suggest a provider we have not listed, use the form on the
+          <a href="/directory/#suggest">directory home page</a>.
+          {others.length > 0 && <> Other industries:{others.map((x, i) => <>{i > 0 ? ' · ' : ' '}<a href={industryHref(x.industry.slug)}>{x.industry.short}</a></>)}.</>}
+        </p>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { initDirectoryFilters } from '../../../../lib/directoryFilterClient'
+  initDirectoryFilters()
+</script>

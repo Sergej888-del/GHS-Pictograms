@@ -17,6 +17,7 @@ import { BRANCHES, TEMPLATES } from '../lib/labelMakerHub';
 // `entryIndexable`, что ставит noindex на странице записи; сторож dir-sitemap сверяет обе стороны.
 import { CATEGORIES, SUBCATEGORIES, categoryHref, entryHref, entryIndexable, subcategoryHref } from '../lib/directoryModel';
 import { loadDirectory } from '../lib/directoryData';
+import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../lib/directoryIndustries';
 import { emergencyPageExists } from '../lib/emergencyData';
 // s114: the report preview joins the sitemap only once it is public (same flag that drops its noindex) and built
 // (a snapshot with section G exists) — the same loadAiGapView that decides getStaticPaths of /reports/[issue].
@@ -340,11 +341,15 @@ async function fetchDirectorySitemapEntries() {
   const { entries, facts } = await loadDirectory();
   // s111: one reference page, listed only while it is built (at least one emergency row is live)
   const emergencyBuilt = await emergencyPageExists();
+  // s119: industry pages - the hub and every industry at or above the threshold (the same function the pages use)
+  const industries = builtIndustries(entries, facts);
   return [
     { url: '/directory/', changefreq: 'weekly', priority: '0.8' },
     // s110: public listing terms — the conditions vendors ask about before claiming
     { url: '/directory/terms/', changefreq: 'yearly', priority: '0.4' },
     ...(emergencyBuilt ? [{ url: '/directory/emergency-numbers/', changefreq: 'monthly', priority: '0.6' }] : []),
+    ...(industries.length ? [{ url: INDUSTRIES_HREF, changefreq: 'weekly', priority: '0.7' }] : []),
+    ...industries.map((x) => ({ url: industryHref(x.industry.slug), changefreq: 'weekly', priority: '0.7' })),
     ...CATEGORIES.map((c) => ({ url: categoryHref(c.slug), changefreq: 'weekly', priority: '0.75' })),
     // s96: четыре подраздела услуг — свои страницы под «sds translation services», «sds authoring services»
     ...SUBCATEGORIES.map((s) => ({ url: subcategoryHref(s.slug), changefreq: 'weekly', priority: '0.7' })),

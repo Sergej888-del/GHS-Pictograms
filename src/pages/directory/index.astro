@@ -20,6 +20,7 @@ import { loadDirectory } from '../../lib/directoryData'
 import { LEGAL_QUOTES, LEGAL_SUMMARY, LEGAL_DISCLAIMER, LEGAL_CHECKED } from '../../lib/directoryLegal'
 import { directoryAccentClass } from '../../lib/sectionAccent'
 import { loadEmergency } from '../../lib/emergencyData'
+import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../../lib/directoryIndustries'
 
 export const prerender = true
 
@@ -29,6 +30,8 @@ const { entries, facts } = await loadDirectory()
 const emergency = await loadEmergency()
 const emergencyBuilt = emergency.blocks.length > 0
 const listed = entries.filter((e) => e.state === 'live')
+// s119: industry pages - the block appears only while at least one industry page is built
+const industriesBuilt = builtIndustries(entries, facts)
 const closed = entries.filter((e) => e.state === 'closed')
 const notListed = entries
   .filter((e) => e.state === 'not-listed')
@@ -158,6 +161,17 @@ const jsonLd = {
         <button type="submit" class="dir-find-go">Show vendors</button>
         <a class="dir-find-all" href="/directory/all/" data-dir-find-all>Browse all {listed.length} listings →</a>
       </form>
+      {industriesBuilt.length > 0 && (
+        <div class="dir-reference" data-dir-hub-industries>
+          <p class="dir-reference-tag">By industry</p>
+          <h3 class="hub-h2" id="g-industries">Looking for providers that know your industry?</h3>
+          <p class="dir-group-rule">
+            Providers whose own websites say they work with your sector, in their own words:
+            {industriesBuilt.map((x, i) => <>{i > 0 ? ' · ' : ' '}<a href={industryHref(x.industry.slug)}>{x.industry.short} ({x.rows.length})</a></>)}.
+          </p>
+          <a class="dir-reference-link" href={INDUSTRIES_HREF}>See all {industriesBuilt.length} industries →</a>
+        </div>
+      )}
       {groupTiles.map(({ g, n, tiles }) => (
         <div data-dir-hub-group={g.slug} class={`dir-group ${directoryAccentClass(g.slug)}`}>
           <div class="dir-group-head">
