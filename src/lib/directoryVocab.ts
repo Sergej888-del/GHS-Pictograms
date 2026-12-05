@@ -526,7 +526,11 @@ export const V2_NEW_PUBLIC_KINDS: readonly string[] = PUBLIC_KINDS.filter((k) =>
 
 /** Versions whose new codes stay off the cards (rule 6). Empty the list, or drop a date, when the card may print them. */
 export const UNPRINTED_SINCE: readonly string[] = [V22_DATE]
-const UNPRINTED_CODES = new Set(CODES.filter((d) => d.since && UNPRINTED_SINCE.includes(d.since)).map((d) => `${d.vocab}|${d.code}`))
+// Both spellings: the database row carries the code, the pages get value-coded facts with the value already turned
+// into its printed label (directoryData -> displayValue), and both go through directoryModel.printable.
+const UNPRINTED_CODES = new Set(
+  CODES.filter((d) => d.since && UNPRINTED_SINCE.includes(d.since)).flatMap((d) => [`${d.vocab}|${d.code}`, `${d.vocab}|${d.label}`]),
+)
 /** The fact carries a code that is collected but not printed yet (v2.2 sectors of the user side, sector services, sector acts). */
 export function codeUnprinted(f: { kind: string; label?: string | null; value?: string | null }): boolean {
   const k = kindDef(f.kind)
