@@ -8210,7 +8210,7 @@ const CHECKS: Check[] = [
         'directory_entries', 'id, slug, category, state, tier, url', (q) => q.order('id'))
       // Порог «не тонкая» считается той же entryIndexable по тем же фактам, что видит сборка.
       const facts = await selectAll<{ entry_id: number; kind: string; confirmed: boolean | null; source_kind: string | null }>(
-        'directory_facts', 'id, entry_id, kind, confirmed, source_kind', (q) => q.order('id'))
+        'directory_facts', 'id, entry_id, kind, confirmed, source_kind, label, value, status', (q) => q.order('id'))
       const problems: string[] = []
       const expected = new Set<string>()
       let noindex = 0
@@ -8362,7 +8362,7 @@ const CHECKS: Check[] = [
         'directory_entries', 'id, slug, category, state', (q) => q.order('id'))
       // ⚠ provided_by участвует в printable (s96): цену владельца печатаем до подтверждения — с подписью.
       const facts = await selectAll<{ id: number; entry_id: number; kind: string; quote: string | null; confirmed: boolean | null; source_kind: string | null; provided_by: string }>(
-        'directory_facts', 'id, entry_id, kind, quote, confirmed, source_kind, provided_by', (q) => q.in('kind', DIR_GATED_KINDS as unknown as string[]).order('id'))
+        'directory_facts', 'id, entry_id, kind, quote, confirmed, source_kind, provided_by, label, value, status', (q) => q.in('kind', DIR_GATED_KINDS as unknown as string[]).order('id'))
       const byId = new Map(entries.map((e) => [e.id, e]))
       const problems: string[] = []
       let printed = 0
@@ -8560,7 +8560,7 @@ const CHECKS: Check[] = [
       const rows = await selectAll<{ id: number; slug: string; category: string; state: string; tier: string; title: string; claimed_on: string | null; owner_confirmed_on: string | null; featured_from: string | null; featured_until: string | null; logo_path: string | null; owner_description: string | null; pricing_url: string | null; terms_url: string | null; screenshot_path: string | null; contact_url: string | null }>(
         'directory_entries', 'id, slug, category, state, tier, title, claimed_on, owner_confirmed_on, featured_from, featured_until, logo_path, owner_description, pricing_url, terms_url, screenshot_path, contact_url', (q) => q.order('id'))
       const facts = await selectAll<{ id: number; entry_id: number; kind: string; confirmed: boolean | null; provided_by: string; status: string | null; source_kind: string | null }>(
-        'directory_facts', 'id, entry_id, kind, confirmed, provided_by, status, source_kind', (q) => q.eq('provided_by', 'owner').order('id'))
+        'directory_facts', 'id, entry_id, kind, confirmed, provided_by, status, source_kind, label, value', (q) => q.eq('provided_by', 'owner').order('id'))
       assertAscii('dir-claimed', ['data-dir-claimed', 'data-dir-verified-mini', 'dir-hero-verified', 'data-dir-owner-desc', 'data-dir-contact', 'data-dir-screenshot', 'data-dir-owner-links', 'data-dir-owner-fact', 'stated by the vendor'])
       const problems: string[] = []
       let claimed = 0
@@ -8770,7 +8770,7 @@ const CHECKS: Check[] = [
       const rows = await selectAll<{ id: number; slug: string; category: string; state: string; tier: string }>(
         'directory_entries', 'id, slug, category, state, tier', (q) => q.order('id'))
       const facts = await selectAll<{ entry_id: number; kind: string; confirmed: boolean | null; source_kind: string | null }>(
-        'directory_facts', 'id, entry_id, kind, confirmed, source_kind', (q) => q.order('id'))
+        'directory_facts', 'id, entry_id, kind, confirmed, source_kind, label, value, status', (q) => q.order('id'))
       const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
       const problems: string[] = []
       if (!sitemap) problems.push('нет dist/sitemap.xml')

@@ -43,6 +43,14 @@
  *                   accrediting body and scope or number, source_url = the register page, evidence = the register line.
  * Every one of them needs `evidence`: check:directory confirms a fact only by finding its evidence on the source page,
  * so a fact without it could never be confirmed and would never print.
+ *
+ * v2.2 (2026-12-05, 142-directory-vocab-v2-2-2026-12-05.sql) - industry block:
+ *   sector        - value = vocabulary code, label = sector.basis code (how the vendor states it). A vendor that names no
+ *                   customer industry gets ONE fact: value not_stated, status not_stated, no evidence, no label.
+ *   customer_role - value = vocabulary code; evidence mandatory.
+ *   regulation    - eight sector regimes added to REGULATION_LABELS. Act numbers were read on EUR-Lex on 2026-12-05:
+ *                   eli/reg/2012/528, eli/reg/2009/1223, eli/reg/2004/648, eli/reg/2026/405 (applies from 2029-09-23 and
+ *                   repeals 648/2004 from that date), eli/reg/2025/40, eli/reg/2023/988.
  */
 
 import { parseMarket } from './directoryGeo'
@@ -81,7 +89,11 @@ export const TURNAROUND_UNITS = ['working_days', 'days', 'hours', 'weeks'] as co
 export const TURNAROUND_LABELS = ['standard', 'express', 'translation', 'label'] as const
 
 /** Режимы, к которым относится названный акт. */
-export const REGULATION_LABELS = ['eu_sds_format', 'eu_clp_revision', 'us_hcs', 'ca_whmis', 'ghs_revision'] as const
+export const REGULATION_LABELS = [
+  'eu_sds_format', 'eu_clp_revision', 'us_hcs', 'ca_whmis', 'ghs_revision',
+  // v2.2: sector acts
+  'eu_biocides', 'eu_cosmetics', 'eu_detergents', 'eu_packaging', 'eu_product_safety', 'us_tsca', 'us_prop65', 'us_mocra',
+] as const
 /** Имена актов так, как их печатает каталог (evidence — как напечатал вендор). «GHS Rev. N» — по образцу GHS_REV_RE. */
 export const REGULATION_VALUES: Record<(typeof REGULATION_LABELS)[number], readonly string[]> = {
   eu_sds_format: ['Regulation (EU) 2020/878', 'Regulation (EU) 2015/830', 'Regulation (EU) No 453/2010'],
@@ -90,6 +102,15 @@ export const REGULATION_VALUES: Record<(typeof REGULATION_LABELS)[number], reado
   us_hcs: ['OSHA HCS 2024', 'OSHA HCS 2012', '29 CFR 1910.1200'],
   ca_whmis: ['WHMIS 2015', 'WHMIS 2023', 'Hazardous Products Regulations'],
   ghs_revision: [],
+  // v2.2. GB BPR = Regulation (EU) No 528/2012 as retained in Great Britain; recorded only when the vendor names it so.
+  eu_biocides: ['Regulation (EU) No 528/2012', 'GB BPR'],
+  eu_cosmetics: ['Regulation (EC) No 1223/2009'],
+  eu_detergents: ['Regulation (EC) No 648/2004', 'Regulation (EU) 2026/405'],
+  eu_packaging: ['Regulation (EU) 2025/40'],
+  eu_product_safety: ['Regulation (EU) 2023/988'],
+  us_tsca: ['TSCA'],
+  us_prop65: ['California Proposition 65'],
+  us_mocra: ['MoCRA'],
 }
 export const GHS_REV_RE = /^GHS Rev\. \d{1,2}$/
 
@@ -284,7 +305,14 @@ export function factNumberProblems(f: Loose): string[] {
   }
 
   // s109: service-provider kinds. Evidence is mandatory for all five (see the header); vocabularies are above.
-  if ((SERVICE_FACT_KINDS as readonly string[]).includes(kind)) {
+  // v2.2: the one «no customer industry named» fact of a vendor carries no evidence, label or detail
+  const sectorNotStated = kind === 'sector' && (f.status === 'not_stated' || value === 'not_stated')
+  if (sectorNotStated) {
+    if (f.status !== 'not_stated' || value !== 'not_stated') p.push('sector: value not_stated and status not_stated go together')
+    if (set('evidence') || set('label') || set('detail')) p.push('sector not_stated carries no evidence, label or detail')
+  }
+  if (kind === 'customer_role' && !set('evidence')) p.push('customer_role needs evidence (the word as printed on the source page)')
+  if ((SERVICE_FACT_KINDS as readonly string[]).includes(kind) && !sectorNotStated) {
     if (!set('evidence')) p.push(`${kind} needs evidence (the phrase as printed on the source page): without it the fact can never be confirmed or printed`)
     const detail = String(f.detail ?? '')
     if (kind === 'service_scope') {

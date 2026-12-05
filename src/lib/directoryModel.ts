@@ -41,7 +41,7 @@
 
 import { GEO, geoTokens, marketSummary, marketTokens } from './directoryGeo'
 import { SERVICE_FACT_KINDS, SERVICE_REGIMES } from './directoryNumbers'
-import { CODES, V2_NEW_PUBLIC_KINDS } from './directoryVocab'
+import { CODES, V2_NEW_PUBLIC_KINDS, codeUnprinted } from './directoryVocab'
 import { directoryAccentClass } from './sectionAccent'
 
 export const DIRECTORY_BASE = '/directory/'
@@ -397,6 +397,8 @@ export type FactKind =
   // v2.1 (2026-10-19): AI block and market facts; gated and unprinted like the other v2 kinds
   | 'ai_status' | 'ai_stance' | 'ai_governance' | 'ai_provider' | 'ai_pricing' | 'ai_disclaimer' | 'purchase_path' | 'support'
   | 'scale_claim' | 'quality_process' | 'free_offer'
+  // v2.2 (2026-12-05, 142-directory-vocab-v2-2-2026-12-05.sql): industry block; gated and unprinted
+  | 'customer_role'
 
 /**
  * s104: шесть видов, собранных при перепроверке (11.10). Решение Сергея тем же вечером: печатать сразу — но ТОЛЬКО
@@ -442,6 +444,15 @@ export const REGULATION_LABEL: Record<string, string> = {
   us_hcs: 'US HazCom',
   ca_whmis: 'Canada WHMIS',
   ghs_revision: 'UN GHS',
+  // v2.2: sector acts (not printed yet: directoryVocab.UNPRINTED_SINCE)
+  eu_biocides: 'Biocidal products',
+  eu_cosmetics: 'EU cosmetics',
+  eu_detergents: 'EU detergents',
+  eu_packaging: 'EU packaging and packaging waste',
+  eu_product_safety: 'EU general product safety',
+  us_tsca: 'US TSCA',
+  us_prop65: 'California Proposition 65',
+  us_mocra: 'US cosmetics (MoCRA)',
 }
 
 /** Из чего разрешено цитировать ответственность вендора (решение Сергея s93). */
@@ -507,11 +518,15 @@ export function legalSource(f: Pick<DirectoryFact, 'kind' | 'source_kind'>): boo
  * ⚠ `responsibility` проходит два гейта: подтверждена дословность И источник — юридический документ.
  */
 export function printable(
-  f: Pick<DirectoryFact, 'kind' | 'confirmed' | 'source_kind'> & { provided_by?: 'editor' | 'owner'; status?: DirectoryFact['status'] },
+  f: Pick<DirectoryFact, 'kind' | 'confirmed' | 'source_kind'> & {
+    provided_by?: 'editor' | 'owner'; status?: DirectoryFact['status']; label?: string | null; value?: string | null
+  },
 ): boolean {
   // s112: «no» and «not stated» are recorded for the report and never print; nor do kinds the card does not render yet
   if (f.status != null && f.status !== 'yes') return false
   if (UNPRINTED_KINDS.includes(f.kind)) return false
+  // v2.2: nor do codes collected for the report only (sectors of the user side, sector services, sector acts)
+  if (codeUnprinted(f)) return false
   if (!GATED_KINDS.includes(f.kind)) return true
   // s96: цену, которую назвал сам владелец, печатаем и до подтверждения — это его цифра о себе, с подписью
   // «stated by the vendor» (ownerStated). Цитата об ответственности — без исключений: оба гейта.
@@ -533,7 +548,7 @@ export function ownerStated(f: Pick<DirectoryFact, 'confirmed'> & { provided_by?
  */
 export const ENTRY_INDEX_MIN_FACTS = 5
 
-type FactForIndex = Pick<DirectoryFact, 'entry_id' | 'kind' | 'confirmed' | 'source_kind' | 'status'>
+type FactForIndex = Pick<DirectoryFact, 'entry_id' | 'kind' | 'confirmed' | 'source_kind' | 'status'> & { label?: string | null; value?: string | null }
 
 /** Сколько фактов записи печатается на её карточке. */
 export function printableFactCount(entryId: number, facts: readonly FactForIndex[]): number {

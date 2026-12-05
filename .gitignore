@@ -68,3 +68,7 @@ indexnow-*.txt
 
 # local draft preview of /directory/emergency-numbers/ (scripts/emergency-preview.ts): draft rows, never committed
 .emergency-preview.json
+
+# s118: raw material of collect:sectors (page texts, drafts) - never committed
+sector-recon-*/
+directory-sectors-*.json

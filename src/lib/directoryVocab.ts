@@ -1,6 +1,8 @@
 /**
  * src/lib/directoryVocab.ts — the data-collection vocabulary of the directory, v2 (2026-10-17), v2.1 (2026-10-19: AI block,
- * purchase path, support, scale claims, quality process, free offers — claude/directory-vocab-v2.1-ai-2026-10-19.md).
+ * purchase path, support, scale claims, quality process, free offers — claude/directory-vocab-v2.1-ai-2026-10-19.md),
+ * v2.2 (2026-12-05: industry block — sector side maker / user, sector basis and not_stated, customer_role, sector-specific
+ * services, acts and software modules — claude/directory-sector-recon-results-2026-12-05.md).
  *
  * ONE SOURCE. Every coded value a fact may carry is listed here. import:directory (public facts) and
  * import:research (private facts) validate against this file before writing, and copy it into the tables
@@ -18,9 +20,13 @@
  *      T3 category-specific.
  *   5. `codesIn` says which fact column carries the code (label or value); `detail` carries country or
  *      language code lists where the kind says so.
+ *   6. A code with `since` in UNPRINTED_SINCE is collected for the report and stays off the cards (codeUnprinted)
+ *      until its version is taken out of that list by a separate decision.
  */
 
-export const VOCAB_VERSION = '2026-10-19'
+export const VOCAB_VERSION = '2026-12-05'
+/** Date of vocabulary v2.2 (industry block); its new codes carry it in `since`. */
+const V22_DATE = '2026-12-05'
 /** Date of vocabulary v2; kinds retired by v2 carry it literally (VOCAB_VERSION moves on). */
 const V2_DATE = '2026-10-17'
 
@@ -63,6 +69,10 @@ export interface CodeDef {
   legacy?: readonly string[]
   note?: string
   retired?: string
+  /** Vocabulary version that added the code (set from v2.2 on). */
+  since?: string
+  /** sector only: maker = makes chemical products, user = uses chemicals at work. The not_stated code has none. */
+  side?: 'maker' | 'user'
 }
 
 const ALL: readonly Scope[] = ['all']
@@ -91,14 +101,14 @@ export const KINDS: readonly KindDef[] = [
   { kind: 'certification', store: 'public', tier: 'T1', scope: ALL, codesIn: 'value', numeric: false, statuses: false, note: 'detail = certifying body or scope' },
   { kind: 'integration', store: 'public', tier: 'T2', scope: SW, codesIn: 'value', numeric: false, statuses: false, note: 'One fact per named integration target' },
   { kind: 'responsibility', store: 'public', tier: 'T1', scope: ALL, codesIn: 'label', numeric: false, statuses: false, note: 'Quote from a legal document only (s93)' },
-  { kind: 'regulation', store: 'public', tier: 'T1', scope: ALL, codesIn: 'label', numeric: false, statuses: false, note: 'Joined to regulatory_instruments for Regulatory Currency' },
+  { kind: 'regulation', store: 'public', tier: 'T1', scope: ALL, codesIn: 'label', numeric: false, statuses: false, note: 'Joined to regulatory_instruments for Regulatory Currency; label = regime, value = act name (directoryNumbers.REGULATION_VALUES)' },
   { kind: 'market', store: 'public', tier: 'T2', scope: ALL, codesIn: 'none', numeric: false, statuses: false, countryDetail: true, note: 'Markets the vendor says it serves' },
   { kind: 'turnaround', store: 'public', tier: 'T1', scope: ['services'], codesIn: 'label', numeric: true, statuses: false, note: 'directoryNumbers.TURNAROUND_*' },
   { kind: 'founded', store: 'public', tier: 'T1', scope: ALL, codesIn: 'label', codeVocab: 'founded.source', numeric: true, statuses: false, note: 'label = founded.source; num = year' },
   { kind: 'hosting', store: 'public', tier: 'T1', scope: SW, codesIn: 'label', codeVocab: 'hosting.region', numeric: false, statuses: false, countryDetail: true, note: 'label = hosting.region' },
   { kind: 'format', store: 'public', tier: 'T1', scope: SW, codesIn: 'value', numeric: false, statuses: false, note: 'label = format.direction' },
   { kind: 'service_scope', store: 'public', tier: 'T1', scope: ['services'], codesIn: 'value', numeric: false, statuses: false, note: 'detail = regime codes (directoryNumbers.SERVICE_REGIMES)' },
-  { kind: 'sector', store: 'public', tier: 'T2', scope: ALL, codesIn: 'value', numeric: false, statuses: false, note: 'Sectors the vendor names' },
+  { kind: 'sector', store: 'public', tier: 'T1', scope: ALL, codesIn: 'value', extraVocab: { column: 'label', vocab: 'sector.basis' }, numeric: false, statuses: true, note: 'v2.2: customer industries the vendor names; label = sector.basis (how it is stated); one fact value not_stated + status not_stated when none is named' },
   { kind: 'billing_model', store: 'public', tier: 'T1', scope: ['services', 'emergency', 'labs'], codesIn: 'value', numeric: false, statuses: false, note: 'Unit a service is charged by' },
   { kind: 'contract_term', store: 'public', tier: 'T2', scope: ALL, codesIn: 'label', numeric: true, statuses: false, note: 'directoryNumbers.CONTRACT_TERM_*' },
   { kind: 'accreditation', store: 'public', tier: 'T3', scope: ['labs', 'training'], codesIn: 'value', numeric: false, statuses: false, note: 'Register page only' },
@@ -139,6 +149,9 @@ export const KINDS: readonly KindDef[] = [
   { kind: 'quality_process', store: 'public', tier: 'T2', scope: ['services'], codesIn: 'value', numeric: false, statuses: false, note: 'Human quality steps the service states' },
   { kind: 'free_offer', store: 'public', tier: 'T2', scope: ALL, codesIn: 'value', numeric: false, statuses: false, note: 'Free resources the vendor offers (lead generation)' },
 
+  // v2.2 (2026-12-05): industry block. Public, gated, not printed until the card renders it.
+  { kind: 'customer_role', store: 'public', tier: 'T1', scope: ALL, codesIn: 'value', numeric: false, statuses: false, note: 'Supply-chain role the vendor addresses as its customer; not a role named only in an explanation of the law' },
+
   // private kinds: report analysis only, never on a card
   { kind: 'register_id', store: 'private', tier: 'T1', scope: ALL, codesIn: 'label', codeVocab: 'register_id.register', numeric: false, statuses: false, note: 'label = register_id.register; value = the number' },
   { kind: 'entity_type', store: 'private', tier: 'T1', scope: ALL, codesIn: 'value', numeric: false, statuses: false, note: 'What kind of organisation' },
@@ -161,6 +174,15 @@ export const KINDS: readonly KindDef[] = [
 
 const c = (vocab: string, rows: readonly (readonly [string, string, (readonly string[])?])[]): CodeDef[] =>
   rows.map(([code, label, legacy]) => (legacy ? { vocab, code, label, legacy } : { vocab, code, label }))
+/** Codes added by v2.2. */
+const c22 = (vocab: string, rows: readonly (readonly [string, string])[]): CodeDef[] =>
+  rows.map(([code, label]) => ({ vocab, code, label, since: V22_DATE }))
+/** v2.2: sectors of the user side; every other sector code is of the maker side. */
+const USER_SECTORS: readonly string[] = [
+  'laboratories_research', 'retail_distribution', 'healthcare', 'manufacturing_general', 'education', 'transport_logistics',
+  'energy_utilities', 'government_public', 'hospitality_facilities', 'waste_recycling', 'agriculture_farming', 'maritime',
+]
+const sided = (rows: CodeDef[]): CodeDef[] => rows.map((d) => ({ ...d, side: USER_SECTORS.includes(d.code) ? 'user' : 'maker' }))
 
 export const CODES: readonly CodeDef[] = [
   // statuses for kinds with statuses: true
@@ -215,11 +237,18 @@ export const CODES: readonly CodeDef[] = [
     ['compliance_audit', 'Compliance audit'], ['toxicology_assessment', 'Toxicology assessment'],
     ['dg_classification', 'Dangerous goods classification'], ['testing', 'Testing'], ['training_delivery', 'Training'],
   ]),
+  // v2.2: sector-specific services (until now all inside product_notifications)
+  ...c22('service_scope', [
+    ['cosmetic_responsible_person', 'Cosmetics Responsible Person'], ['cosmetic_safety_report', 'Cosmetic product safety report (CPSR)'],
+    ['cosmetic_notification', 'Cosmetic product notification (CPNP, SCPN)'], ['biocide_authorisation', 'Biocidal product authorisation'],
+    ['ppp_registration', 'Plant protection product registration'], ['us_pesticide_registration', 'US pesticide registration (EPA, FIFRA)'],
+    ['food_contact_compliance', 'Food contact compliance'],
+  ]),
   ...c('target_segment', [
     ['sme', 'Small and medium businesses'], ['enterprise', 'Enterprises'], ['distributors', 'Distributors'],
     ['laboratories', 'Laboratories'], ['education', 'Education'], ['public_sector', 'Public sector'],
   ]),
-  ...c('sector', [
+  ...sided(c('sector', [
     ['cosmetics_personal_care', 'Cosmetics and personal care', ['Cosmetics and personal care']],
     ['fragrances_perfumes', 'Fragrances and perfumes', ['Fragrances and perfumes']],
     ['paints_coatings_inks', 'Paints, coatings and inks', ['Paints, coatings and inks']],
@@ -239,6 +268,25 @@ export const CODES: readonly CodeDef[] = [
     ['retail_distribution', 'Retail and distribution'], ['textiles_leather', 'Textiles and leather'],
     ['toys_consumer_articles', 'Toys and consumer articles'], ['water_treatment', 'Water treatment'],
     ['explosives_pyrotechnics', 'Explosives and pyrotechnics'],
+  ])),
+  // v2.2: sectors that use chemicals at work (named mostly by SDS-management and EHS vendors)
+  ...sided(c22('sector', [
+    ['healthcare', 'Healthcare'], ['manufacturing_general', 'Manufacturing (general)'], ['education', 'Education'],
+    ['transport_logistics', 'Transport and logistics'], ['energy_utilities', 'Energy and utilities'],
+    ['government_public', 'Government and public sector'], ['hospitality_facilities', 'Hospitality and facility services'],
+    ['waste_recycling', 'Waste and recycling'], ['agriculture_farming', 'Agriculture and farming'], ['maritime', 'Maritime and shipping'],
+  ])),
+  // the value of the one sector fact with status not_stated; has no side
+  ...c22('sector', [['not_stated', 'No customer industry named']]),
+  ...c22('sector.basis', [
+    ['dedicated_page', 'Own page or section for the sector'], ['industries_page', 'Item in a list of industries served'],
+    ['service_line', 'Service line for the product group'], ['product_module', 'Software module or edition'],
+    ['case_study', 'Case study'], ['client_list', 'Clients grouped by industry'], ['page_text', 'Sentence on the page'],
+  ]),
+  ...c22('customer_role', [
+    ['manufacturer', 'Manufacturers'], ['formulator', 'Formulators'], ['importer', 'Importers'], ['distributor', 'Distributors'],
+    ['downstream_user', 'Downstream users'], ['employer', 'Employers and workplaces'], ['retailer', 'Retailers'],
+    ['brand_owner_private_label', 'Brand owners and private label'], ['non_eu_exporter', 'Non-EU companies and exporters'],
   ]),
 
   // 3. money
@@ -361,6 +409,7 @@ export const CODES: readonly CodeDef[] = [
     ['api', 'API'], ['api_docs_public', 'Public API documentation'],
   ]),
   { vocab: 'capability', code: 'ai_assisted', label: 'AI-assisted features', retired: '2026-10-19', note: 'Now ai_status.listing (v2.1)' },
+  ...c22('capability', [['voc_calculation', 'VOC calculation'], ['ifra_allergens', 'IFRA standards and fragrance allergens']]),
   ...c('ai_use', [
     ['sds_extraction', 'Data extraction from SDS'], ['authoring_drafting', 'Drafting SDS content'], ['translation', 'Translation'],
     ['classification', 'Classification'], ['regulatory_monitoring', 'Regulatory monitoring'], ['support_chatbot', 'Support assistant'],
@@ -427,6 +476,12 @@ export const CODES: readonly CodeDef[] = [
     ['eu_sds_format', 'EU SDS format'], ['eu_clp_revision', 'CLP revision'], ['us_hcs', 'US HazCom'],
     ['ca_whmis', 'Canada WHMIS'], ['ghs_revision', 'UN GHS'],
   ]),
+  // v2.2: sector acts (regimes; act names in directoryNumbers.REGULATION_VALUES)
+  ...c22('regulation', [
+    ['eu_biocides', 'Biocidal products'], ['eu_cosmetics', 'EU cosmetics'], ['eu_detergents', 'EU detergents'],
+    ['eu_packaging', 'EU packaging and packaging waste'], ['eu_product_safety', 'EU general product safety'],
+    ['us_tsca', 'US TSCA'], ['us_prop65', 'California Proposition 65'], ['us_mocra', 'US cosmetics (MoCRA)'],
+  ]),
   ...c('jurisdiction.role', [
     ['sds_format', 'SDS format', ['EU CLP', 'GB CLP', 'US OSHA HCS', 'Canada WHMIS', 'other GHS countries']],
     ['classification', 'Classification'], ['label', 'Label'], ['registration', 'Registration'],
@@ -468,6 +523,19 @@ export const LEGACY_KINDS: readonly string[] = [
 ]
 /** Public kinds added by v2. The card does not print them yet (directoryModel.UNPRINTED_KINDS). */
 export const V2_NEW_PUBLIC_KINDS: readonly string[] = PUBLIC_KINDS.filter((k) => !LEGACY_KINDS.includes(k))
+
+/** Versions whose new codes stay off the cards (rule 6). Empty the list, or drop a date, when the card may print them. */
+export const UNPRINTED_SINCE: readonly string[] = [V22_DATE]
+const UNPRINTED_CODES = new Set(CODES.filter((d) => d.since && UNPRINTED_SINCE.includes(d.since)).map((d) => `${d.vocab}|${d.code}`))
+/** The fact carries a code that is collected but not printed yet (v2.2 sectors of the user side, sector services, sector acts). */
+export function codeUnprinted(f: { kind: string; label?: string | null; value?: string | null }): boolean {
+  const k = kindDef(f.kind)
+  if (!k || k.codesIn === 'none') return false
+  const code = k.codesIn === 'label' ? f.label : f.value
+  return code != null && UNPRINTED_CODES.has(`${k.codeVocab ?? f.kind}|${code}`)
+}
+/** Side of a sector code (v2.2): maker / user; undefined for not_stated and unknown values. */
+export const sectorSide = (code: string): 'maker' | 'user' | undefined => CODES.find((d) => d.vocab === 'sector' && d.code === code)?.side
 
 /** Problems of one fact against the vocabulary (kind, store, status, basket, codes of v2 kinds). Empty = fine. */
 export function vocabProblems(
