@@ -15,6 +15,7 @@ import { JURISDICTION_BRANCHES } from '../lib/labelMakerHub'
 import { CATEGORIES as DIR_CATEGORIES, categoryHref as dirHref, entriesInCategory } from '../lib/directoryModel'
 import { loadDirectory } from '../lib/directoryData'
 import { industryNav } from '../lib/directoryIndustryNav'
+import { MAP_HREF, buildMap, cellKey, cellShade } from '../lib/directoryMap'
 
 /**
  * pictograms_signals: id, code, name_en, svg_content, svg_url
@@ -287,6 +288,14 @@ const { entries: dirEntries, facts: dirFacts } = await loadDirectory()
 const dirLive = dirEntries.filter((e) => e.state === 'live')
 // s121: the industry pages on the home page, under the six sections of the directory.
 const hpIndustries = await industryNav()
+// s124: the market map on the home page - one card with a real corner of the map: the six industry pages with the most
+// providers against the eight most stated services. Every number is counted by directoryMap.buildMap, the same
+// function that builds /directory/map/, and the dir-map guard of check-dist compares each of them with the database.
+const hpMap = buildMap(dirLive, dirFacts)
+const HP_MAP_ROWS = 6
+const HP_MAP_COLS = 8
+const hpMapCols = hpMap.services.slice(0, HP_MAP_COLS)
+const hpMapRows = [...hpMap.rows].sort((a, b) => b.ids.length - a.ids.length).slice(0, HP_MAP_ROWS)
 const dirCards = DIR_CATEGORIES.filter((c) => c.slug !== 'closed').map((c) => ({
   href: dirHref(c.slug),
   tag: c.eyebrow.replace('Directory · ', ''),
@@ -1354,6 +1363,113 @@ const roles = [
         background: var(--teal-50);
         color: var(--teal-700);
       }
+      /* s124: the market map - one dark card between the sections and the industries, with a real corner of the map */
+      .hp-dir-map {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 20px 36px;
+        align-items: center;
+        padding: 26px 28px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-top: 3px solid var(--teal-500);
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--hero-4) 0%, var(--hero-3) 45%, var(--hero-2) 100%);
+        box-shadow: 0 10px 28px rgba(15, 23, 41, 0.22);
+        text-decoration: none;
+        transition: transform 400ms ease-out, box-shadow 400ms ease-out;
+      }
+      .hp-dir-map:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 22px 44px rgba(15, 23, 41, 0.32);
+      }
+      .hp-dir-map .tag {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--teal-300);
+      }
+      .hp-dir-map h3 {
+        margin: 8px 0 8px;
+        font-family: var(--font-heading);
+        font-size: clamp(19px, 2.2vw, 23px);
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        color: #ffffff;
+      }
+      .hp-dir-map p.copy {
+        margin: 0;
+        max-width: 540px;
+        font-size: 14.5px;
+        line-height: 1.6;
+        color: var(--ink-dark-2);
+      }
+      .hp-dir-map p.go {
+        margin: 18px 0 0;
+        display: inline-block;
+        padding: 10px 16px;
+        border-radius: 8px;
+        background: linear-gradient(180deg, var(--teal-500) 0%, var(--teal-600) 100%);
+        color: #ffffff;
+        font-size: 14.5px;
+        font-weight: 600;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+      .hp-dir-map-grid {
+        display: grid;
+        grid-template-columns: auto repeat(8, 32px);
+        gap: 3px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .hp-dir-map-grid .rl {
+        max-width: 200px;
+        padding-right: 10px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: right;
+        color: var(--ink-dark-2);
+      }
+      .hp-dir-map-grid .c {
+        height: 26px;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #ffffff;
+      }
+      .hp-dir-map-grid .c.m0 { background: rgba(255, 255, 255, 0.05); font-weight: 400; color: var(--ink-dark-4); }
+      .hp-dir-map-grid .c.m1 { background: rgba(45, 212, 191, 0.16); }
+      .hp-dir-map-grid .c.m2 { background: rgba(45, 212, 191, 0.3); }
+      .hp-dir-map-grid .c.m3 { background: rgba(45, 212, 191, 0.46); }
+      .hp-dir-map-grid .c.m4 { background: rgba(20, 184, 166, 0.78); }
+      .hp-dir-map-cap {
+        grid-column: 1 / -1;
+        margin: 8px 0 0;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        text-align: right;
+        color: var(--ink-dark-3);
+      }
+      @media (max-width: 900px) {
+        .hp-dir-map { grid-template-columns: minmax(0, 1fr); padding: 22px 20px; }
+        .hp-dir-map-grid { justify-content: start; }
+        .hp-dir-map-grid .rl { max-width: 150px; text-align: left; }
+        .hp-dir-map-cap { text-align: left; }
+      }
+      @media (max-width: 480px) {
+        .hp-dir-map-grid { grid-template-columns: auto repeat(5, 30px); }
+        .hp-dir-map-grid .c.far { display: none; }
+        .hp-dir-map-grid .rl { max-width: 128px; }
+      }
       .hp-others {
         background: linear-gradient(180deg, #f1f5f9 0%, var(--bg-b) 100%);
         padding: 0 0 clamp(48px, 6vw, 88px);
@@ -2160,6 +2276,37 @@ const roles = [
             ))
           }
         </div>
+        {hpMapRows.length > 0 && hpMapCols.length > 0 && (
+          <a
+            href={MAP_HREF}
+            class="hp-dir-map"
+            data-hp-dir-map={`${hpMap.providers}|${hpMap.rows.length}|${hpMap.sections.length}|${hpMap.services.length}`}
+            data-dir-cta="home-map"
+            data-dir-cta-cat="map"
+          >
+            <div>
+              <p class="tag">Market map</p>
+              <h3>The whole market on one page: {hpMap.rows.length} industries against {hpMap.services.length} services</h3>
+              <p class="copy">
+                How many of the {hpMap.providers} providers on the industry pages state each service on their own website,
+                and which kind of provider names each industry. Select a number to see who they are. Counted, not rated.
+              </p>
+              <p class="go">Open the market map →</p>
+            </div>
+            <div class="hp-dir-map-grid" aria-hidden="true">
+              {hpMapRows.map((r) => (
+                <>
+                  <span class="rl">{r.industry.short}</span>
+                  {hpMapCols.map((c, j) => {
+                    const n = r.serviceIds[j].length
+                    return <span class:list={['c', `m${cellShade(n, hpMap.maxService)}`, j >= 5 ? 'far' : '']} data-hp-map-cell={cellKey(r.industry.slug, c)} data-hp-map-n={n}>{n > 0 ? n : '·'}</span>
+                  })}
+                </>
+              ))}
+              <p class="hp-dir-map-cap">Largest industries × most stated services</p>
+            </div>
+          </a>
+        )}
         {hpIndustries.items.length > 0 && (
           <div class="hp-dir-ind" data-hp-dir-industries={hpIndustries.items.length}>
             <div class="hp-dir-ind-head">

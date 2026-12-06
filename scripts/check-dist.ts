@@ -9337,11 +9337,28 @@ const CHECKS: Check[] = [
         const page = readPage(rel) ?? ''
         if (!new RegExp(`<a\\b[^>]*href="${DIR_MAP_HREF}"[^>]*data-dir-map-link`).test(page)) problems.push(`${rel}: no link to the map`)
       }
+      // The card on the home page: it links the map, its figures are the figures of the map, and every number of its
+      // corner of the map equals the cell of the same key.
+      const front = readPage('index.html') ?? ''
+      const card = front.match(new RegExp(`<a\\b[^>]*href="${DIR_MAP_HREF}"[^>]*data-hp-dir-map="([^"]*)"`))
+      let corner = 0
+      if (!card) problems.push('home page: no card of the market map')
+      else {
+        const wantStats = `${map.providers}|${map.rows.length}|${map.sections.length}|${map.services.length}`
+        if (card[1] !== wantStats) problems.push(`home page: the card says «${card[1]}», the map has «${wantStats}»`)
+        for (const m of front.matchAll(/data-hp-map-cell="([^"]+)" data-hp-map-n="(\d+)"/g)) {
+          corner++
+          const ids = want.get(m[1])
+          if (!ids) problems.push(`home page: the card prints an unknown cell ${m[1]}`)
+          else if (ids.length !== Number(m[2])) problems.push(`home page: cell ${m[1]} prints ${m[2]}, database gives ${ids.length}`)
+        }
+        if (corner === 0) problems.push('home page: the card of the market map prints no cells')
+      }
 
       return {
         id: 'dir-map', group: 'Directory', ok: problems.length === 0,
         headline: problems.length === 0
-          ? `market map: ${map.rows.length} industries × ${map.sections.length} sections and ${map.services.length} services; ${cells} cells (${filled} with providers), every number and every list equal to the database; ${map.providers} providers; sitemap, directory home and hub link it`
+          ? `market map: ${map.rows.length} industries × ${map.sections.length} sections and ${map.services.length} services; ${cells} cells (${filled} with providers), every number and every list equal to the database; ${map.providers} providers; sitemap, directory home and hub link it; home page card with ${corner} cells of the map`
           : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }
