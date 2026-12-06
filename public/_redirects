@@ -66,3 +66,11 @@
 # переносит сама, а вот без второй строки без слэша адрес без него уйдёт в 404.
 /label-constructor /ghs-label-maker/ 301
 /label-constructor/ /ghs-label-maker/ 301
+
+# s126 (2026-12-06): three directory listings moved to the closed archive; their old addresses follow them.
+/directory/authoring-services-consultants/invitro-connect /directory/closed/invitro-connect/ 301
+/directory/authoring-services-consultants/invitro-connect/ /directory/closed/invitro-connect/ 301
+/directory/authoring-services-consultants/valence-regulatory-sds-authoring /directory/closed/valence-regulatory-sds-authoring/ 301
+/directory/authoring-services-consultants/valence-regulatory-sds-authoring/ /directory/closed/valence-regulatory-sds-authoring/ 301
+/directory/training/zirs-uciliste-kemikalije /directory/closed/zirs-uciliste-kemikalije/ 301
+/directory/training/zirs-uciliste-kemikalije/ /directory/closed/zirs-uciliste-kemikalije/ 301
