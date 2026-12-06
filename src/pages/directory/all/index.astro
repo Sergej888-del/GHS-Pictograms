@@ -9,6 +9,7 @@
 // ⚠ Порядок — orderEntries (заявленные первыми по дате подтверждения, остальные по алфавиту), ORDER_NOTE дословно.
 //   Каждая запись стоит ОДИН раз — под своей основной категорией (дополнительные категории `also_in` здесь не размножают строки).
 // ⚠ Строка ведёт на страницу записи; клик «Visit ↗» помечен data-dir-place="table" — тот же счётчик, что у таблиц категорий.
+import DirectoryIndustryStrip from '../../../components/DirectoryIndustryStrip.astro'
 import Layout from '../../../layouts/Layout.astro'
 import DirectoryFilters from '../../../components/DirectoryFilters.astro'
 import '../../../styles/directory.css'
@@ -140,6 +141,13 @@ const canonical = `${SITE}/directory/all/`
       </p>
     </div>
   </section>
+
+  <section class="hub-sec-white dir-ind-strip-sec">
+    <div class="hub-wrap">
+      <DirectoryIndustryStrip place="all" />
+    </div>
+  </section>
+
 </Layout>
 
 <script>

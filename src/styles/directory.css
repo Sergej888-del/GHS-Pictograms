@@ -1255,3 +1255,44 @@
   .dir-rules-head h3 { flex-basis: 100%; font-size: 17.5px; }
   .dir-rules { grid-template-columns: 1fr; }
 }
+
+/* s121: ways in to the industry pages from the pages of the directory. Hue: sectionAccent.ts (--acc-* of the block). */
+.dir-ind-strip-sec { padding-top: clamp(28px, 4vw, 48px); padding-bottom: clamp(8px, 2vw, 20px); }
+.dir-ind-strip {
+  padding: 18px 22px 20px;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-left: 4px solid var(--acc, var(--teal-600));
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--acc-soft, var(--bg-a)) 0%, #ffffff 100%);
+  box-shadow: var(--dir-sh-rest);
+}
+.dir-ind-strip-tag {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--acc-ink, var(--ink-3));
+}
+.dir-ind-strip-h { margin: 0; font-family: var(--font-heading); font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.dir-ind-strip ul { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.dir-ind-strip li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color 200ms ease-out, box-shadow 200ms ease-out, color 200ms ease-out;
+}
+.dir-ind-strip li a:hover { border-color: var(--acc, var(--teal-600)); color: var(--acc-ink, var(--teal-700)); box-shadow: var(--dir-sh-rest); }
+.dir-ind-strip li a span { padding: 0 7px; border-radius: 999px; background: var(--acc-soft, var(--bg-a)); font-size: 12px; font-weight: 700; color: var(--acc-ink, var(--ink-2)); }
+.dir-ind-strip li a.all { border-color: var(--teal-200); background: var(--teal-50); color: var(--teal-700); }
+/* a sector on a card that has its own industry page */
+a.dir-sec-link { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+a.dir-sec-link:hover { color: var(--acc-ink, var(--teal-700)); text-decoration-style: solid; }

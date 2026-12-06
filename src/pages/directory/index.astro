@@ -18,7 +18,7 @@ import {
 import { geoFilterOptions, geoProblems } from '../../lib/directoryGeo'
 import { loadDirectory } from '../../lib/directoryData'
 import { LEGAL_QUOTES, LEGAL_SUMMARY, LEGAL_DISCLAIMER, LEGAL_CHECKED } from '../../lib/directoryLegal'
-import { directoryAccentClass } from '../../lib/sectionAccent'
+import { accentClass, directoryAccentClass } from '../../lib/sectionAccent'
 import { loadEmergency } from '../../lib/emergencyData'
 import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../../lib/directoryIndustries'
 
@@ -162,14 +162,25 @@ const jsonLd = {
         <a class="dir-find-all" href="/directory/all/" data-dir-find-all>Browse all {listed.length} listings →</a>
       </form>
       {industriesBuilt.length > 0 && (
-        <div class="dir-reference" data-dir-hub-industries>
-          <p class="dir-reference-tag">By industry</p>
-          <h3 class="hub-h2" id="g-industries">Looking for providers that know your industry?</h3>
-          <p class="dir-group-rule">
-            Providers whose own websites say they work with your sector, in their own words:
-            {industriesBuilt.map((x, i) => <>{i > 0 ? ' · ' : ' '}<a href={industryHref(x.industry.slug)}>{x.industry.short} ({x.rows.length})</a></>)}.
-          </p>
-          <a class="dir-reference-link" href={INDUSTRIES_HREF}>See all {industriesBuilt.length} industries →</a>
+        <div class:list={['dir-group', accentClass('/compliance/')]} data-dir-hub-industries>
+          <div class="dir-group-head">
+            <h3 class="hub-h2" id="g-industries">By industry <span class="dir-cat-n">{industriesBuilt.length}</span></h3>
+            <p class="dir-group-rule">
+              Providers whose own websites say they work with your sector, in their own words — and, for each sector, the
+              rules it has to deal with, how SDS and labels apply to it, and the dates fixed in law.
+              <a href={INDUSTRIES_HREF}>See all {industriesBuilt.length} industries →</a>
+            </p>
+          </div>
+          <div class="hub-cards four">
+            {industriesBuilt.map((x) => (
+              <a class="hub-card" href={industryHref(x.industry.slug)} data-dir-hub-industry={x.industry.slug}>
+                <p class="tag">Industry</p>
+                <h3>{x.industry.short}</h3>
+                <p class="copy">Providers that name {x.industry.makers}.</p>
+                <p class="dir-cat-n">{x.rows.length} providers</p>
+              </a>
+            ))}
+          </div>
         </div>
       )}
       {groupTiles.map(({ g, n, tiles }) => (

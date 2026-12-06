@@ -10,6 +10,7 @@
 // Guard: check:dist `dir-cta-band`.
 import { CATEGORIES, categoryHref, entriesInCategory } from '../lib/directoryModel'
 import { loadDirectory } from '../lib/directoryData'
+import { industryNav } from '../lib/directoryIndustryNav'
 
 interface Props {
   /** Path of the page, as Layout.astro sees it (Astro.url.pathname). */
@@ -20,6 +21,8 @@ const { path } = Astro.props
 const hidden = path.startsWith('/directory/') || path === '/directory'
 
 const { entries, facts } = await loadDirectory()
+// s121: a second way in - by the visitor's own industry (the built industry pages, with the providers on each).
+const ind = await industryNav()
 const live = entries.filter((e) => e.state === 'live')
 const countries = new Set(live.map((e) => e.hq_country).filter((c): c is string => !!c && c !== '??')).size
 
@@ -99,6 +102,21 @@ sections.sort((a, b) => Number(b.focus) - Number(a.focus))
             </li>
           ))}
         </ul>
+        {ind.items.length > 0 && (
+          <div class="dcb-ind" data-dir-cta-industries={ind.items.length}>
+            <p class="dcb-ind-h">Or start from your industry — who names your sector, and the rules it has to deal with</p>
+            <ul class="dcb-ind-list">
+              {ind.items.map((i) => (
+                <li>
+                  <a href={i.href} data-dir-cta="band-industry" data-dir-cta-ctx={ctx} data-dir-cta-cat={i.slug}>{i.short}<span>{i.n}</span></a>
+                </li>
+              ))}
+              <li>
+                <a class="all" href={ind.hub} data-dir-cta="band-industry" data-dir-cta-ctx={ctx} data-dir-cta-cat="industries">All industries →</a>
+              </li>
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   )
@@ -208,6 +226,59 @@ sections.sort((a, b) => Number(b.focus) - Number(a.focus))
   .dcb-cat-n {
     font-size: 13px;
     color: #94a3b8;
+  }
+  .dcb-ind {
+    grid-column: 1 / -1;
+    padding-top: 22px;
+    border-top: 1px solid rgba(148, 163, 184, 0.28);
+  }
+  .dcb-ind-h {
+    margin: 0 0 12px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c4b5fd;
+  }
+  .dcb-ind-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+  .dcb-ind-list a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border: 1px solid rgba(196, 181, 253, 0.45);
+    border-radius: 999px;
+    background: rgba(124, 58, 237, 0.16);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dcb-ind-list a:hover {
+    border-color: #c4b5fd;
+    background: rgba(124, 58, 237, 0.34);
+  }
+  .dcb-ind-list a span {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 12px;
+    font-weight: 700;
+    color: #ede9fe;
+  }
+  .dcb-ind-list a.all {
+    border-color: rgba(94, 234, 212, 0.55);
+    background: transparent;
+    color: #5eead4;
   }
   @media (max-width: 860px) {
     .dcb-wrap {

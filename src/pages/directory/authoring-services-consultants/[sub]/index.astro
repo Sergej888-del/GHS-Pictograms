@@ -10,6 +10,7 @@
 //   приоритет в маршрутизации Astro, а сторож dir-subcategories и import:directory следят, чтобы слуг записи
 //   никогда не совпал со слугом подраздела.
 // ⚠ Индексируется: это страницы под запросы «sds translation services», «sds authoring services» (s91).
+import DirectoryIndustryStrip from '../../../../components/DirectoryIndustryStrip.astro'
 import Layout from '../../../../layouts/Layout.astro'
 import DirectoryListing from '../../../../components/DirectoryListing.astro'
 import '../../../../styles/directory.css'
@@ -119,6 +120,12 @@ const breadcrumb = {
       </div>
       <p class="hub-sub">{LEGAL_SUMMARY}</p>
       <p class="hub-fine">{LEGAL_DISCLAIMER}</p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white dir-ind-strip-sec">
+    <div class="hub-wrap">
+      <DirectoryIndustryStrip place="subcategory" />
     </div>
   </section>
 

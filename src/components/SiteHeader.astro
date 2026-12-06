@@ -27,10 +27,14 @@ interface Props {
  */
 import { BRANCHES } from '../lib/labelMakerHub'
 import { loadDirectory } from '../lib/directoryData'
+import { industryNav } from '../lib/directoryIndustryNav'
 
 const { sdsCount = '109', animateMark = false } = Astro.props
 // s117: live directory count for the header link - same build snapshot as /directory/ (loadDirectory is cached per build).
 const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === 'live').length
+// s121: the industry pages get their own dropdown - they had no entry from the header at all.
+const indNav = await industryNav()
+const indHalf = Math.ceil(indNav.items.length / 2)
 ---
 
 <header class="sh-header">
@@ -65,6 +69,9 @@ const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === '
           Клики по вендорам — та цифра, что идёт в письма «you are listed»; подвал её не даёт. */}
       {/* s117: the link stands out (outline + live count) - the directory needs the traffic the tools already get. */}
       <a href="/directory/" class="sh-dir" data-dir-cta="header">Directory<span class="sh-dir-n">{dirLiveCount}</span></a>
+      {indNav.items.length > 0 && (
+        <button type="button" id="nav-ind-btn" aria-expanded="false">Industries<span class="caret">▼</span></button>
+      )}
       {/* ⚠ session 87 (№136): «About» в шапке, а не только в подвале — адресат
           письма с просьбой о ссылке ищет «кто это» там, где ищут все. */}
       <a href="/about/">About</a>
@@ -125,6 +132,33 @@ const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === '
     </div>
   </div>
 
+  {indNav.items.length > 0 && (
+    <div class="sh-panel" id="nav-ind-panel" data-sh-industries>
+      <div class="sh-wrap sh-panel-grid">
+        <div class="sh-panel-col">
+          <p class="head teal">Providers by industry</p>
+          <a href={indNav.hub} class="primary" data-dir-cta="header-industry" data-dir-cta-cat="industries">All industries — who names your sector</a>
+          {indNav.items.slice(0, indHalf).map((i) => (
+            <a href={i.href} data-dir-cta="header-industry" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
+          ))}
+        </div>
+        <div class="sh-panel-col">
+          <p class="head">Rules, SDS duties and providers</p>
+          {indNav.items.slice(indHalf).map((i) => (
+            <a href={i.href} data-dir-cta="header-industry" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
+          ))}
+        </div>
+        <div class="sh-panel-col">
+          <p class="head">Directory</p>
+          <a href="/directory/" class="primary" data-dir-cta="header-panel">Tools &amp; services directory — {dirLiveCount} vendors</a>
+          <a href="/directory/all/">All listings by country</a>
+          <a href="/directory/emergency-numbers/">24/7 emergency numbers</a>
+          <a href="/directory/terms/">Listing terms</a>
+        </div>
+      </div>
+    </div>
+  )}
+
   <div class="sh-mobile" id="nav-mobile-panel">
     <a href="/tools/">Tools — 14 free</a>
     <a href="/sds/">SDS Library — {sdsCount} substances</a>
@@ -141,6 +175,9 @@ const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === '
     <a href="/ghs-label-maker/clp-eu/">EU CLP labels</a>
     <a href="/ghs-label-maker/templates/">Label size templates</a>
     <a href="/directory/" data-dir-cta="header-mobile">Tools &amp; services directory · {dirLiveCount} vendors</a>
+    {indNav.items.length > 0 && (
+      <a href={indNav.hub} data-dir-cta="header-mobile-industry">Providers by industry · {indNav.items.length} sectors</a>
+    )}
     <a href="/about/">About this site</a>
     <a href="/ghs-label-maker/" class="sh-cta mobile-cta">Build a label</a>
   </div>
@@ -148,37 +185,43 @@ const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === '
 
 <script is:inline>
   ;(function () {
-    var toolsBtn = document.getElementById('nav-tools-btn')
-    var dataBtn = document.getElementById('nav-data-btn')
-    var toolsPanel = document.getElementById('nav-tools-panel')
-    var dataPanel = document.getElementById('nav-data-panel')
+    // Each dropdown is a button and its panel. A pair that is not on the page (no industry page built) is skipped.
+    var pairs = [
+      ['nav-tools-btn', 'nav-tools-panel'],
+      ['nav-data-btn', 'nav-data-panel'],
+      ['nav-ind-btn', 'nav-ind-panel'],
+    ]
+      .map(function (ids) {
+        return { btn: document.getElementById(ids[0]), panel: document.getElementById(ids[1]) }
+      })
+      .filter(function (x) {
+        return x.btn && x.panel
+      })
     var mobileBtn = document.getElementById('nav-mobile-btn')
     var mobilePanel = document.getElementById('nav-mobile-panel')
 
     function closePanels() {
-      toolsPanel.classList.remove('open')
-      dataPanel.classList.remove('open')
-      toolsBtn.setAttribute('aria-expanded', 'false')
-      dataBtn.setAttribute('aria-expanded', 'false')
+      pairs.forEach(function (x) {
+        x.panel.classList.remove('open')
+        x.btn.setAttribute('aria-expanded', 'false')
+      })
     }
-    function toggle(btn, panel) {
-      var isOpen = panel.classList.contains('open')
-      closePanels()
-      if (!isOpen) {
-        panel.classList.add('open')
-        btn.setAttribute('aria-expanded', 'true')
-      }
-    }
-    toolsBtn.addEventListener('click', function (e) {
-      e.stopPropagation()
-      toggle(toolsBtn, toolsPanel)
-    })
-    dataBtn.addEventListener('click', function (e) {
-      e.stopPropagation()
-      toggle(dataBtn, dataPanel)
+    pairs.forEach(function (x) {
+      x.btn.addEventListener('click', function (e) {
+        e.stopPropagation()
+        var isOpen = x.panel.classList.contains('open')
+        closePanels()
+        if (!isOpen) {
+          x.panel.classList.add('open')
+          x.btn.setAttribute('aria-expanded', 'true')
+        }
+      })
     })
     document.addEventListener('click', function (e) {
-      if (!toolsPanel.contains(e.target) && !dataPanel.contains(e.target)) closePanels()
+      var inside = pairs.some(function (x) {
+        return x.panel.contains(e.target)
+      })
+      if (!inside) closePanels()
     })
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closePanels()
@@ -420,7 +463,18 @@ const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === '
     padding: 12px;
     font-size: 14px;
   }
-  @media (max-width: 1059px) {
+  /* s121: seven items since the Industries dropdown. Below 1200px the items sit closer together; the burger takes
+     over 80px earlier than before (1139 instead of 1059), which is where seven items stop fitting in one row. */
+  @media (max-width: 1199px) {
+    .sh-nav {
+      gap: 2px;
+    }
+    .sh-nav a,
+    .sh-nav button {
+      padding: 9px 8px;
+    }
+  }
+  @media (max-width: 1139px) {
     .sh-nav,
     .sh-row > .sh-cta {
       display: none;

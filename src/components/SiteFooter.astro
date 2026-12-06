@@ -8,6 +8,10 @@
 // страниц в подвале стояла одна ссылка — на хаб.
 import { BRANCHES } from '../lib/labelMakerHub'
 import { AUTHOR_LINKEDIN } from '../lib/siteIdentity'
+import { industryNav } from '../lib/directoryIndustryNav'
+
+// s121: the industry pages in the footer of every page - their only inbound link was one line on the directory home.
+const indNav = await industryNav()
 ---
 
 <footer class="sf-footer">
@@ -50,6 +54,15 @@ import { AUTHOR_LINKEDIN } from '../lib/siteIdentity'
           входящие (check-seo orphans) и это его единственный вход из навигации. */}
       <a href="/directory/">Tools &amp; services directory</a>
     </div>
+    {indNav.items.length > 0 && (
+      <div class="sf-col" data-sf-industries>
+        <p class="head">Providers by industry</p>
+        {indNav.items.map((i) => (
+          <a href={i.href}>{i.short}</a>
+        ))}
+        <a href={indNav.hub}>All industries</a>
+      </div>
+    )}
     <div class="sf-col">
       <p class="head">Label maker</p>
       <a href="/ghs-label-maker/">GHS Label Maker</a>

@@ -21,6 +21,7 @@
 //   `effectiveTier`: истёкший featured печатается как claimed сам, без правки базы.
 // ⭐ s96 — в дополнительной категории (`also_in`, подтверждённое основание) та же карточка печатается со
 //   строкой «Also listed under <основная>»; страница записи одна, под основной категорией.
+import { industryNav } from '../lib/directoryIndustryNav'
 import {
   type CardModel, type FactKind, AFFILIATE_NOTE, ALSO_IN_NOTE, CLAIMED_NOTE, LISTED_NOTE, LOGO_BASE, SCREENSHOT_BASE, OWNER_FACT_NOTE,
   JURISDICTION_SHORT, REGULATION_LABEL, SOURCE_KIND_LABEL, TAG_LABEL, accentClassOfCategory, accreditationText, serviceScopeText, categoryBySlug, categoryHref, countryName, effectiveTier, entryHref,
@@ -87,6 +88,8 @@ const formats = gated('format')
 // accreditations (register-backed) in the details block. The dir-gated-facts guard checks every printed data-fid.
 const scopes = gated('service_scope')
 const sectors = gated('sector')
+// s121: a sector that has an industry page links to it (directoryIndustryNav: built pages only).
+const sectorHref = (await industryNav()).hrefBySector
 const billings = gated('billing_model')
 const contractTerms = gated('contract_term')
 const accreditations = gated('accreditation')
@@ -318,7 +321,7 @@ const hasDetails =
           <dt>Sectors</dt>
           <dd class="dir-flags">
             {sectors.map((x) => (
-              <span data-fact="sector" data-fid={x.id} data-dir-owner-fact={ownerStated(x) ? '' : undefined}>{x.value}<a class="dir-src" href={x.source_url} rel={src} target="_blank">source</a>{ownerStated(x) && <Fragment set:html={STATED} />}</span>
+              <span data-fact="sector" data-fid={x.id} data-dir-owner-fact={ownerStated(x) ? '' : undefined}>{sectorHref.get(x.value) ? <a class="dir-sec-link" href={sectorHref.get(x.value)} title={`All providers that name ${x.value}`}>{x.value}</a> : x.value}<a class="dir-src" href={x.source_url} rel={src} target="_blank">source</a>{ownerStated(x) && <Fragment set:html={STATED} />}</span>
             ))}
           </dd>
         </div>

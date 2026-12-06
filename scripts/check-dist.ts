@@ -9191,10 +9191,41 @@ const CHECKS: Check[] = [
         for (const x of built) if (!home.includes(`href="${dirIndustryHref(x.industry.slug)}"`)) problems.push(`directory home: no link to ${x.industry.slug}`)
       } else if (home.includes('data-dir-hub-industries')) problems.push('directory home: "By industry" block without any page')
 
+      // s121: ways in. Every page names the industries in its header and footer, the band above the footer and the
+      // home page name them too, and the list pages of the directory carry the strip. All of them read one list
+      // (directoryIndustryNav), so the expectation is the same everywhere: the built pages and no other.
+      let waysIn = 0
+      if (built.length > 0) {
+        const hrefs = built.map((x) => `href="${dirIndustryHref(x.industry.slug)}"`)
+        const bad = { header: 0, footer: 0, band: 0 }
+        const firstBad: string[] = []
+        for (const { rel, html } of allPages()) {
+          if (!html.includes('id="nav-mobile-panel"')) continue
+          waysIn++
+          const linksAll = hrefs.every((h) => html.includes(h))
+          if (!html.includes('id="nav-ind-panel"') || !html.includes('id="nav-ind-btn"')) { bad.header++; if (firstBad.length < 5) firstBad.push(`${rel}: header`) }
+          if (!html.includes('data-sf-industries') || !linksAll) { bad.footer++; if (firstBad.length < 5) firstBad.push(`${rel}: footer`) }
+          if (html.includes('data-dir-cta-band=') && !html.includes(`data-dir-cta-industries="${built.length}"`)) { bad.band++; if (firstBad.length < 5) firstBad.push(`${rel}: band`) }
+        }
+        if (bad.header) problems.push(`${bad.header} pages without the Industries dropdown in the header`)
+        if (bad.footer) problems.push(`${bad.footer} pages without all ${built.length} industries in the footer`)
+        if (bad.band) problems.push(`${bad.band} pages whose entry band does not name ${built.length} industries`)
+        problems.push(...firstBad)
+        const front = readPage('index.html') ?? ''
+        if (!front.includes(`data-hp-dir-industries="${built.length}"`)) problems.push('home page: no "By industry" block under the directory sections')
+        for (const c of DIR_CATEGORIES.filter((c) => c.slug !== 'closed')) {
+          const page = readPage(`directory/${c.slug}/index.html`) ?? ''
+          if (page && !page.includes('data-dir-ind-strip="category"')) problems.push(`directory/${c.slug}/: no "By industry" strip`)
+        }
+        const all = readPage('directory/all/index.html') ?? ''
+        if (all && !all.includes('data-dir-ind-strip="all"')) problems.push('directory/all/: no "By industry" strip')
+        if ((home.match(/data-dir-hub-industry="/g) ?? []).length !== built.length) problems.push('directory home: the industry tiles do not match the built pages')
+      }
+
       return {
         id: 'dir-industries', group: 'Directory', ok: problems.length === 0,
         headline: problems.length === 0
-          ? `${built.length} industry pages (${built.map((x) => `${x.industry.slug} ${x.rows.length}`).join(' · ')}); ${quoted} quoted lines, each with its source; ${rulesStatements} regulatory statements, each with its source, read ${DIR_RULES_CHECKED}; hub, sitemap and directory home agree`
+          ? `${built.length} industry pages (${built.map((x) => `${x.industry.slug} ${x.rows.length}`).join(' · ')}); ${quoted} quoted lines, each with its source; ${rulesStatements} regulatory statements, each with its source, read ${DIR_RULES_CHECKED}; hub, sitemap and directory home agree; header, footer and entry band name the industries on ${waysIn} pages`
           : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }

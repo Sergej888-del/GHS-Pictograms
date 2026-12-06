@@ -1,0 +1,31 @@
+---
+// s121: "By industry" strip for the pages of the directory (sections, subsections, the all-listings view, a listing).
+// The industry pages had one inbound link (a line on the directory home); a visitor of a section had no way to them.
+// The list is directoryIndustryNav: only built pages, with the number of providers on each.
+// Colour: the hue the industry pages use for their rules block (sectionAccent.ts decides which hue an address has).
+import { industryNav } from '../lib/directoryIndustryNav'
+import { accentClass } from '../lib/sectionAccent'
+
+interface Props {
+  /** Where the strip stands: goes to data-dir-cta-ctx of the click event. */
+  place: string
+}
+const { place } = Astro.props
+const nav = await industryNav()
+---
+{
+  nav.items.length > 0 && (
+    <nav class:list={['dir-ind-strip', accentClass('/compliance/')]} aria-label="Providers by industry" data-dir-ind-strip={place}>
+      <div class="dir-ind-strip-head">
+        <p class="dir-ind-strip-tag">By industry</p>
+        <p class="dir-ind-strip-h">Providers that name your sector on their own websites, with the rules each sector has to deal with</p>
+      </div>
+      <ul>
+        {nav.items.map((i) => (
+          <li><a href={i.href} data-dir-cta="strip-industry" data-dir-cta-ctx={place} data-dir-cta-cat={i.slug}>{i.short}<span>{i.n}</span></a></li>
+        ))}
+        <li><a class="all" href={nav.hub} data-dir-cta="strip-industry" data-dir-cta-ctx={place} data-dir-cta-cat="industries">All industries →</a></li>
+      </ul>
+    </nav>
+  )
+}

@@ -7,6 +7,7 @@
 // ровно то, что 21.08 стоило домену переоценки в Google (§17.1). Открытые страницы дают данные GSC о
 // спросе и цифры для письма вендору; стимул заявить — «Verified by owner» и первое место (ссылка nofollow у всех, s92).
 // ⚠ Индексируемые записи обязаны попасть в sitemap — sitemap.xml.ts зовёт ту же функцию.
+import DirectoryIndustryStrip from '../../../../components/DirectoryIndustryStrip.astro'
 import Layout from '../../../../layouts/Layout.astro'
 import DirectoryCard from '../../../../components/DirectoryCard.astro'
 import DirectoryClaimForm from '../../../../components/DirectoryClaimForm'
@@ -97,6 +98,12 @@ const breadcrumb = {
         product and do not rate it. In <a href={listHref}>{listName}</a>, verified listings come first, most recently
         confirmed at the top, then listed ones alphabetically; that order is not for sale.
       </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white dir-ind-strip-sec">
+    <div class="hub-wrap">
+      <DirectoryIndustryStrip place="entry" />
     </div>
   </section>
 

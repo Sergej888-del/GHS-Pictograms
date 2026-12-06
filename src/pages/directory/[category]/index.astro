@@ -13,6 +13,7 @@
 //   карточкой с пометкой «Also listed under …»; страница записи у них одна, под основной категорией.
 // ⚠ s96: раздел услуг — хаб четырёх подразделов (SUBCATEGORIES): карточки по группам со ссылкой на страницу
 //   подраздела /directory/authoring-services-consultants/<sub>/; таблица — общая по всем 39.
+import DirectoryIndustryStrip from '../../../components/DirectoryIndustryStrip.astro'
 import Layout from '../../../layouts/Layout.astro'
 import DirectoryListing from '../../../components/DirectoryListing.astro'
 import type { ListingGroup } from '../../../components/DirectoryListing.astro'
@@ -144,6 +145,12 @@ const jsonLd = {
       </div>
     </section>
   )}
+
+  <section class="hub-sec-white dir-ind-strip-sec">
+    <div class="hub-wrap">
+      <DirectoryIndustryStrip place="category" />
+    </div>
+  </section>
 
   <section class="hub-sec-white">
     <div class="hub-wrap">

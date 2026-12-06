@@ -14,6 +14,7 @@ import { layoutLabel, renderSvg } from '../lib/labelEngine'
 import { JURISDICTION_BRANCHES } from '../lib/labelMakerHub'
 import { CATEGORIES as DIR_CATEGORIES, categoryHref as dirHref, entriesInCategory } from '../lib/directoryModel'
 import { loadDirectory } from '../lib/directoryData'
+import { industryNav } from '../lib/directoryIndustryNav'
 
 /**
  * pictograms_signals: id, code, name_en, svg_content, svg_url
@@ -284,6 +285,8 @@ const pillars = [
 // §18.2 действует и на главной — только «N listed» и чем раздел полезен.
 const { entries: dirEntries, facts: dirFacts } = await loadDirectory()
 const dirLive = dirEntries.filter((e) => e.state === 'live')
+// s121: the industry pages on the home page, under the six sections of the directory.
+const hpIndustries = await industryNav()
 const dirCards = DIR_CATEGORIES.filter((c) => c.slug !== 'closed').map((c) => ({
   href: dirHref(c.slug),
   tag: c.eyebrow.replace('Directory · ', ''),
@@ -1287,6 +1290,70 @@ const roles = [
         color: var(--teal-700);
         font-weight: 600;
       }
+      .hp-dir-ind {
+        margin-top: 18px;
+        padding: 18px 20px 20px;
+        border: 1px solid var(--acc-reg-border);
+        border-top: 3px solid var(--acc-reg);
+        border-radius: 12px;
+        background: linear-gradient(180deg, var(--acc-reg-soft) 0%, #ffffff 100%);
+        box-shadow: 0 2px 6px rgba(15, 23, 41, 0.06);
+      }
+      .hp-dir-ind-head .tag {
+        margin: 0 0 6px;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--acc-reg-ink);
+      }
+      .hp-dir-ind-head h3 {
+        margin: 0;
+        font-family: var(--font-heading);
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--ink);
+      }
+      .hp-dir-ind-list {
+        margin-top: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 10px;
+      }
+      .hp-dir-ind-list a {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 13px;
+        border: 1px solid var(--acc-reg-border);
+        border-radius: 999px;
+        background: #ffffff;
+        color: var(--ink);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 200ms ease-out;
+      }
+      .hp-dir-ind-list a:hover {
+        border-color: var(--acc-reg);
+        color: var(--acc-reg-ink);
+        box-shadow: 0 6px 14px rgba(124, 58, 237, 0.16);
+      }
+      .hp-dir-ind-list a span {
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--acc-reg-soft);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--acc-reg-ink);
+      }
+      .hp-dir-ind-list a.all {
+        border-color: var(--teal-200);
+        background: var(--teal-50);
+        color: var(--teal-700);
+      }
       .hp-others {
         background: linear-gradient(180deg, #f1f5f9 0%, var(--bg-b) 100%);
         padding: 0 0 clamp(48px, 6vw, 88px);
@@ -2093,6 +2160,20 @@ const roles = [
             ))
           }
         </div>
+        {hpIndustries.items.length > 0 && (
+          <div class="hp-dir-ind" data-hp-dir-industries={hpIndustries.items.length}>
+            <div class="hp-dir-ind-head">
+              <p class="tag">By industry</p>
+              <h3>Find providers that name your sector — with the rules it has to deal with</h3>
+            </div>
+            <div class="hp-dir-ind-list">
+              {hpIndustries.items.map((i) => (
+                <a href={i.href} data-hp-dir-industry={i.slug}>{i.short}<span>{i.n}</span></a>
+              ))}
+              <a class="all" href={hpIndustries.hub} data-hp-dir-industry="industries">All industries →</a>
+            </div>
+          </div>
+        )}
         <p class="hp-dir-foot">
           Order is alphabetical, owner-verified listings first, and is never sold. Owners can claim a listing for free.
           <a href="/directory/#who-is-responsible">Who is legally responsible for an SDS? →</a>
