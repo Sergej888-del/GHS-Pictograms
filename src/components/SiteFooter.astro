@@ -12,6 +12,10 @@ import { industryNav } from '../lib/directoryIndustryNav'
 
 // s121: the industry pages in the footer of every page - their only inbound link was one line on the directory home.
 const indNav = await industryNav()
+// s122: with the second wave the list outgrew a footer column. The footer names the pages with the most providers and
+// links the hub; the header dropdown still names every page, on every page.
+const FOOTER_INDUSTRIES = 8
+const indFooter = [...indNav.items].sort((x, y) => y.n - x.n).slice(0, FOOTER_INDUSTRIES)
 ---
 
 <footer class="sf-footer">
@@ -57,10 +61,10 @@ const indNav = await industryNav()
     {indNav.items.length > 0 && (
       <div class="sf-col" data-sf-industries>
         <p class="head">Providers by industry</p>
-        {indNav.items.map((i) => (
+        {indFooter.map((i) => (
           <a href={i.href}>{i.short}</a>
         ))}
-        <a href={indNav.hub}>All industries</a>
+        <a href={indNav.hub}>All {indNav.items.length} industries</a>
       </div>
     )}
     <div class="sf-col">

@@ -9197,18 +9197,21 @@ const CHECKS: Check[] = [
       let waysIn = 0
       if (built.length > 0) {
         const hrefs = built.map((x) => `href="${dirIndustryHref(x.industry.slug)}"`)
-        const bad = { header: 0, footer: 0, band: 0 }
+        const bad = { header: 0, links: 0, footer: 0, band: 0 }
         const firstBad: string[] = []
         for (const { rel, html } of allPages()) {
           if (!html.includes('id="nav-mobile-panel"')) continue
           waysIn++
           const linksAll = hrefs.every((h) => html.includes(h))
           if (!html.includes('id="nav-ind-panel"') || !html.includes('id="nav-ind-btn"')) { bad.header++; if (firstBad.length < 5) firstBad.push(`${rel}: header`) }
-          if (!html.includes('data-sf-industries') || !linksAll) { bad.footer++; if (firstBad.length < 5) firstBad.push(`${rel}: footer`) }
+          // s122: the header panel names every built page; the footer column names the largest and links the hub.
+          if (!linksAll) { bad.links++; if (firstBad.length < 5) firstBad.push(`${rel}: links`) }
+          if (!html.includes('data-sf-industries') || !html.includes(`>All ${built.length} industries</a>`)) { bad.footer++; if (firstBad.length < 5) firstBad.push(`${rel}: footer`) }
           if (html.includes('data-dir-cta-band=') && !html.includes(`data-dir-cta-industries="${built.length}"`)) { bad.band++; if (firstBad.length < 5) firstBad.push(`${rel}: band`) }
         }
         if (bad.header) problems.push(`${bad.header} pages without the Industries dropdown in the header`)
-        if (bad.footer) problems.push(`${bad.footer} pages without all ${built.length} industries in the footer`)
+        if (bad.links) problems.push(`${bad.links} pages that do not link all ${built.length} industry pages`)
+        if (bad.footer) problems.push(`${bad.footer} pages without the industries column in the footer`)
         if (bad.band) problems.push(`${bad.band} pages whose entry band does not name ${built.length} industries`)
         problems.push(...firstBad)
         const front = readPage('index.html') ?? ''

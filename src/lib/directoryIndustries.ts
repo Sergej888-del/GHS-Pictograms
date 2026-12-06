@@ -106,6 +106,52 @@ export const INDUSTRIES: readonly Industry[] = [
     description: describe('paints, coatings, inks, adhesives or sealants'),
     makers: 'makers of paints, coatings, inks, adhesives and sealants',
   },
+  // s122: second wave. Rule 2 again: oil and gas shares a page with fuels and lubricants.
+  {
+    slug: 'food-flavourings',
+    codes: ['food_flavourings'],
+    short: 'Food and flavourings',
+    h1: 'Food and flavourings: SDS services, software and regulatory consultants',
+    title: 'SDS & Regulatory Services for Food and Flavourings',
+    description: describe('food, beverages or flavourings'),
+    makers: 'food, beverage and flavouring companies',
+  },
+  {
+    slug: 'construction-products',
+    codes: ['construction_products'],
+    short: 'Construction products',
+    h1: 'Construction products: SDS software, services and regulatory consultants',
+    title: 'SDS Software & Services for Construction Products',
+    description: describe('construction products or building materials'),
+    makers: 'makers of construction products and building materials',
+  },
+  {
+    slug: 'automotive-aerospace',
+    codes: ['automotive_aerospace'],
+    short: 'Automotive and aerospace',
+    h1: 'Automotive and aerospace: SDS software, services and regulatory consultants',
+    title: 'SDS Software & Services for Automotive and Aerospace',
+    description: describe('the automotive or aerospace industry'),
+    makers: 'automotive and aerospace companies',
+  },
+  {
+    slug: 'oil-gas-fuels-lubricants',
+    codes: ['oil_gas', 'fuels_lubricants'],
+    short: 'Oil, gas, fuels and lubricants',
+    h1: 'Oil, gas, fuels and lubricants: SDS authoring services, software and regulatory consultants',
+    title: 'SDS Services & Software for Oil, Gas, Fuels and Lubricants',
+    description: describe('oil and gas, fuels or lubricants'),
+    makers: 'oil and gas companies and makers of fuels and lubricants',
+  },
+  {
+    slug: 'electronics-batteries',
+    codes: ['electronics_batteries'],
+    short: 'Electronics and batteries',
+    h1: 'Electronics and batteries: SDS services, software and regulatory consultants',
+    title: 'SDS & Regulatory Providers for Electronics and Batteries',
+    description: describe('electronics, electrical equipment or batteries'),
+    makers: 'makers of electronics, electrical equipment and batteries',
+  },
 ]
 
 export const industryBySlug = (slug: string): Industry | undefined => INDUSTRIES.find((i) => i.slug === slug)

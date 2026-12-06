@@ -62,6 +62,18 @@ const CMRD = lex('02004L0037-20240408')
 const VOC = lex('02004L0042-20210716')
 const FRAGRANCE = lex('32023R1545')
 const BESPOKE = lex('32020R1677')
+// s122, second wave of sectors
+const CPR_2011 = lex('02011R0305-20260529')
+const CPR_2024 = lex('32024R3110')
+const FLAVOURINGS = lex('02008R1334-20260216')
+const ADDITIVES = lex('02008R1333-20261108')
+const FCM = lex('02004R1935-20210327')
+const FCM_PLASTICS = lex('02011R0010-20260714')
+const FCM_BPA = lex('02024R3190-20260223')
+const ELV = lex('02000L0053-20230330')
+const WFD = lex('02008L0098-20251016')
+const ROHS = lex('02011L0065-20260701')
+const BATTERIES = lex('02023R1542-20260813')
 const HCS = cfr(29, '1910.1200')
 const UK_REACH_SI = 'https://www.legislation.gov.uk/uksi/2026/849/made'
 const FDA_MOCRA = 'https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra'
@@ -171,6 +183,83 @@ const UK_REACH: Rule = {
   src: { cite: 'S.I. 2026/849', url: UK_REACH_SI },
   service: 'registration_dossiers',
 }
+
+// s122: statements shared by the sectors of the second wave
+const EU_REGISTRATION: Rule = {
+  title: 'No data, no market',
+  text: 'A substance may not be manufactured in the EU or placed on the market unless it has been registered where registration is required. Any manufacturer or importer of a substance in quantities of one tonne or more per year submits a registration to ECHA.',
+  src: { cite: 'REACH, Articles 5 and 6(1)', url: REACH },
+  service: 'registration_dossiers',
+}
+const EU_ESDS: Rule = {
+  title: 'Chemical safety report and exposure scenarios',
+  text: 'A chemical safety assessment is performed and a chemical safety report completed for every substance subject to registration in quantities of 10 tonnes or more per year per registrant. An actor who has to prepare that report places the relevant exposure scenarios in an annex to the safety data sheet.',
+  src: { cite: 'REACH, Articles 14(1) and 31(7)', url: REACH },
+  service: 'esds_exposure_scenarios',
+}
+const EU_SDS_ON_REQUEST: Rule = {
+  title: 'A safety data sheet on request',
+  text: 'For a mixture that is not classified as hazardous but contains certain hazardous substances above the concentrations the article sets, the supplier provides a safety data sheet when the recipient asks for one.',
+  src: { cite: 'REACH, Article 31(3)', url: REACH },
+  service: 'sds_authoring',
+}
+const EU_ARTICLES_SVHC: Rule = {
+  title: 'Substances of very high concern in articles',
+  text: 'A supplier of an article that contains a Candidate List substance above 0.1 % by weight gives the recipient enough information for safe use, at least the name of the substance. A consumer who asks receives the same free of charge.',
+  src: { cite: 'REACH, Article 33', url: REACH },
+  service: 'scip_notification',
+}
+const EU_ARTICLES_NOTIFY: Rule = {
+  title: 'Notification of substances in articles',
+  text: 'A producer or importer of articles notifies ECHA when a Candidate List substance is present in those articles above 0.1 % by weight and in quantities totalling over one tonne per producer or importer per year. Paragraph 3 lifts the duty where the producer or importer can exclude exposure to humans or the environment.',
+  src: { cite: 'REACH, Article 7(2) and (3)', url: REACH },
+}
+const EU_SCIP: Rule = {
+  title: 'SCIP: the same information goes to ECHA',
+  text: 'Under the Waste Framework Directive, Member States ensure that any supplier of an article provides the information of Article 33(1) of REACH to the European Chemicals Agency as from 5 January 2021.',
+  src: { cite: 'Directive 2008/98/EC, Article 9(1)(i)', url: WFD },
+  service: 'scip_notification',
+}
+const EU_NO_SDS_FOR_ARTICLES: Rule = {
+  title: 'An article comes with information, not with a safety data sheet',
+  text: 'Article 31 of REACH names substances and mixtures as what a safety data sheet is supplied for. For an article the duty is Article 33: information for safe use when a Candidate List substance is present above 0.1 % by weight.',
+  src: { cite: 'REACH, Articles 31(1) and 33(1)', url: REACH },
+}
+const EU_AUTHORISATION: Rule = {
+  title: 'Substances subject to authorisation',
+  text: 'A manufacturer, importer or downstream user may not place a substance included in Annex XIV on the market for a use, or use it, unless one of the conditions the article lists is met, such as an authorisation granted for that use.',
+  src: { cite: 'REACH, Article 56(1)', url: REACH },
+}
+const EU_DIISOCYANATES: Rule = {
+  title: 'Diisocyanates: training before use',
+  text: 'Since 24 August 2023 diisocyanates at 0.1 % by weight or more may be used industrially or professionally only by users who have completed training on safe use. Since 24 February 2022 the packaging of such products carries the statement “As from 24 August 2023 adequate training is required before industrial or professional use”.',
+  src: { cite: 'REACH, Annex XVII, entry 74', url: REACH },
+  service: 'training_delivery',
+}
+const EU_BATTERY_PASSPORT: Rule = {
+  title: 'QR code and battery passport',
+  text: 'From 18 February 2027 all batteries are marked with a QR code. From the same date each electric vehicle battery, each light means of transport battery and each industrial battery with a capacity above 2 kWh has a battery passport, an electronic record that the QR code gives access to.',
+  src: { cite: 'Regulation (EU) 2023/1542, Articles 13(6) and 77(1)', url: BATTERIES },
+}
+const US_ARTICLES: Rule = {
+  title: 'Articles are outside the standard',
+  text: 'The standard does not apply to articles. An article is a manufactured item, other than a fluid or particle, that is formed to a specific shape or design, whose function depends on that shape or design, and that under normal conditions of use releases no more than minute or trace amounts of a hazardous chemical and poses no physical hazard or health risk to employees.',
+  src: { cite: '29 CFR 1910.1200(b)(6)(v) and (c)', url: HCS },
+}
+const US_DECABDE: Rule = {
+  title: 'DecaBDE in products and articles',
+  text: 'Manufacturing and processing of decaBDE and of products or articles that contain it are prohibited after March 8, 2021, and their distribution in commerce after January 6, 2022. For parts of new aerospace vehicles the prohibition applies after January 8, 2024; for replacement parts for motor vehicles, after the end of the vehicles’ service lives or 2036, whichever is earlier. Products and articles with less than 0.1 % by weight of decaBDE that was not intentionally added are outside the prohibitions.',
+  src: { cite: '40 CFR 751.405(a)', url: cfr(40, '751.405') },
+  service: 'compliance_audit',
+}
+const US_PFAS_REPORT: Rule = {
+  title: 'PFAS reporting under TSCA',
+  text: 'The one-time PFAS report of 40 CFR part 705 is submitted in a period that begins on January 31, 2027, or 60 days after a date EPA announces, whichever is earlier, and lasts six months. A small manufacturer that reports only as an importer of articles has twelve months.',
+  src: { cite: '40 CFR 705.20(a) and (b)', url: cfr(40, '705.20') },
+  service: 'regulatory_monitoring',
+}
+const DATE_PFAS: RuleDate = { date: '2027-01-31', region: 'US', text: 'Latest start of the submission period for the one-time PFAS report under TSCA.', src: US_PFAS_REPORT.src }
+const DATE_BATTERY_QR: RuleDate = { date: '2027-02-18', region: 'EU', text: 'Batteries carry a QR code; electric vehicle, light means of transport and industrial batteries above 2 kWh have a battery passport.', src: EU_BATTERY_PASSPORT.src }
 
 const DATES_CLP: readonly RuleDate[] = [
   { date: '2026-07-01', region: 'EU', text: 'First set of changes of the 2024 CLP revision applies.', src: EU_CLP_REVISION.src },
@@ -563,6 +652,262 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
       { q: 'What has to be on the label of a decorative paint in the EU besides the CLP elements?', a: 'For the products in Annex I to Directive 2004/42/EC: the product subcategory with its limit value for volatile organic compounds in g/l, and the maximum content of volatile organic compounds, in g/l, of the product ready to use (Article 4).' },
       { q: 'Is training required for products that contain diisocyanates?', a: 'Yes. Entry 74 of Annex XVII to REACH allows industrial and professional use after 24 August 2023 only if the concentration is below 0.1 % by weight or the users have completed training on safe use, and it puts a statement about that training on the packaging.' },
       { q: 'Does paint mixed to order at the point of sale need its own poison centre notification?', a: 'Annex VIII to CLP was amended for exactly this case by Delegated Regulation (EU) 2020/1677, whose recital 6 explains that advance notification of every possible shade would be disproportionate. The arrangements themselves are in Annex VIII as amended.' },
+    ],
+  },
+
+  // ── s122: second wave ──────────────────────────────────────────────────────────────────────────────────────────────
+  {
+    slug: 'food-flavourings',
+    intro:
+      'Food in its finished state is outside CLP and outside the safety data sheet title of REACH; food law labels it instead. Flavourings and additives sold between companies carry business-to-business labels of their own, and materials that touch food have a separate regime with declarations of compliance. The exemptions are worded for the finished product, not for the ingredient on its way to the factory.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'CLP, REACH and EU food law: flavourings, additives and food contact materials',
+        rules: [
+          { title: 'Finished food and feed: outside CLP', text: 'CLP does not apply to food or feeding stuffs in the finished state intended for the final user, including when they are used as a food additive, as a flavouring in foodstuffs, as a feed additive or in animal nutrition.', src: { cite: 'CLP, Article 1(5)(e)', url: CLP }, service: 'classification' },
+          { title: 'Substances used in food: no registration', text: 'The registration, downstream user, evaluation and authorisation titles of REACH do not apply to the extent that a substance is used in food or feedingstuffs, including as a food additive or as a flavouring.', src: { cite: 'REACH, Article 2(5)(b)', url: REACH }, service: 'registration_dossiers' },
+          { title: 'Flavourings sold to other businesses', text: 'Flavourings not intended for sale to the final consumer may be marketed only with the labelling the Regulation sets out, easily visible, clearly legible and indelible. The packaging carries, among other things, the word “flavouring” or a more specific name, and the statement “for food”, “restricted use in food” or a more specific reference to the intended food use.', src: { cite: 'Regulation (EC) No 1334/2008, Articles 14(1) and 15(1)', url: FLAVOURINGS }, service: 'label_artwork' },
+          { title: 'Food additives sold to other businesses', text: 'The packaging of food additives not intended for sale to the final consumer carries, among other things, the name or E-number of each additive, the statement “for food” or “restricted use in food”, a mark identifying the batch, and the name and address of the manufacturer, packager or seller.', src: { cite: 'Regulation (EC) No 1333/2008, Article 22(1)', url: ADDITIVES }, service: 'label_artwork' },
+          { title: 'Food contact materials: the general rule', text: 'Materials and articles intended to touch food are made under good manufacturing practice so that they do not transfer their constituents to food in quantities that could endanger human health, change the composition of the food unacceptably or spoil its taste or smell.', src: { cite: 'Regulation (EC) No 1935/2004, Article 3(1)', url: FCM }, service: 'food_contact_compliance' },
+          { title: 'Labelling of food contact materials', text: 'Materials and articles not yet in contact with food when placed on the market carry the words “for food contact”, a specific indication of their use or the symbol of Annex II, together with the name and address of the manufacturer, processor or seller established in the EU and labelling that ensures traceability.', src: { cite: 'Regulation (EC) No 1935/2004, Article 15(1)', url: FCM }, service: 'label_artwork' },
+          { title: 'Declaration of compliance and traceability', text: 'Where a specific measure covers the material, it is accompanied by a written declaration that it complies with the rules applicable to it, and the supporting documentation is made available to the authorities on demand. Traceability is ensured at all stages: operators can identify the businesses they received materials from and supplied them to.', src: { cite: 'Regulation (EC) No 1935/2004, Articles 16(1) and 17', url: FCM }, service: 'food_contact_compliance' },
+          { title: 'Plastics in contact with food', text: 'Plastic materials and articles may not release more than 10 milligrams of total constituents per dm² of food contact surface into food simulants. At every marketing stage other than retail a written declaration of compliance is available for plastic materials and articles, for products from intermediate stages of their manufacture and for the substances intended for it.', src: { cite: 'Regulation (EU) No 10/2011, Articles 12(1) and 15(1)', url: FCM_PLASTICS }, service: 'food_contact_compliance' },
+          { title: 'Bisphenol A in food contact materials', text: 'The use of bisphenol A in the manufacture of the food contact materials and articles the Regulation covers, and the placing on the market of those made with it, is prohibited, apart from the specific applications allowed in Annex II. Articles that met the earlier rules could first be placed on the market until 20 July 2026, and some categories until 20 January 2028.', src: { cite: 'Regulation (EU) 2024/3190, Articles 3, 11 and 12', url: FCM_BPA }, service: 'food_contact_compliance' },
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard and FDA rules',
+        rules: [
+          { title: 'No OSHA label where FDA labelling applies', text: 'The standard does not require its label on a food, food additive or color additive, or on materials intended as their ingredients such as flavors, when they are subject to labelling requirements under the Federal Food, Drug, and Cosmetic Act.', src: { cite: '29 CFR 1910.1200(b)(5)(iii)', url: HCS } },
+          { title: 'Food in shops and restaurants', text: 'The standard does not apply to food or alcoholic beverages that are sold, used or prepared in a retail establishment such as a grocery store, restaurant or drinking place, or to foods intended for personal consumption by employees at work.', src: { cite: '29 CFR 1910.1200(b)(6)(vi)', url: HCS } },
+          US_SDS,
+          { title: 'Food contact substances: premarket notification', text: 'A food contact notification to FDA is effective for the substance manufactured or prepared by the manufacturer or supplier identified in it. Another manufacturer or supplier that wants to market the same substance for the same use submits its own notification.', src: { cite: '21 CFR 170.100(a)', url: cfr(21, '170.100') }, service: 'food_contact_compliance' },
+          { title: 'Flavors in the ingredient list', text: 'The label of a food to which flavor is added declares the flavor in the statement of ingredients. Spice, natural flavor and artificial flavor may be declared under those names.', src: { cite: '21 CFR 101.22(h)(1)', url: cfr(21, '101.22') }, service: 'label_artwork' },
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Do food ingredients and flavourings need an SDS?',
+    sdsIntro:
+      'The answer turns on the state of the product and on who receives it. A packaged food for a consumer is one thing; a drum of flavour concentrate for a food manufacturer is another.',
+    sds: [
+      { title: 'Finished food is outside the SDS title of REACH', text: 'Title IV of REACH, which holds the safety data sheet duty, does not apply to food or feedingstuffs in the finished state intended for the final user.', src: { cite: 'REACH, Article 2(6)(d)', url: REACH } },
+      { ...EU_SDS_WHEN, title: 'Flavourings, additives and ingredients between companies', text: 'The exemptions are worded for the finished state intended for the final user. A substance or mixture supplied between companies before that point is under Article 31: classified as hazardous, it comes with a safety data sheet.' },
+      EU_SDS_ON_REQUEST,
+      EU_SDS_LANGUAGE,
+      { title: 'United States: ingredients handled at work', text: 'The exemptions of the Hazard Communication Standard for food are about the label and about retail establishments. A hazardous ingredient or flavor that employees handle in a plant is not named there, and the safety data sheet paragraph applies to it.', src: { cite: '29 CFR 1910.1200(b)(5)(iii), (b)(6)(vi) and (g)', url: HCS }, service: 'sds_authoring' },
+    ],
+    dates: [
+      { date: '2026-07-20', region: 'EU', text: 'Food contact articles made with bisphenol A under the earlier rules can no longer be first placed on the market, apart from the categories with a longer period.', src: { cite: 'Regulation (EU) 2024/3190, Articles 11(1) and 12(1)', url: FCM_BPA } },
+      { date: '2027-07-20', region: 'EU', text: 'Repeat-use food contact articles first placed on the market under the transitional rule may remain on the market until this date.', src: { cite: 'Regulation (EU) 2024/3190, Article 12(3)', url: FCM_BPA } },
+      { date: '2028-01-20', region: 'EU', text: 'End of the longer transitional period for certain single-use articles and for professional food production equipment made with bisphenol A.', src: { cite: 'Regulation (EU) 2024/3190, Articles 11(2) and 12(2)', url: FCM_BPA } },
+      ...DATES_CLP,
+      ...DATES_HCS,
+    ],
+    faq: [
+      { q: 'Does food need a safety data sheet?', a: 'Not in its finished state: Title IV of REACH does not apply to food or feedingstuffs in the finished state intended for the final user (Article 2(6)(d)), and CLP does not apply to them either (Article 1(5)(e)). In the United States the Hazard Communication Standard does not apply to food sold, used or prepared in a retail establishment (29 CFR 1910.1200(b)(6)(vi)).' },
+      { q: 'Does a flavouring concentrate sold to a food manufacturer need a CLP label and an SDS?', a: 'The EU exemptions are worded for the finished state intended for the final user. A flavouring supplied to another business is labelled under Articles 14 and 15 of Regulation (EC) No 1334/2008, and when it is classified as hazardous under CLP it is supplied with a safety data sheet under Article 31 of REACH.' },
+      { q: 'What paperwork goes with food contact materials in the EU?', a: 'Where a specific measure covers the material, a written declaration of compliance (Article 16 of Regulation (EC) No 1935/2004). For plastics that declaration is available at every marketing stage other than retail and covers intermediate products and substances as well (Article 15 of Regulation (EU) No 10/2011).' },
+      { q: 'Is bisphenol A still allowed in food contact materials?', a: 'Regulation (EU) 2024/3190 prohibits its use in the manufacture of the food contact materials it covers, apart from the applications allowed in its Annex II. Transitional periods for articles that met the earlier rules ended on 20 July 2026 for most articles and run until 20 January 2028 for some categories.' },
+    ],
+  },
+
+  {
+    slug: 'construction-products',
+    intro:
+      'A construction product is sold with a declaration of performance, and chemicals law rides along with it: the safety data sheet, or the information on substances of very high concern, is handed over together with that declaration. Cement, products with diisocyanates and wood-based panels have restrictions written for them.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Construction Products Regulation, REACH and CLP',
+        rules: [
+          { title: 'Safety data sheet with the declaration of performance', text: 'The information referred to in Article 31 of REACH (the safety data sheet) or, as the case may be, in Article 33 (substances of very high concern in articles) is provided together with the declaration of performance.', src: { cite: 'Regulation (EU) No 305/2011, Article 6(5)', url: CPR_2011 }, service: 'sds_authoring' },
+          { title: 'The new Construction Products Regulation', text: 'Regulation (EU) 2024/3110 has applied since 8 January 2026 and keeps the rule: the same information is provided together with the declaration of performance and conformity. Regulation (EU) No 305/2011 is repealed from that date, except for a list of provisions, Article 6 among them, that are repealed from 8 January 2040.', src: { cite: 'Regulation (EU) 2024/3110, Articles 15(6), 94 and 96', url: CPR_2024 } },
+          { title: 'Chromium VI in cement', text: 'Cement and cement-containing mixtures may not be placed on the market or used if, when hydrated, they contain more than 2 mg/kg (0.0002 %) soluble chromium VI of the total dry weight of the cement. Where reducing agents are used, the packaging is marked with the packing date, the storage conditions and the storage period. Controlled closed and totally automated processes are exempted.', src: { cite: 'REACH, Annex XVII, entry 47', url: REACH }, service: 'label_artwork' },
+          EU_DIISOCYANATES,
+          { title: 'Formaldehyde released from articles', text: 'After 6 August 2026 an article may not be placed on the market if the formaldehyde it releases, under the test conditions of Appendix 14, exceeds 0.062 mg/m³ for furniture and wood-based articles or 0.080 mg/m³ for other articles. Articles exclusively for outdoor use are among the exceptions.', src: { cite: 'REACH, Annex XVII, entry 77', url: REACH }, service: 'testing' },
+          { title: 'Wet cement and concrete sold without packaging', text: 'Ready mixed cement and concrete in the wet state, when supplied to the general public without packaging, are accompanied by a copy of the label elements.', src: { cite: 'CLP, Article 29(3) and Annex II, Part 5', url: CLP }, service: 'label_artwork' },
+          EU_PCN,
+          EU_LABEL_LANGUAGE,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard and TSCA Title VI',
+        rules: [
+          { title: 'Construction work is under the same standard', text: 'The hazard communication requirements applicable to construction work are identical to those of the general industry standard, 29 CFR 1910.1200.', src: { cite: '29 CFR 1926.59', url: cfr(29, '1926.59') } },
+          US_SDS,
+          { title: 'Wood and wood products', text: 'The standard does not apply to wood or wood products, including lumber that will not be processed, where the manufacturer or importer can establish that the only hazard they pose to employees is flammability or combustibility. Wood treated with a hazardous chemical, and wood that may later be sawed or cut and generate dust, are not exempted.', src: { cite: '29 CFR 1910.1200(b)(6)(iv)', url: HCS } },
+          US_ARTICLES,
+          { title: 'Composite wood products: the TSCA Title VI label', text: 'Composite wood panels imported, sold or supplied in the United States are labelled with the panel producer’s name, the lot number, the number of the EPA TSCA Title VI third-party certifier and a statement that the products are TSCA Title VI certified. Fabricators label every finished good that contains composite wood products, or every box or bundle of them.', src: { cite: '40 CFR 770.45(a) and (c)', url: cfr(40, '770.45') }, service: 'label_artwork' },
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Do construction products need an SDS?',
+    sdsIntro:
+      'It depends on what the product is in law. Cement, mortar, adhesive, sealant and coating are mixtures; a brick, a panel or a pipe is an article. The declaration of performance carries whichever document applies.',
+    sds: [
+      { ...EU_SDS_WHEN, title: 'Mixtures: cement, mortars, adhesives, sealants, coatings' },
+      EU_NO_SDS_FOR_ARTICLES,
+      EU_SDS_LANGUAGE,
+      EU_SDS_PUBLIC,
+      EU_SDS_UPDATE,
+    ],
+    dates: [
+      { date: '2026-01-08', region: 'EU', text: 'Regulation (EU) 2024/3110 on construction products applies.', src: { cite: 'Regulation (EU) 2024/3110, Article 96', url: CPR_2024 } },
+      { date: '2026-08-06', region: 'EU', text: 'Limits on formaldehyde released from articles apply: 0.062 mg/m³ for furniture and wood-based articles, 0.080 mg/m³ for other articles.', src: { cite: 'REACH, Annex XVII, entry 77', url: REACH } },
+      ...DATES_CLP,
+      ...DATES_HCS,
+      { date: '2040-01-08', region: 'EU', text: 'The remaining provisions of Regulation (EU) No 305/2011 are repealed.', src: { cite: 'Regulation (EU) 2024/3110, Article 94', url: CPR_2024 } },
+    ],
+    faq: [
+      { q: 'Does a construction product need a safety data sheet?', a: 'A product that is a substance or a mixture classified as hazardous under CLP is supplied with one under Article 31 of REACH. The construction products rules add that it is provided together with the declaration of performance (Article 6(5) of Regulation (EU) No 305/2011; Article 15(6) of Regulation (EU) 2024/3110).' },
+      { q: 'What does the chromium VI rule for cement require on the bag?', a: 'Where a reducing agent is used to keep soluble chromium VI at or below 2 mg/kg, entry 47 of Annex XVII to REACH requires the packaging to be visibly, legibly and indelibly marked with the packing date, the storage conditions and the storage period.' },
+      { q: 'Is training required for polyurethane foams, adhesives and sealants?', a: 'Entry 74 of Annex XVII to REACH allows industrial and professional use of products with 0.1 % by weight or more of diisocyanates only by users who have completed training on safe use, and it puts a statement about that training on the packaging.' },
+      { q: 'Does lumber need a safety data sheet in the United States?', a: 'The Hazard Communication Standard does not apply to wood or wood products where the only hazard is flammability or combustibility. Treated wood, and wood that may be sawed or cut and generate dust, are not exempted (29 CFR 1910.1200(b)(6)(iv)).' },
+    ],
+  },
+
+  {
+    slug: 'automotive-aerospace',
+    intro:
+      'A vehicle or an aircraft is built from articles, and the law treats an article differently from a chemical: no safety data sheet, but a duty to pass on information about substances of very high concern, a notification to ECHA, and bans on named heavy metals and flame retardants. The paints, adhesives, fluids and process chemicals used to build them stay under the ordinary chemicals rules.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'REACH, the Waste Framework Directive, the End-of-Life Vehicles Directive and the Batteries Regulation',
+        rules: [
+          EU_ARTICLES_SVHC,
+          EU_SCIP,
+          EU_ARTICLES_NOTIFY,
+          { title: 'Heavy metals in vehicles', text: 'Materials and components of vehicles put on the market after 1 July 2003 do not contain lead, mercury, cadmium or hexavalent chromium, other than in the cases listed in Annex II to the Directive.', src: { cite: 'Directive 2000/53/EC, Article 4(2)(a)', url: ELV }, service: 'compliance_audit' },
+          EU_AUTHORISATION,
+          EU_DIISOCYANATES,
+          EU_BATTERY_PASSPORT,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard and TSCA',
+        rules: [US_ARTICLES, US_SDS, US_DECABDE, US_PFAS_REPORT, US_HCS_DATES],
+      },
+    ],
+    sdsHeading: 'Do automotive and aerospace parts need an SDS?',
+    sdsIntro:
+      'A part is an article; a paint, an adhesive or a hydraulic fluid is a mixture. The safety data sheet follows the mixture, the information about substances of very high concern follows the part.',
+    sds: [
+      EU_NO_SDS_FOR_ARTICLES,
+      { ...EU_SDS_WHEN, title: 'Paints, adhesives, sealants, fluids and process chemicals' },
+      EU_ESDS,
+      EU_SDS_LANGUAGE,
+      EU_SDS_UPDATE,
+    ],
+    dates: [DATE_PFAS, DATE_BATTERY_QR, ...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does a car part need a safety data sheet?', a: 'Article 31 of REACH names substances and mixtures. For an article the duty is Article 33: when a Candidate List substance is present above 0.1 % by weight, the supplier gives the recipient enough information for safe use, at least the name of the substance. In the United States the Hazard Communication Standard does not apply to articles as it defines them (29 CFR 1910.1200(b)(6)(v) and (c)).' },
+      { q: 'What is a SCIP notification?', a: 'Article 9(1)(i) of the Waste Framework Directive has Member States ensure that, as from 5 January 2021, any supplier of an article gives the European Chemicals Agency the information of Article 33(1) of REACH.' },
+      { q: 'Which heavy metals are banned in vehicles in the EU?', a: 'Lead, mercury, cadmium and hexavalent chromium in materials and components of vehicles put on the market after 1 July 2003, other than in the cases listed in Annex II to Directive 2000/53/EC (Article 4(2)(a)).' },
+    ],
+  },
+
+  {
+    slug: 'oil-gas-fuels-lubricants',
+    intro:
+      'Crude oil, coal and natural gas are exempt from REACH registration when they are not chemically modified; other petroleum substances fall under the general rule and usually come with exposure scenarios. Their carcinogen classification often turns on a note in Annex VI to CLP, and products that are an aspiration hazard have packaging and label rules when they are sold to the public.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'REACH (EC) No 1907/2006 and CLP (EC) No 1272/2008',
+        rules: [
+          { title: 'Crude oil, natural gas and coal: no registration', text: 'Minerals, ores, ore concentrates, raw and processed natural gas, crude oil and coal are exempt from registration as substances that occur in nature, if they are not chemically modified.', src: { cite: 'REACH, Annex V, entry 7', url: REACH }, service: 'registration_dossiers' },
+          EU_REGISTRATION,
+          EU_ESDS,
+          { title: 'Petroleum substances: the notes that decide the carcinogen classification', text: 'For the entries of Annex VI that carry them, the notes tie the harmonised classification to composition. Under Note K the carcinogen or mutagen classification need not apply below 0.1 % 1,3-butadiene. Under Notes L, N and P it applies unless the substance has less than 3 % DMSO extract measured by IP 346, a known refining history from a feed that is not a carcinogen, or less than 0.1 % benzene.', src: { cite: 'CLP, Annex VI, Part 1, Notes K, L, N and P', url: CLP }, service: 'classification' },
+          { title: 'Aspiration hazard: child-resistant fastening', text: 'Packaging of any capacity that holds a substance or mixture supplied to the general public and presenting an aspiration hazard has a child-resistant fastening, except for aerosols and containers fitted with a sealed spray attachment.', src: { cite: 'CLP, Annex II, section 3.1.1.2', url: CLP }, service: 'label_artwork' },
+          { title: 'Lamp oils and grill lighter fluids', text: 'Lamp oils labelled with H304 and intended for the general public are marked “Keep lamps filled with this liquid out of the reach of children”; grill lighter fluids labelled with H304 are marked “Just a sip of grill lighter fluid may lead to life threatening lung damage”. Both are packaged in black opaque containers of no more than 1 litre.', src: { cite: 'REACH, Annex XVII, entry 3', url: REACH }, service: 'label_artwork' },
+          { title: 'Fuel at filling stations', text: 'From 1 January 2028, for a substance or mixture pumped at a filling station directly into a receptacle that is an integral part of a vehicle, the label elements are shown on a visible place on the pump. When vehicle fuel is pumped into a portable receptacle designed for fuels, a physical copy of the label elements is also provided to be attached to it.', src: { cite: 'Regulation (EU) 2024/2865, Annex II, point (2), and Article 2(3a)', url: CLP_REVISION }, service: 'label_artwork' },
+          EU_PCN,
+        ],
+      },
+      { region: 'UK', regime: 'UK REACH', rules: [UK_REACH] },
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard and EPA fuel registration',
+        rules: [
+          US_SDS,
+          { title: 'Registration of fuels and fuel additives', text: 'A manufacturer of a fuel designated under 40 CFR part 79 may not sell it, offer it for sale or introduce it into commerce unless EPA has registered the fuel.', src: { cite: '40 CFR 79.4(a)(1)', url: cfr(40, '79.4') } },
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'SDS for fuels, lubricants and petroleum products',
+    sdsIntro:
+      'Petroleum products are substances and mixtures in the ordinary sense, so the general safety data sheet rules apply in full. What is particular is the annex: substances registered at 10 tonnes or more come with exposure scenarios.',
+    sds: [EU_SDS_WHEN, EU_SDS_FORMAT, EU_SDS_LANGUAGE, EU_SDS_UPDATE, EU_SDS_PUBLIC],
+    dates: [...DATES_CLP, ...DATES_UK_REACH, ...DATES_HCS],
+    faq: [
+      { q: 'Is crude oil registered under REACH?', a: 'Entry 7 of Annex V exempts crude oil, coal and raw and processed natural gas from registration as substances that occur in nature, if they are not chemically modified. A substance outside that exemption is under the general rule of Articles 5 and 6.' },
+      { q: 'What decides whether a base oil is classified as a carcinogen?', a: 'Where the Annex VI entry carries Note L, the harmonised classification as a carcinogen applies unless it can be shown that the substance contains less than 3 % DMSO extract as measured by IP 346.' },
+      { q: 'Does fuel sold at the pump need a CLP label?', a: 'From 1 January 2028 the revised Part 5 of Annex II to CLP requires the label elements to be shown on a visible place on the pump, and a physical copy to be provided for portable fuel receptacles (Regulation (EU) 2024/2865, Annex II, point (2)).' },
+    ],
+  },
+
+  {
+    slug: 'electronics-batteries',
+    intro:
+      'Electrical equipment and batteries have substance limits of their own: ten restricted substances under RoHS, and limits on mercury, cadmium and lead in batteries. On top come the general duties for articles and, for batteries, a run of label and data requirements between 2025 and 2027.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'RoHS Directive, Batteries Regulation, REACH and the Waste Framework Directive',
+        rules: [
+          { title: 'RoHS: ten restricted substances', text: 'Electrical and electronic equipment placed on the market, including cables and spare parts, does not contain the substances of Annex II above the values tolerated by weight in homogeneous materials: 0.1 % for lead, mercury, hexavalent chromium, PBB, PBDE, DEHP, BBP, DBP and DIBP, and 0.01 % for cadmium.', src: { cite: 'Directive 2011/65/EU, Article 4(1) and Annex II', url: ROHS }, service: 'compliance_audit' },
+          { title: 'Substances in batteries', text: 'In addition to the REACH restrictions, batteries do not contain more than 0.0005 % mercury by weight. Portable batteries do not contain more than 0.002 % cadmium and, from 18 August 2024, not more than 0.01 % lead; portable zinc-air button cells are outside the lead limit until 18 August 2028.', src: { cite: 'Regulation (EU) 2023/1542, Article 6(1) and Annex I', url: BATTERIES }, service: 'compliance_audit' },
+          { title: 'Battery labels and markings', text: 'From 18 August 2025 all batteries are marked with the separate collection symbol, and batteries with more than 0.002 % cadmium or more than 0.004 % lead carry the chemical symbol Cd or Pb beneath it. A label with general information is required from 18 August 2026 or 18 months after the implementing act of Article 13(10) enters into force, whichever is the latest.', src: { cite: 'Regulation (EU) 2023/1542, Article 13(1), (4) and (5)', url: BATTERIES }, service: 'label_artwork' },
+          EU_BATTERY_PASSPORT,
+          { title: 'Battery due diligence', text: 'From 18 August 2027 economic operators that place batteries on the market or put them into service fulfil the due diligence obligations of the Regulation and set up and implement battery due diligence policies.', src: { cite: 'Regulation (EU) 2023/1542, Article 48(1)', url: BATTERIES } },
+          EU_ARTICLES_SVHC,
+          EU_SCIP,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard, TSCA and the Hazardous Materials Regulations',
+        rules: [
+          US_ARTICLES,
+          { title: 'Lithium batteries: the test summary', text: 'Each manufacturer and subsequent distributor of lithium cells or batteries manufactured on or after January 1, 2008 makes a test summary available. It names, among other things, the manufacturer, the test laboratory, a unique test report number and its date, a description of the cell or battery and the list of tests conducted with their results. Button cells installed in equipment are excepted.', src: { cite: '49 CFR 173.185(a)(3)', url: cfr(49, '173.185') }, service: 'dg_classification' },
+          US_DECABDE,
+          US_PFAS_REPORT,
+          US_SDS,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Do batteries and electronic products need an SDS?',
+    sdsIntro:
+      'The law does not answer by product name. It asks whether the thing supplied is a substance or a mixture, or an article, and in the United States whether an article releases a hazardous chemical under normal conditions of use.',
+    sds: [
+      EU_NO_SDS_FOR_ARTICLES,
+      { ...EU_SDS_WHEN, title: 'Electrolytes, solder pastes, fluxes and process chemicals' },
+      EU_SDS_LANGUAGE,
+      EU_SDS_UPDATE,
+    ],
+    dates: [
+      { date: '2026-08-18', region: 'EU', text: 'Earliest date for the battery label with general information; it moves with the implementing act of Article 13(10).', src: { cite: 'Regulation (EU) 2023/1542, Article 13(1)', url: BATTERIES } },
+      DATE_PFAS,
+      DATE_BATTERY_QR,
+      { date: '2027-08-18', region: 'EU', text: 'Battery due diligence obligations apply.', src: { cite: 'Regulation (EU) 2023/1542, Article 48(1)', url: BATTERIES } },
+      { date: '2028-08-18', region: 'EU', text: 'The lead limit for portable batteries starts to apply to portable zinc-air button cells.', src: { cite: 'Regulation (EU) 2023/1542, Annex I, entry 3', url: BATTERIES } },
+      ...DATES_HCS,
+    ],
+    faq: [
+      { q: 'Which substances does RoHS restrict?', a: 'Annex II to Directive 2011/65/EU lists ten: lead, mercury, hexavalent chromium, polybrominated biphenyls, polybrominated diphenyl ethers and the phthalates DEHP, BBP, DBP and DIBP at 0.1 % by weight in homogeneous materials, and cadmium at 0.01 %.' },
+      { q: 'Does a battery need a safety data sheet in the EU?', a: 'Article 31 of REACH names substances and mixtures as what a safety data sheet is supplied for. For an article the duty is Article 33: information for safe use when a Candidate List substance is present above 0.1 % by weight.' },
+      { q: 'What is the lithium battery test summary?', a: 'Under 49 CFR 173.185(a)(3) each manufacturer and subsequent distributor of lithium cells or batteries manufactured on or after January 1, 2008 makes a test summary available. It names the manufacturer, the test laboratory, the test report number and date, a description of the cell or battery and the list of tests conducted with their results.' },
+      { q: 'When do batteries need a QR code in the EU?', a: 'From 18 February 2027 (Article 13(6) of Regulation (EU) 2023/1542). For electric vehicle batteries, light means of transport batteries and industrial batteries above 2 kWh the code gives access to the battery passport of Article 77.' },
     ],
   },
 ]
