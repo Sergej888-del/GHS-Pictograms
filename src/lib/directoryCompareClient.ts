@@ -166,10 +166,20 @@ export function initCompareBar(): void {
       try { window.sessionStorage.setItem(FROM_KEY, 'bar') } catch { /* optional */ }
     }
   })
+  // The cookie banner (GoogleAnalytics.astro, #cookie-consent-banner) is fixed to the same edge and lies above
+  // everything until the visitor answers it: the bar stands on top of it, not under it. The banner is a direct child
+  // of <body>, added and removed by script, so a childList observer on <body> is enough.
+  function lift(): void {
+    const banner = document.getElementById('cookie-consent-banner')
+    bar!.style.bottom = banner ? `${banner.offsetHeight}px` : ''
+  }
+  try { new MutationObserver(lift).observe(document.body, { childList: true }) } catch { /* the bar still works */ }
+  window.addEventListener('resize', lift)
   // Another tab changed the shortlist, or the visitor came back with the Back button.
   window.addEventListener('storage', (ev) => { if (ev.key === cfg.key) render() })
-  window.addEventListener('pageshow', render)
+  window.addEventListener('pageshow', () => { render(); lift() })
   render()
+  lift()
 }
 
 // ───────────────────────────── /directory/compare/: the table ─────────────────────────────
