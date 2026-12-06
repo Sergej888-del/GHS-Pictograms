@@ -93,6 +93,7 @@ import {
   INDUSTRIES as DIR_INDUSTRIES, INDUSTRY_MIN_ENTRIES as DIR_INDUSTRY_MIN, builtIndustries as dirBuiltIndustries, industryHref as dirIndustryHref,
 } from '../src/lib/directoryIndustries'
 import { INDUSTRY_RULES as DIR_INDUSTRY_RULES, RULES_CHECKED as DIR_RULES_CHECKED, ruleCount as dirRuleCount, rulesProblems as dirRulesProblems } from '../src/lib/directoryIndustryRules'
+import { MAP_HREF as DIR_MAP_HREF, buildMap as dirBuildMap, cellKey as dirMapCellKey, mapProblems as dirMapProblems } from '../src/lib/directoryMap'
 import type { LcssRecord } from '../src/lib/lcssProperties'
 // ⚠⚠ Раскладка «код знака → файл» берётся ИЗ ТОГО ЖЕ модуля, что и страница.
 // Списать сюда список кодов — значит завести вторую копию словаря, которая
@@ -9229,6 +9230,118 @@ const CHECKS: Check[] = [
         id: 'dir-industries', group: 'Directory', ok: problems.length === 0,
         headline: problems.length === 0
           ? `${built.length} industry pages (${built.map((x) => `${x.industry.slug} ${x.rows.length}`).join(' · ')}); ${quoted} quoted lines, each with its source; ${rulesStatements} regulatory statements, each with its source, read ${DIR_RULES_CHECKED}; hub, sitemap and directory home agree; header, footer and entry band name the industries on ${waysIn} pages`
+          : `problems: ${problems.length}`,
+        detail: problems.slice(0, 30),
+      }
+    },
+  },
+
+  {
+    id: 'dir-map',
+    group: 'Directory',
+    title: 'Market map (s124): /directory/map/ is built while an industry page is; rows = the industry pages, makers then users; every cell and the list behind it = the database; the page explains an empty cell; sitemap, hub and directory home link it',
+    run: async () => {
+      const rows = await selectAll<{ id: number; slug: string; category: string; state: string; tier: string; title: string; claimed_on: string | null; owner_confirmed_on: string | null; featured_until: string | null }>(
+        'directory_entries', 'id, slug, category, state, tier, title, claimed_on, owner_confirmed_on, featured_until', (q) => q.order('id'))
+      const facts = await selectAll<{ id: number; entry_id: number; kind: string; label: string | null; value: string; confirmed: boolean | null; source_kind: string | null; provided_by: string | null; status: string }>(
+        'directory_facts', 'id, entry_id, kind, label, value, confirmed, source_kind, provided_by, status', (q) => q.in('kind', ['sector', 'service_scope']).order('id'))
+      const problems: string[] = []
+      const SITE_URL = 'https://ghspictograms.com'
+      // The same order and the same selection as the page: orderEntries over live entries, then buildMap.
+      const ordered = dirOrderEntries(rows.filter((r) => r.state === 'live').map((r) => ({ ...r, tier: r.tier as any })))
+      const map = dirBuildMap(ordered as any, facts as any)
+      for (const p of dirMapProblems(map)) problems.push(`map data: ${p}`)
+
+      const html = readPage('directory/map/index.html')
+      const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
+      const inSitemap = sitemap.includes(`<loc>${SITE_URL}${DIR_MAP_HREF}</loc>`)
+      if (map.rows.length === 0) {
+        if (html) problems.push('the map is built although no industry page is')
+        if (inSitemap) problems.push('the map is in the sitemap although it is not built')
+        return { id: 'dir-map', group: 'Directory', ok: problems.length === 0, headline: problems.length === 0 ? 'no industry page, no map' : `problems: ${problems.length}`, detail: problems }
+      }
+      if (!html) return { id: 'dir-map', group: 'Directory', ok: false, headline: 'no dist/directory/map/index.html', detail: [] }
+
+      if (!html.includes(`rel="canonical" href="${SITE_URL}${DIR_MAP_HREF}"`)) problems.push('canonical is not /directory/map/')
+      if (/<meta[^>]+name="robots"[^>]+content="noindex/i.test(html)) problems.push('noindex')
+      if (!inSitemap) problems.push('not in the sitemap')
+      if (!html.includes('data-dir-principle')) problems.push('no "Listed, not ranked"')
+      if (!html.includes('data-map-reading') || !html.includes('It does not mean that nobody offers it.')) problems.push('the page does not explain an empty cell')
+
+      // Tables: both are printed with the expected number of rows and columns, and the rows stand makers first.
+      const wantRows = [...map.rows.filter((r) => r.side === 'maker'), ...map.rows.filter((r) => r.side === 'user')].map((r) => r.industry.slug)
+      const tables = [
+        { id: 'sections', columns: map.sections, ids: (r: (typeof map.rows)[number]) => r.sectionIds },
+        { id: 'services', columns: map.services, ids: (r: (typeof map.rows)[number]) => r.serviceIds },
+      ]
+      const printed = new Map<string, number>()
+      let twice = 0
+      for (const m of html.matchAll(/data-map-cell="([^"]+)" data-map-n="(\d+)"/g)) {
+        if (printed.has(m[1])) twice++
+        printed.set(m[1], Number(m[2]))
+      }
+      if (twice) problems.push(`${twice} cells are printed twice`)
+      let cells = 0
+      let filled = 0
+      const want = new Map<string, number[]>()
+      for (const t of tables) {
+        const open = html.match(new RegExp(`<table[^>]*data-map-table="${t.id}"[^>]*>`))?.[0] ?? ''
+        if (!open) { problems.push(`no table ${t.id}`); continue }
+        if (!open.includes(`data-map-rows="${map.rows.length}"`) || !open.includes(`data-map-cols="${t.columns.length}"`)) problems.push(`table ${t.id}: the attributes do not say ${map.rows.length} rows and ${t.columns.length} columns`)
+        const body = html.slice(html.indexOf(open), html.indexOf('</table>', html.indexOf(open)))
+        const gotRows = [...body.matchAll(/data-map-row="([^"]+)"/g)].map((m) => m[1])
+        if (gotRows.join(',') !== wantRows.join(',')) problems.push(`table ${t.id}: rows «${gotRows.join(', ')}», database gives «${wantRows.join(', ')}»`)
+        const gotCols = [...body.matchAll(/data-map-col="([^"]+)"/g)].map((m) => m[1])
+        if (gotCols.join(',') !== t.columns.map((c) => c.key).join(',')) problems.push(`table ${t.id}: columns «${gotCols.join(', ')}», database gives «${t.columns.map((c) => c.key).join(', ')}»`)
+        for (const r of map.rows) {
+          t.columns.forEach((c, j) => {
+            const key = dirMapCellKey(r.industry.slug, c)
+            const ids = t.ids(r)[j]
+            want.set(key, ids)
+            cells++
+            if (ids.length > 0) filled++
+            if (printed.get(key) !== ids.length) problems.push(`cell ${key}: printed ${printed.get(key) ?? 'nothing'}, database gives ${ids.length}`)
+          })
+        }
+      }
+      if (printed.size !== want.size) problems.push(`${printed.size} cells printed, the map has ${want.size}`)
+
+      // The list behind every cell: the payload the page script reads carries exactly the expected entries, and a title and an address for each.
+      const raw = html.match(/<script type="application\/json" id="dir-map-data">([\s\S]*?)<\/script>/)?.[1]
+      if (!raw) problems.push('no payload for the lists behind the cells')
+      else {
+        let payload: { entries: Record<string, [string, string]>; cells: Record<string, number[]>; rows: Record<string, [string, string, number]> } | null = null
+        try { payload = JSON.parse(raw) } catch { problems.push('the payload is not JSON') }
+        if (payload) {
+          for (const [key, ids] of want) {
+            const got = payload.cells[key] ?? []
+            if (got.join(',') !== ids.join(',')) problems.push(`payload ${key}: «${got.join(', ')}», database gives «${ids.join(', ')}»`)
+          }
+          for (const key of Object.keys(payload.cells)) if (!want.has(key)) problems.push(`payload has an unknown cell ${key}`)
+          const titleOf = new Map(ordered.map((r) => [String(r.id), r]))
+          for (const id of new Set(map.rows.flatMap((r) => r.ids))) {
+            const e = payload.entries[String(id)]
+            const row = titleOf.get(String(id))
+            if (!e || !row || e[0] !== row.title || e[1] !== `/directory/${row.category}/${row.slug}/`) problems.push(`payload: entry #${id} has no title or a wrong address`)
+          }
+          for (const r of map.rows) {
+            const p = payload.rows[r.industry.slug]
+            if (!p || p[1] !== dirIndustryHref(r.industry.slug) || p[2] !== r.ids.length) problems.push(`payload: row ${r.industry.slug} does not match its industry page`)
+          }
+        }
+      }
+      for (const r of map.rows) if (!html.includes(`href="${dirIndustryHref(r.industry.slug)}"`)) problems.push(`no link to the ${r.industry.slug} page`)
+
+      // Ways in: the directory home and the hub of the industry pages.
+      for (const rel of ['directory/index.html', 'directory/industries/index.html']) {
+        const page = readPage(rel) ?? ''
+        if (!new RegExp(`<a\\b[^>]*href="${DIR_MAP_HREF}"[^>]*data-dir-map-link`).test(page)) problems.push(`${rel}: no link to the map`)
+      }
+
+      return {
+        id: 'dir-map', group: 'Directory', ok: problems.length === 0,
+        headline: problems.length === 0
+          ? `market map: ${map.rows.length} industries × ${map.sections.length} sections and ${map.services.length} services; ${cells} cells (${filled} with providers), every number and every list equal to the database; ${map.providers} providers; sitemap, directory home and hub link it`
           : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }

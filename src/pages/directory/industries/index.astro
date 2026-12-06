@@ -9,6 +9,7 @@ import '../../../styles/directory.css'
 import { SITE, formatDate } from '../../../lib/directoryModel'
 import { loadDirectory } from '../../../lib/directoryData'
 import { INDUSTRIES_HREF, INDUSTRY_MIN_ENTRIES, builtIndustries, industryHref, otherSectors } from '../../../lib/directoryIndustries'
+import { MAP_HREF } from '../../../lib/directoryMap'
 
 export const prerender = true
 
@@ -95,7 +96,8 @@ const breadcrumb = {
       </div>
       <p class="hub-fine">
         An industry has a page once at least {INDUSTRY_MIN_ENTRIES} providers name it. A provider that names several
-        industries stands on each of their pages.
+        industries stands on each of their pages. All of them on one page, against sections and services:
+        <a href={MAP_HREF} data-dir-map-link>the market map</a>.
       </p>
     </div>
   </section>

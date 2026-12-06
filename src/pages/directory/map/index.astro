@@ -1,0 +1,281 @@
+---
+// /directory/map/ - the market map of the directory (s124, src/lib/directoryMap.ts).
+//
+// Two tables over the same rows (the built industry pages): providers by section of the directory, and providers by
+// the service they state. Every number is counted at build time from the rows of the industry pages; a cell opens the
+// list of the providers behind it. Nothing is rated; an empty cell is explained on the page.
+//
+// The static segment `map` wins over [category] in Astro routing, the same way `industries` does.
+// No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../../layouts/Layout.astro'
+import '../../../styles/directory.css'
+import { SITE, accentClassOfCategory, categoryHref, entryHref, formatDate, orderEntries } from '../../../lib/directoryModel'
+import { loadDirectory } from '../../../lib/directoryData'
+import { INDUSTRIES_HREF, industryHref } from '../../../lib/directoryIndustries'
+import { MAP_HREF, buildMap, cellKey, cellShade, mapProblems, type MapColumn, type MapRow } from '../../../lib/directoryMap'
+import { directoryAccentClass } from '../../../lib/sectionAccent'
+
+export const prerender = true
+
+const { entries, facts } = await loadDirectory()
+const live = orderEntries(entries.filter((e) => e.state === 'live'))
+const map = buildMap(live, facts)
+const bad = mapProblems(map)
+if (bad.length) throw new Error(`directory: market map: ${bad.join('; ')}`)
+
+// Hue follows the topic (sectionAccent.ts): services are Regulatory & Advisory, the sections table stands under Software & Tech.
+const ACC_SERVICE = directoryAccentClass('regulatory-advisory')
+const ACC_SECTION = directoryAccentClass('software-tech')
+const accOf = (c: MapColumn) => (c.kind === 'section' ? accentClassOfCategory(c.code) : ACC_SERVICE)
+const makers = map.rows.filter((r) => r.side === 'maker')
+const users = map.rows.filter((r) => r.side === 'user')
+const groups = [
+  { name: 'Industries that make chemical products or place them on the market', rows: makers },
+  { name: 'Sectors that use chemicals at work', rows: users },
+].filter((g) => g.rows.length > 0)
+
+const lastVerified = live.map((e) => e.last_verified).sort().at(-1) ?? null
+const canonical = `${SITE}${MAP_HREF}`
+const title = 'GHS Compliance Market Map: Who Does What, by Industry'
+const description =
+  `${map.providers} SDS, labelling and regulatory providers set against ${map.rows.length} industries: how many stand in each section of the directory and how many state each of ${map.services.length} services on their own website.`
+
+// What the page script needs to open a cell: the providers behind it. Titles and addresses are printed once.
+const onMap = new Set(map.rows.flatMap((r) => r.ids))
+const payload = {
+  entries: Object.fromEntries(live.filter((e) => onMap.has(e.id)).map((e) => [e.id, [e.title, entryHref(e)]])),
+  rows: Object.fromEntries(map.rows.map((r) => [r.industry.slug, [r.industry.short, industryHref(r.industry.slug), r.ids.length]])),
+  columns: Object.fromEntries([...map.sections, ...map.services].map((c) => [c.key, [c.label, c.kind]])),
+  cells: Object.fromEntries(
+    map.rows.flatMap((r) => [
+      ...map.sections.map((c, j) => [cellKey(r.industry.slug, c), r.sectionIds[j]] as const),
+      ...map.services.map((c, j) => [cellKey(r.industry.slug, c), r.serviceIds[j]] as const),
+    ]).filter(([, ids]) => ids.length > 0),
+  ),
+}
+
+const tables = [
+  { id: 'sections', columns: map.sections, max: map.maxSection, cells: (r: MapRow) => r.sectionIds, acc: ACC_SECTION },
+  { id: 'services', columns: map.services, max: map.maxService, cells: (r: MapRow) => r.serviceIds, acc: ACC_SERVICE },
+]
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'GHS compliance market map: providers by industry, section and service',
+  description,
+  url: canonical,
+  isPartOf: { '@type': 'CollectionPage', name: 'GHS Tools & Services Directory', url: `${SITE}/directory/` },
+  creator: { '@type': 'Organization', name: 'GHS Pictograms', url: SITE },
+  variableMeasured: ['Providers per industry and directory section', 'Providers per industry and stated service'],
+  ...(lastVerified ? { dateModified: lastVerified } : {}),
+}
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'GHS Tools & Services Directory', item: `${SITE}/directory/` },
+    { '@type': 'ListItem', position: 2, name: 'Market map', item: canonical },
+  ],
+}
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumb)} />
+  </Fragment>
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>Market map</p>
+      <p class="hub-hero-eyebrow">Directory · Market map</p>
+      <h1>Map of the GHS compliance market: who states what, by industry</h1>
+      <p class="hub-hero-sub" data-map-lead>
+        {map.providers} providers on {map.rows.length} industry pages, set against the {map.sections.length} sections of
+        the directory and {map.services.length} services. Every number counts providers whose own website names the
+        industry and states the service, in words we found there when we last checked. Select a cell to see who they are.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">{map.rows.length} industries</span>
+        <span class="hub-hero-chip">{map.services.length} services</span>
+        <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
+        {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
+      </div>
+      <p class="dir-ind-jump">
+        On this page: <a href="#sections">By section</a> · <a href="#services">By service</a> · <a href="#reading">How to read it</a>
+      </p>
+    </div>
+  </section>
+
+  {tables.map((t, ti) => (
+    <section class={ti === 0 ? 'hub-sec-a' : 'hub-sec-b'} id={t.id}>
+      <div class="hub-wrap">
+        {t.id === 'sections' ? (
+          <>
+            <p class="hub-eyebrow">01 · By section of the directory</p>
+            <h2 class="hub-h2">Which kind of provider names each industry</h2>
+            <p class="hub-sub">
+              Every provider stands in one section of the directory, so a row adds up to the number of providers on that
+              industry page. Software is counted here; the services table below covers service providers and consultants.
+            </p>
+          </>
+        ) : (
+          <>
+            <p class="hub-eyebrow navy">02 · By service</p>
+            <h2 class="hub-h2">Which services are stated for each industry</h2>
+            <p class="hub-sub">
+              A provider that states several services is counted in each of their columns, so a row here does not add
+              up to the page. The most stated services stand first; scroll sideways for the rest.
+            </p>
+          </>
+        )}
+
+        <div class:list={['dir-table-wrap', 'dir-map-wrap', t.acc]}>
+          <table class:list={['dir-map', `dir-map-${t.id}`]} data-map-table={t.id} data-map-rows={map.rows.length} data-map-cols={t.columns.length}>
+            <thead>
+              <tr>
+                <th class="c-ind" scope="col">Industry</th>
+                <th class="c-n" scope="col"><span>Providers</span></th>
+                {t.columns.map((c) => (
+                  <th class:list={['c-col', accOf(c)]} scope="col" data-map-col={c.key}>
+                    {c.kind === 'section' ? <a href={categoryHref(c.code)}><span>{c.label}</span></a> : <span>{c.label}</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            {groups.map((g) => (
+              <tbody>
+                <tr class="grp"><th colspan={t.columns.length + 2} scope="colgroup">{g.name}</th></tr>
+                {g.rows.map((r) => (
+                  <tr data-map-row={r.industry.slug}>
+                    <th class="c-ind" scope="row"><a href={industryHref(r.industry.slug)}>{r.industry.short}</a></th>
+                    <td class="c-n">{r.ids.length}</td>
+                    {t.columns.map((c, j) => {
+                      const n = t.cells(r)[j].length
+                      return (
+                        <td class:list={['c-cell', `m${cellShade(n, t.max)}`, accOf(c)]}>
+                          <button type="button" data-map-cell={cellKey(r.industry.slug, c)} data-map-n={n} aria-label={`${r.industry.short}, ${c.label}: ${n}`}>{n > 0 ? n : '·'}</button>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+
+        <div class:list={['dir-map-detail', t.acc]} data-map-detail={t.id} aria-live="polite">
+          <p class="dir-map-hint">Select a number in the table: the providers behind it are listed here.</p>
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="hub-sec-white" id="reading">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · How to read the map</p>
+      <h2 class="hub-h2">What an empty cell does and does not say</h2>
+      <p class="hub-sub" data-map-reading>
+        An empty cell means that no provider on that industry page states the service on its own website in words we
+        could confirm. It does not mean that nobody offers it. A provider is counted in a row for one reason: its own
+        website names that industry. It is counted in a service column for one reason: its own website states that
+        service. Nothing is rated, and no position is paid for.
+      </p>
+      <p class="hub-fine">
+        Counted from the directory when the site was built, from the same rows as the <a href={INDUSTRIES_HREF}>industry pages</a>.
+        An industry has a row once it has a page. A service that no provider on these pages states has no column.
+        Looking for a section instead? <a href="/directory/">Back to the directory home</a>.
+      </p>
+    </div>
+  </section>
+
+  <script type="application/json" id="dir-map-data" set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />
+</Layout>
+
+<script>
+  // Opens a cell of the market map: the providers behind the number, each with a link to its card.
+  type Payload = {
+    entries: Record<string, [string, string]>
+    rows: Record<string, [string, string, number]>
+    columns: Record<string, [string, 'section' | 'service']>
+    cells: Record<string, number[]>
+  }
+  const source = document.getElementById('dir-map-data')
+  const data: Payload | null = source?.textContent ? JSON.parse(source.textContent) : null
+  const el = (tag: string, cls: string | null, text?: string) => {
+    const node = document.createElement(tag)
+    if (cls) node.className = cls
+    if (text != null) node.textContent = text
+    return node
+  }
+  let current: HTMLElement | null = null
+
+  function open(button: HTMLElement) {
+    if (!data) return
+    const key = button.getAttribute('data-map-cell') ?? ''
+    const [slug, columnKey] = key.split('|')
+    const row = data.rows[slug]
+    const column = data.columns[columnKey]
+    const table = button.closest('table')
+    const box = table ? document.querySelector(`[data-map-detail="${table.getAttribute('data-map-table')}"]`) : null
+    if (!row || !column || !box) return
+    const ids = data.cells[key] ?? []
+    const [industry, href, total] = row
+    const [label, kind] = column
+
+    current?.classList.remove('is-open')
+    current = button
+    button.classList.add('is-open')
+
+    box.replaceChildren()
+    box.appendChild(el('p', 'dir-map-tag', kind === 'section' ? 'Section' : 'Service'))
+    box.appendChild(el('h3', null, `${industry} × ${label}`))
+    const said = ids.length === 1 ? 'provider' : 'providers'
+    const line = ids.length === 0
+      ? kind === 'section'
+        ? `None of the ${total} providers on the ${industry} page stands in this section.`
+        : `None of the ${total} providers on the ${industry} page states this service on its own website in words we could confirm. That does not mean nobody offers it.`
+      : kind === 'section'
+        ? `${ids.length} of the ${total} ${total === 1 ? 'provider' : 'providers'} on the ${industry} page ${ids.length === 1 ? 'stands' : 'stand'} in this section.`
+        : `${ids.length} of the ${total} ${total === 1 ? 'provider' : 'providers'} on the ${industry} page ${ids.length === 1 ? 'states' : 'state'} this service on ${ids.length === 1 ? 'its' : 'their'} own website.`
+    box.appendChild(el('p', 'dir-map-line', line))
+    if (ids.length > 0) {
+      const list = el('ul', 'dir-map-names')
+      list.setAttribute('aria-label', `${ids.length} ${said}`)
+      for (const id of ids) {
+        const entry = data.entries[String(id)]
+        if (!entry) continue
+        const item = el('li', null)
+        const link = el('a', null, entry[0]) as HTMLAnchorElement
+        link.href = entry[1]
+        item.appendChild(link)
+        list.appendChild(item)
+      }
+      box.appendChild(list)
+    }
+    const more = el('p', 'dir-map-more')
+    const page = el('a', null, `Open the ${industry} page →`) as HTMLAnchorElement
+    page.href = href
+    more.appendChild(page)
+    box.appendChild(more)
+    // The list opens under a table that is taller than the screen: bring it into view, or the click seems to do nothing.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    box.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' })
+
+    const w = window as unknown as { umami?: { track?: (name: string, props: Record<string, unknown>) => void }; ghsAutomated?: boolean }
+    if (!w.ghsAutomated && w.umami && typeof w.umami.track === 'function') {
+      w.umami.track('directory_map_cell', { industry: slug, column: columnKey, n: ids.length })
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null
+    const button = target?.closest?.('button[data-map-cell]') as HTMLElement | null
+    if (button) open(button)
+  })
+</script>

@@ -21,6 +21,7 @@ import { LEGAL_QUOTES, LEGAL_SUMMARY, LEGAL_DISCLAIMER, LEGAL_CHECKED } from '..
 import { accentClass, directoryAccentClass } from '../../lib/sectionAccent'
 import { loadEmergency } from '../../lib/emergencyData'
 import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../../lib/directoryIndustries'
+import { MAP_HREF } from '../../lib/directoryMap'
 
 export const prerender = true
 
@@ -169,6 +170,7 @@ const jsonLd = {
               Providers whose own websites say they work with your sector, in their own words — and, for each sector, the
               rules it has to deal with, how SDS and labels apply to it, and the dates fixed in law.
               <a href={INDUSTRIES_HREF}>See all {industriesBuilt.length} industries →</a>
+              <a href={MAP_HREF} data-dir-map-link>Or see them as one map: industries × services →</a>
             </p>
           </div>
           <div class="hub-cards four">
