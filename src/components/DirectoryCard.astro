@@ -19,6 +19,8 @@
 //   «Verified by owner · дата», логотип, своё описание ≤ 60 слов, ссылки Pricing/Terms как источники; только
 //   featured — скриншот, кнопку «Contact vendor» (placement `contact`, rel sponsored). Уровень берётся из
 //   `effectiveTier`: истёкший featured печатается как claimed сам, без правки базы.
+// ⭐ s125 — «Compare» button in the header: adds the listing to the comparison shortlist (src/lib/directoryCompare.ts,
+//   bar and script — DirectoryCompareBar). Not on closed entries and not on the Sponsored copy of a card.
 // ⭐ s96 — в дополнительной категории (`also_in`, подтверждённое основание) та же карточка печатается со
 //   строкой «Also listed under <основная>»; страница записи одна, под основной категорией.
 import { industryNav } from '../lib/directoryIndustryNav'
@@ -192,6 +194,9 @@ const hasDetails =
       {tier !== 'listed' && <span class="dir-badge claimed" data-dir-claimed={e.owner_confirmed_on ?? e.claimed_on ?? ''}><svg class="dir-check" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="8" fill="#ffffff" /><path d="M4.4 8.4l2.3 2.3 4.9-5.1" fill="none" stroke="#d97706" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" /></svg><span>Verified by owner · {ownerConfirmed}</span></span>}
       {e.affiliate && <span class="dir-badge aff" data-dir-affiliate={e.affiliate}>Affiliate partner</span>}
       {e.tags.map((t) => TAG_LABEL[t] && <span class="dir-badge tag">{TAG_LABEL[t]}</span>)}
+      {!closed && !sponsored && (
+        <button type="button" class="dir-cmp-btn" data-dir-compare={e.slug} data-dir-compare-title={e.title} data-dir-compare-place={place} aria-pressed="false"><span data-cmp-label>Compare</span></button>
+      )}
       {contact && (
         <a class="dir-out dir-out-btn ghost" href={contact} rel="sponsored nofollow noopener" target="_blank" data-dir-out={e.slug} data-dir-cat={e.category} data-dir-tier={tier} data-dir-place="contact" data-dir-contact>Contact vendor ↗</a>
       )}

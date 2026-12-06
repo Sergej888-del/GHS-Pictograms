@@ -1,0 +1,110 @@
+---
+// /directory/compare/ — up to four listings side by side (s125). Rules, data shape and constants:
+// src/lib/directoryCompare.ts. The table is drawn in the browser from /directory/compare/data.json (built with the
+// site, printable facts only); which listings to draw comes from the link (?e=a,b,c) or from the visitor's own
+// shortlist in localStorage. Nothing is sent anywhere and nothing is stored on a server.
+//
+// The page is a tool without text of its own: noindex, follow; not in the sitemap (guard dir-compare).
+// Without JavaScript the page still says what it is and links every section.
+import Layout from '../../../layouts/Layout.astro'
+import '../../../styles/directory.css'
+import { CATEGORIES, OWNER_FACT_NOTE, SITE, categoryHref } from '../../../lib/directoryModel'
+import { loadDirectory } from '../../../lib/directoryData'
+import {
+  COMPARE_DATA_HREF, COMPARE_EMPTY_NOTE, COMPARE_HREF, COMPARE_MAX, COMPARE_PARAM, COMPARE_RULE_NOTE, COMPARE_STORAGE_KEY,
+} from '../../../lib/directoryCompare'
+
+export const prerender = true
+
+const { entries } = await loadDirectory()
+const live = entries.filter((e) => e.state === 'live')
+const n = live.length
+const sections = CATEGORIES.filter((c) => c.slug !== 'closed')
+  .map((c) => ({ href: categoryHref(c.slug), name: c.short, n: live.filter((e) => e.category === c.slug).length }))
+  .filter((s) => s.n > 0)
+const title = 'Compare GHS Directory Listings Side by Side'
+const description = `Put up to ${COMPARE_MAX} vendors from the GHS Tools & Services Directory side by side: published prices, coverage, languages, services and terms, each fact with its source.`
+const canonical = `${SITE}${COMPARE_HREF}`
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, follow" />
+  </Fragment>
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>Compare</p>
+      <p class="hub-hero-eyebrow">Directory · Side by side</p>
+      <h1>Compare listings side by side</h1>
+      <p class="hub-hero-sub">
+        Up to {COMPARE_MAX} vendors in one table: where they are based, what they cover, what they publish about prices and
+        terms. Tick “Compare” on any listing in the directory, or add one by name below.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">{n} listings to choose from</span>
+        <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-a dir-band acc-subst">
+    <div
+      class="hub-wrap"
+      data-dir-compare-page
+      data-cmp-data={COMPARE_DATA_HREF}
+      data-cmp-href={COMPARE_HREF}
+      data-cmp-max={COMPARE_MAX}
+      data-cmp-key={COMPARE_STORAGE_KEY}
+      data-cmp-param={COMPARE_PARAM}
+      data-cmp-stated={OWNER_FACT_NOTE}
+    >
+      <p class="hub-eyebrow">01 · Your comparison</p>
+      <h2 class="hub-h2" data-cmp-heading>Nothing chosen yet</h2>
+      <p class="hub-sub" data-dir-compare-rule>{COMPARE_RULE_NOTE}</p>
+
+      <div class="dir-cmp-tools">
+        <label class="dir-cmp-add">
+          <span>Add a listing by name</span>
+          <input type="search" id="dir-cmp-add" list="dir-cmp-names" placeholder="Chemius" autocomplete="off" data-cmp-add />
+        </label>
+        <datalist id="dir-cmp-names" data-cmp-names></datalist>
+        <button type="button" class="dir-cmp-tool" data-cmp-copy hidden>Copy link to this comparison</button>
+        <button type="button" class="dir-cmp-tool ghost" data-cmp-clear hidden>Clear</button>
+      </div>
+      <p class="dir-cmp-status" data-cmp-status role="status" aria-live="polite"></p>
+      <input type="text" class="dir-cmp-link" data-cmp-link readonly hidden aria-label="Link to this comparison" />
+
+      <div class="dir-table-wrap dir-cmp-wrap" data-cmp-wrap hidden>
+        <table class="dir-table dir-cmp-table" data-cmp-table></table>
+      </div>
+
+      <div class="hub-note dir-cmp-empty" data-cmp-empty>
+        <p>
+          Open a section, tick “Compare” on the listings you are weighing, then come back here. The choice is kept in
+          this browser only.
+        </p>
+        <ul class="dir-cmp-sections">
+          {sections.map((s) => <li><a href={s.href}>{s.name}</a> <span class="dir-cat-n">{s.n}</span></li>)}
+          <li><a href="/directory/all/">All listings by country</a> <span class="dir-cat-n">{n}</span></li>
+        </ul>
+        <noscript><p>The comparison table needs JavaScript. Every fact it shows is also on the listing pages of each section.</p></noscript>
+      </div>
+
+      <p class="hub-fine" data-dir-compare-empty-note>{COMPARE_EMPTY_NOTE}</p>
+      <p class="hub-fine" data-dir-compare-aff>
+        A column marked “Affiliate partner” links to a company that pays us a commission if you buy after following the
+        link. It does not change what the table shows. <a href="/affiliate-disclosure/">Affiliate disclosure</a>
+      </p>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  // Comparison page — shared client of the shortlist (src/lib/directoryCompareClient.ts).
+  import { initComparePage } from '../../../lib/directoryCompareClient'
+  initComparePage()
+</script>

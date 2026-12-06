@@ -94,6 +94,10 @@ import {
 } from '../src/lib/directoryIndustries'
 import { INDUSTRY_RULES as DIR_INDUSTRY_RULES, RULES_CHECKED as DIR_RULES_CHECKED, ruleCount as dirRuleCount, rulesProblems as dirRulesProblems } from '../src/lib/directoryIndustryRules'
 import { MAP_HREF as DIR_MAP_HREF, buildMap as dirBuildMap, cellKey as dirMapCellKey, mapProblems as dirMapProblems } from '../src/lib/directoryMap'
+import {
+  COMPARE_DATA_HREF as DIR_COMPARE_DATA_HREF, COMPARE_EMPTY_NOTE as DIR_COMPARE_EMPTY_NOTE, COMPARE_HREF as DIR_COMPARE_HREF, COMPARE_MAX as DIR_COMPARE_MAX,
+  COMPARE_STORAGE_KEY as DIR_COMPARE_STORAGE_KEY, buildCompare as dirBuildCompare, compareProblems as dirCompareProblems,
+} from '../src/lib/directoryCompare'
 import type { LcssRecord } from '../src/lib/lcssProperties'
 // ⚠⚠ Раскладка «код знака → файл» берётся ИЗ ТОГО ЖЕ модуля, что и страница.
 // Списать сюда список кодов — значит завести вторую копию словаря, которая
@@ -9359,6 +9363,115 @@ const CHECKS: Check[] = [
         id: 'dir-map', group: 'Directory', ok: problems.length === 0,
         headline: problems.length === 0
           ? `market map: ${map.rows.length} industries × ${map.sections.length} sections and ${map.services.length} services; ${cells} cells (${filled} with providers), every number and every list equal to the database; ${map.providers} providers; sitemap, directory home and hub link it; home page card with ${corner} cells of the map`
+          : `problems: ${problems.length}`,
+        detail: problems.slice(0, 30),
+      }
+    },
+  },
+
+  {
+    id: 'dir-compare',
+    group: 'Directory',
+    title: 'Comparison shortlist (s125): /directory/compare/ is built, noindex and out of the sitemap; its data file equals the database, printable facts only; every live listing has a «Compare» box in the tables and a button on its card, and every page with one carries the bar',
+    run: async () => {
+      // The same columns as the build reads (src/lib/directoryData.ts), and the same turning of codes into printed labels.
+      const entries = await selectAll<any>(
+        'directory_entries',
+        'id, slug, category, state, tier, title, vendor, url, description, description_source, hq_country, hq_country_source, reason, reason_source, closed_on, closed_source, successor, affiliate, affiliate_url, tags, claimed_on, last_verified, ' +
+          'owner_confirmed_on, logo_path, owner_description, pricing_url, terms_url, screenshot_path, contact_url, rfq_opt_in, featured_from, featured_until, featured_slots, also_in, subcategory',
+        (q) => q.order('id'))
+      const rawFacts = await selectAll<any>(
+        'directory_facts',
+        'id, entry_id, kind, label, value, detail, quote, source_url, evidence, sort, checked_on, confirmed, confirmed_on, source_kind, provided_by, basis_for, status, basket',
+        (q) => q.order('id'))
+      const facts = rawFacts.map((f) => ({ ...f, value: vocabDisplayValue(f.kind, f.value) }))
+      const problems: string[] = []
+      const SITE_URL = 'https://ghspictograms.com'
+      const want = dirBuildCompare(entries, facts)
+      for (const p of dirCompareProblems(want)) problems.push(`data from the database: ${p}`)
+      const live = entries.filter((e) => e.state === 'live')
+      if (Object.keys(want.entries).length !== live.length) problems.push(`the data would hold ${Object.keys(want.entries).length} listings, the database has ${live.length} live ones`)
+
+      // The page.
+      const html = readPage('directory/compare/index.html')
+      if (!html) return { id: 'dir-compare', group: 'Directory', ok: false, headline: 'no dist/directory/compare/index.html', detail: [] }
+      if (!html.includes(`rel="canonical" href="${SITE_URL}${DIR_COMPARE_HREF}"`)) problems.push('canonical is not /directory/compare/')
+      if (!/<meta[^>]+name="robots"[^>]+content="noindex, follow"/i.test(html)) problems.push('the page is not noindex, follow')
+      const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
+      if (sitemap.includes(`<loc>${SITE_URL}${DIR_COMPARE_HREF}</loc>`)) problems.push('the page is in the sitemap')
+      const root = html.match(/<div[^>]*data-dir-compare-page[^>]*>/)?.[0] ?? ''
+      if (!root) problems.push('no comparison block on the page')
+      else {
+        if (!root.includes(`data-cmp-data="${DIR_COMPARE_DATA_HREF}"`)) problems.push('the page does not name its data file')
+        if (!root.includes(`data-cmp-max="${DIR_COMPARE_MAX}"`)) problems.push(`the page does not say the limit of ${DIR_COMPARE_MAX}`)
+        if (!root.includes(`data-cmp-key="${DIR_COMPARE_STORAGE_KEY}"`)) problems.push('the page does not name the storage key')
+      }
+      if (!html.includes('data-dir-principle')) problems.push('no "Listed, not ranked"')
+      if (!html.includes('data-dir-compare-rule')) problems.push('the page does not say that nothing is rated')
+      const unescape = (t: string) => t.replace(/&#39;|&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+      if (!unescape(html).includes(DIR_COMPARE_EMPTY_NOTE)) problems.push('the page does not explain an empty cell')
+      if (!/data-dir-compare-aff[^>]*>[\s\S]{0,400}href="\/affiliate-disclosure\/"/.test(html)) problems.push('no affiliate disclosure on the page')
+      if (/data-dir-out=/.test(html)) problems.push('the built page already holds a vendor link: the table must be drawn from the data file only')
+
+      // The data file: listing by listing against the database.
+      const dataPath = join(DIST, DIR_COMPARE_DATA_HREF)
+      let got: ReturnType<typeof dirBuildCompare> | null = null
+      if (!existsSync(dataPath)) problems.push(`no dist${DIR_COMPARE_DATA_HREF}`)
+      else {
+        try { got = JSON.parse(readFileSync(dataPath, 'utf8')) } catch { problems.push('the data file is not JSON') }
+      }
+      let cells = 0
+      if (got) {
+        if (got.max !== DIR_COMPARE_MAX) problems.push(`data file: limit ${got.max}, the code says ${DIR_COMPARE_MAX}`)
+        if (JSON.stringify(got.rows) !== JSON.stringify(want.rows)) problems.push('data file: the rows differ from COMPARE_ROWS')
+        if (JSON.stringify(got.u) !== JSON.stringify(want.u)) problems.push('data file: the list of source addresses differs from the database')
+        for (const [slug, e] of Object.entries(want.entries)) {
+          const g = got.entries[slug]
+          if (!g) { problems.push(`data file: no listing ${slug}`); continue }
+          if (JSON.stringify(g) !== JSON.stringify(e)) {
+            const key = Object.keys({ ...e.r, ...g.r }).find((k) => JSON.stringify(e.r[k]) !== JSON.stringify(g.r[k]))
+            problems.push(`data file: ${slug} differs from the database${key ? ` (row «${key}»)` : ' (title, tier or links)'}`)
+          }
+          cells += Object.keys(e.r).length
+        }
+        for (const slug of Object.keys(got.entries)) if (!want.entries[slug]) problems.push(`data file: ${slug} is not a live listing`)
+      }
+
+      // Ways in: the boxes and buttons. A page that prints one must carry the bar; a listing page must print one per listing.
+      const BOX = /data-dir-compare="([^"]+)"/g
+      let boxes = 0
+      let pagesWithBoxes = 0
+      for (const { rel, html: page } of allPages()) {
+        if (!rel.startsWith('directory/')) continue
+        const slugs = [...page.matchAll(BOX)].map((m) => m[1])
+        if (slugs.length === 0) continue
+        pagesWithBoxes++
+        boxes += slugs.length
+        if (!page.includes('data-dir-compare-bar')) problems.push(`${rel}: «Compare» controls without the bar`)
+        for (const s of new Set(slugs)) if (!want.entries[s]) problems.push(`${rel}: «Compare» for ${s}, which the data file does not hold`)
+      }
+      const tablePages = ['directory/all/index.html', ...new Set(live.map((e) => `directory/${e.category}/index.html`))]
+      for (const rel of tablePages) {
+        const page = readPage(rel)
+        if (!page) continue
+        const rows = (page.match(/data-dir-row="/g) ?? []).length
+        const inTable = (page.match(/class="dir-cmp-box"/g) ?? []).length
+        if (rows !== inTable) problems.push(`${rel}: ${rows} rows in the table, ${inTable} «Compare» boxes`)
+      }
+      let entryPages = 0
+      for (const e of live) {
+        const page = readPage(`directory/${e.category}/${e.slug}/index.html`)
+        if (!page) continue
+        entryPages++
+        if (!new RegExp(`<button[^>]*data-dir-compare="${e.slug}"`).test(page)) problems.push(`entry page of ${e.slug}: no «Compare» button`)
+      }
+      const closedPage = readPage('directory/closed/index.html')
+      if (closedPage && closedPage.includes('data-dir-compare=')) problems.push('directory/closed/: a closed listing offers a comparison')
+
+      return {
+        id: 'dir-compare', group: 'Directory', ok: problems.length === 0,
+        headline: problems.length === 0
+          ? `comparison: data file holds ${Object.keys(want.entries).length} live listings and ${cells} filled rows, each equal to the database; limit ${DIR_COMPARE_MAX}; page is noindex and out of the sitemap; ${boxes} «Compare» controls on ${pagesWithBoxes} pages, each with the bar; ${entryPages} entry pages have the button`
           : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }

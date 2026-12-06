@@ -10,6 +10,7 @@
 import DirectoryIndustryStrip from '../../../../components/DirectoryIndustryStrip.astro'
 import Layout from '../../../../layouts/Layout.astro'
 import DirectoryCard from '../../../../components/DirectoryCard.astro'
+import DirectoryCompareBar from '../../../../components/DirectoryCompareBar.astro'
 import DirectoryClaimForm from '../../../../components/DirectoryClaimForm'
 import '../../../../styles/directory.css'
 import {
@@ -121,4 +122,5 @@ const breadcrumb = {
       <DirectoryClaimForm client:visible mode="entry" slug={entry.slug} title={entry.title} />
     </div>
   </section>
+  {entry.state === 'live' && <DirectoryCompareBar />}
 </Layout>

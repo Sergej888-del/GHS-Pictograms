@@ -1,0 +1,33 @@
+---
+// DirectoryCompareBar — the bar of the comparison shortlist (s125) and the script behind every «Compare» box and
+// button of the page. Mounted once on a page that prints listings (DirectoryListing, /directory/all/, an entry page).
+// Hidden until something is chosen; without JavaScript it never shows, and the boxes do nothing.
+// Rules and constants: src/lib/directoryCompare.ts; browser side: src/lib/directoryCompareClient.ts.
+import { COMPARE_HREF, COMPARE_MAX, COMPARE_PARAM, COMPARE_STORAGE_KEY } from '../lib/directoryCompare'
+---
+
+<div
+  class="dir-cmp-bar"
+  data-dir-compare-bar
+  data-cmp-href={COMPARE_HREF}
+  data-cmp-max={COMPARE_MAX}
+  data-cmp-key={COMPARE_STORAGE_KEY}
+  data-cmp-param={COMPARE_PARAM}
+  role="region"
+  aria-label="Comparison shortlist"
+  hidden
+>
+  <div class="dir-cmp-bar-in">
+    <p class="dir-cmp-count"><span data-cmp-count></span> <span class="dir-cmp-note" data-cmp-note role="status" aria-live="polite"></span></p>
+    <div class="dir-cmp-chips" data-cmp-chips></div>
+    <div class="dir-cmp-actions">
+      <button type="button" class="dir-cmp-clear" data-cmp-clear>Clear</button>
+      <a class="dir-cmp-open" href={COMPARE_HREF} data-cmp-open>Compare side by side</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initCompareBar } from '../lib/directoryCompareClient'
+  initCompareBar()
+</script>

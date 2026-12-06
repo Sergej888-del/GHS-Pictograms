@@ -704,8 +704,8 @@ export function outboundLink(
   return { href, rel }
 }
 
-/** Где стоял клик к вендору — параметр `placement` события directory_outbound (GA4 / Umami). `contact` — кнопка featured. */
-export type OutboundPlacement = 'table' | 'card' | 'entry-hero' | 'entry' | 'contact'
+/** Где стоял клик к вендору — параметр `placement` события directory_outbound (GA4 / Umami). `contact` — кнопка featured; `compare` — таблица сравнения (s125). */
+export type OutboundPlacement = 'table' | 'card' | 'entry-hero' | 'entry' | 'contact' | 'compare'
 
 export const LISTED_NOTE = 'Listed, not ranked. Not verified by the owner.'
 export const CLAIMED_NOTE = 'Verified by owner: the company has confirmed or corrected these facts.'

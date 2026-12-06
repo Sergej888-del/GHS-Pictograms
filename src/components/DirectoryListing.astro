@@ -9,10 +9,13 @@
 //   карточки идут в ОДНОМ порядке; сторож dir-order проверяет его по data-dir-row / data-dir-entry.
 // ⚠ Фраза о порядке (ORDER_NOTE) печатается здесь дословно — сторож dir-order ищет её на каждой странице списка.
 // ⚠ Фильтры — на клиенте, только прячут строки; без JS видно всё. Панель — DirectoryFilters, скрипт — directoryFilterClient (s108).
+// ⚠ s125: the first column of the table and a button on every card add a listing to the comparison shortlist
+//   (DirectoryCompareBar, src/lib/directoryCompare.ts); the Sponsored copies carry no button.
 // ⚠ `inCategory` — слуг категории страницы: карточка записи из другой основной категории (`also_in`) получает
 //   пометку «Also listed under …» (DirectoryCard).
 import DirectoryCard from './DirectoryCard.astro'
 import DirectoryFilters from './DirectoryFilters.astro'
+import DirectoryCompareBar from './DirectoryCompareBar.astro'
 import {
   type CardModel, JURISDICTION_ORDER, JURISDICTION_SHORT, ORDER_NOTE, countryName, effectiveTier, first, hqTokensOf, jurisdictionsOf,
   languageShort, opsTokensOf, outboundLink, formatDate, serviceFilterOptions, serviceSearchWords, serviceTokensOf, accentClassOfCategory
@@ -84,7 +87,7 @@ const jurisPresent = JURISDICTION_ORDER.filter((j) => cards.some((c) => jurisdic
         <table class="dir-table" data-dir-table>
           <thead>
             <tr>
-              <th>Name</th><th>Based in</th><th>Covers</th><th>Languages</th><th>Pricing</th><th>Delivered as</th><th>Trial</th><th>API</th><th>Website</th>
+              <th class="c-cmp">Compare</th><th>Name</th><th>Based in</th><th>Covers</th><th>Languages</th><th>Pricing</th><th>Delivered as</th><th>Trial</th><th>API</th><th>Website</th>
             </tr>
           </thead>
           <tbody>
@@ -108,6 +111,9 @@ const jurisPresent = JURISDICTION_ORDER.filter((j) => cards.some((c) => jurisdic
                   data-svc={svcOf[cards.indexOf(c)].join(' ')}
                   data-search={[e.title, e.vendor, countryName(e.hq_country), ...geoSearchWords(e.hq_country), e.description, ...serviceSearchWords(c)].filter(Boolean).join(' | ').toLowerCase()}
                 >
+                  <td class="c-cmp">
+                    <input type="checkbox" class="dir-cmp-box" data-dir-compare={e.slug} data-dir-compare-title={e.title} data-dir-compare-place="table" aria-label={`Add ${e.title} to the comparison`} />
+                  </td>
                   <td class="c-name">
                     <a href={`#e-${e.slug}`}>{e.title}</a>
                     {effectiveTier(e) !== 'listed' && (
@@ -185,6 +191,8 @@ const jurisPresent = JURISDICTION_ORDER.filter((j) => cards.some((c) => jurisdic
     <p id="dir-empty" class="hub-note hub-hide">Nothing matches these filters. Clear one of them to see more.</p>
   </div>
 </section>
+
+{!isClosed && <DirectoryCompareBar />}
 
 <script>
   // Фильтры — общий скрипт каталога (src/lib/directoryFilterClient.ts). Без JS видно всё.

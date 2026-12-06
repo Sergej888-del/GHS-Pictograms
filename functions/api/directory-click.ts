@@ -27,7 +27,8 @@ import type { EventContext } from '@cloudflare/workers-types';
 import { type Env, clientIp, fail, json, rateLimit, rpc } from './classify/_shared';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
-const PLACES = new Set(['card', 'entry', 'entry-hero', 'table', 'contact']);
+// s125: `compare` — a click from the comparison table (/directory/compare/); SQL 145 lets the database accept it.
+const PLACES = new Set(['card', 'entry', 'entry-hero', 'table', 'contact', 'compare']);
 const HOST_RE = /^[a-z0-9.-]{1,100}$/;
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|fetch|python|curl|wget|httpclient|phantom|puppeteer|playwright|selenium/i;
 const ALLOWED_ORIGIN = 'https://ghspictograms.com';
