@@ -14,8 +14,9 @@
  *   2. Several vocabulary codes may share a page (cosmetics + fragrances, paints + adhesives). The vocabulary is untouched.
  *   3. Facts reach the pages with `value` already turned into its printed label (directoryData -> displayValue) and reach
  *      check-dist as stored codes. sectorKeys() holds both spellings, the same way directoryVocab.codeUnprinted does.
- *   4. The regulatory block ("what this sector has to deal with") is NOT here yet: every statement in it must be read
- *      in the primary source first (EUR-Lex / ECHA / EPA), with the date of the check. Until then no page prints one.
+ *   4. The regulatory block ("what this sector has to deal with") lives in directoryIndustryRules.ts (s120): every
+ *      statement there was read in the primary source (EUR-Lex / eCFR / legislation.gov.uk / the regulator) and prints
+ *      that source and the date of the reading. An industry without an entry there prints no block.
  */
 import { DIRECTORY_BASE, printable, type DirectoryEntry, type DirectoryFact } from './directoryModel'
 import { codeLabel } from './directoryVocab'

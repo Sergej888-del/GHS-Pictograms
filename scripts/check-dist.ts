@@ -92,6 +92,7 @@ import { EMERGENCY_VERIFICATIONS } from '../src/lib/emergencyVocab'
 import {
   INDUSTRIES as DIR_INDUSTRIES, INDUSTRY_MIN_ENTRIES as DIR_INDUSTRY_MIN, builtIndustries as dirBuiltIndustries, industryHref as dirIndustryHref,
 } from '../src/lib/directoryIndustries'
+import { INDUSTRY_RULES as DIR_INDUSTRY_RULES, RULES_CHECKED as DIR_RULES_CHECKED, ruleCount as dirRuleCount, rulesProblems as dirRulesProblems } from '../src/lib/directoryIndustryRules'
 import type { LcssRecord } from '../src/lib/lcssProperties'
 // ⚠⚠ Раскладка «код знака → файл» берётся ИЗ ТОГО ЖЕ модуля, что и страница.
 // Списать сюда список кодов — значит завести вторую копию словаря, которая
@@ -9113,7 +9114,7 @@ const CHECKS: Check[] = [
       const builtSlugs = built.map((x) => x.industry.slug)
 
       if (new Set(DIR_INDUSTRIES.map((i) => i.slug)).size !== DIR_INDUSTRIES.length) problems.push('two industries share a slug')
-      if (DIR_CATEGORIES.some((c) => c.slug === 'industries')) problems.push('a category is named "industries": it would collide with the hub')
+      if (DIR_CATEGORIES.some((c) => (c.slug as string) === 'industries')) problems.push('a category is named "industries": it would collide with the hub')
 
       const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
       const onDisk = pageSlugs('directory/industries')
@@ -9134,6 +9135,9 @@ const CHECKS: Check[] = [
       }
 
       let quoted = 0
+      let rulesStatements = 0
+      for (const p of dirRulesProblems()) problems.push(`rules data: ${p}`)
+      for (const r of DIR_INDUSTRY_RULES) if (!DIR_INDUSTRIES.some((i) => i.slug === r.slug)) problems.push(`rules data: ${r.slug} is not an industry`)
       for (const { industry, rows: want } of built) {
         const rel = `directory/industries/${industry.slug}`
         const html = readPage(`${rel}/index.html`)
@@ -9159,6 +9163,25 @@ const CHECKS: Check[] = [
           quoted += said.length
         })
         for (const other of built) if (other.industry.slug !== industry.slug && !html.includes(`href="${dirIndustryHref(other.industry.slug)}"`)) problems.push(`${rel}: no link to ${other.industry.slug}`)
+        // Regulatory blocks (s120): every statement of the data is on the page, each with a source link, and the date of the reading is printed.
+        const rules = DIR_INDUSTRY_RULES.find((r) => r.slug === industry.slug)
+        if (!rules) {
+          if (html.includes('data-ind-rules=')) problems.push(`${rel}: a rules block is printed, but the data has none`)
+        } else {
+          const wantRules = dirRuleCount(rules)
+          const printed = Number(html.match(/data-ind-rules="(\d+)"/)?.[1] ?? -1)
+          const items = (html.match(/<li\b[^>]*\sdata-ind-rule(?=[\s>])/g) ?? []).length
+          const srcs = (html.match(/<a\b[^>]*\shref="https:\/\/[^"]+"[^>]*\sdata-ind-rule-src(?=[\s>])/g) ?? []).length
+          if (printed !== wantRules || items !== wantRules) problems.push(`${rel}: ${items} statements printed (attribute says ${printed}), the data has ${wantRules}`)
+          if (srcs !== wantRules) problems.push(`${rel}: ${wantRules} statements and ${srcs} source links`)
+          if (!html.includes(`data-ind-rules-checked="${DIR_RULES_CHECKED}"`)) problems.push(`${rel}: the date of the reading (${DIR_RULES_CHECKED}) is not printed`)
+          const dates = (html.match(/data-ind-date="\d{4}-\d{2}-\d{2}"/g) ?? []).length
+          if (dates !== rules.dates.length) problems.push(`${rel}: ${dates} dates printed, the data has ${rules.dates.length}`)
+          const faq = Number(html.match(/data-ind-faq="(\d+)"/)?.[1] ?? 0)
+          if (faq !== rules.faq.length) problems.push(`${rel}: ${faq} questions printed, the data has ${rules.faq.length}`)
+          if (rules.faq.length > 0 && !html.includes('"@type":"FAQPage"')) problems.push(`${rel}: questions without FAQPage markup`)
+          rulesStatements += wantRules
+        }
       }
       for (const i of DIR_INDUSTRIES) if (!builtSlugs.includes(i.slug) && sitemap.includes(`<loc>${SITE_URL}${dirIndustryHref(i.slug)}</loc>`)) problems.push(`${i.slug}: below the threshold but in the sitemap`)
 
@@ -9171,7 +9194,7 @@ const CHECKS: Check[] = [
       return {
         id: 'dir-industries', group: 'Directory', ok: problems.length === 0,
         headline: problems.length === 0
-          ? `${built.length} industry pages (${built.map((x) => `${x.industry.slug} ${x.rows.length}`).join(' · ')}); ${quoted} quoted lines, each with its source; hub, sitemap and directory home agree`
+          ? `${built.length} industry pages (${built.map((x) => `${x.industry.slug} ${x.rows.length}`).join(' · ')}); ${quoted} quoted lines, each with its source; ${rulesStatements} regulatory statements, each with its source, read ${DIR_RULES_CHECKED}; hub, sitemap and directory home agree`
           : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }

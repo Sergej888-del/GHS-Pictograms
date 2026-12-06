@@ -1053,3 +1053,205 @@
   color: var(--ink);
 }
 .dir-ind-others li .dir-cat-n { margin-left: 4px; color: var(--ink-3); font-size: 12.5px; }
+
+/* s120: regulatory blocks of the industry pages (src/lib/directoryIndustryRules.ts).
+   Colour follows the site's accent system and nothing else: a block or a card takes the hue of the area of the site
+   where that work is done (hub.css `.acc-*`, map in sectionAccent.ts) and reads --acc / --acc-line / --acc-soft /
+   --acc-ink. Every value comes from design-tokens.css. The kind is also printed in words (WCAG 1.4.1). */
+.dir-ind-jump { margin: 14px 0 0; font-size: 14px; color: rgba(255, 255, 255, .82); }
+.dir-ind-jump a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+
+/* the numbers strip stands on a white band: give the tiles the teal ladder of the hero */
+.dir-ind-nums li {
+  border: 1px solid var(--teal-200);
+  border-top: 3px solid var(--teal-600);
+  background: linear-gradient(180deg, var(--teal-50) 0%, #ffffff 72%);
+  box-shadow: var(--dir-sh-rest);
+}
+.dir-ind-nums strong { font-family: var(--font-heading); color: var(--hero-2); }
+.dir-ind-nums span { color: var(--ink-2); }
+
+/* legend: the four kinds of statement, each in its hue */
+.dir-rule-key { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.dir-rule-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 13px 4px 10px;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-radius: 999px;
+  background: var(--acc-soft, #ffffff);
+  color: var(--acc-ink, var(--ink-2));
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+.dir-rule-key li::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--acc, var(--line-2)); }
+
+/* one tray per jurisdiction, cards stand on it (the same idea as .dir-group on the directory home) */
+.dir-rules-group {
+  margin-top: 26px;
+  padding: 2px 22px 24px;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .82) 0%, color-mix(in srgb, var(--acc-soft, var(--bg-b)) 55%, var(--bg-b)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 2px rgba(15, 23, 41, .05), 0 18px 34px -24px rgba(15, 23, 41, .28);
+}
+.dir-rules-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 20px; }
+.dir-rules-head h3 { flex: 1 1 320px; margin: 0; font-family: var(--font-heading); font-size: 19px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); }
+.dir-rules-region {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--hero-1) 0%, var(--hero-3) 100%);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 10px -4px rgba(23, 37, 84, .55), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.dir-rules-count {
+  padding: 2px 10px;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--acc-ink, var(--ink-2));
+}
+
+.dir-rules {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.dir-rule {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-top: 3px solid var(--acc, var(--line-2));
+  border-radius: 14px;
+  padding: 16px 18px 14px;
+  background: linear-gradient(180deg, var(--acc-soft, var(--bg-a)) 0%, var(--acc-soft, var(--bg-a)) 34%, #ffffff 100%);
+  box-shadow: var(--dir-sh-rest);
+  transition: box-shadow 300ms ease-out, border-color 300ms ease-out, transform 300ms ease-out;
+}
+.dir-rule:hover { transform: translateY(-2px); border-color: var(--acc, var(--line-2)); box-shadow: var(--dir-sh-raise); }
+.dir-rule-tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 9px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--acc-ink, var(--ink-3));
+}
+.dir-rule-tag::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--acc, var(--line-2)); }
+.dir-rule h3,
+.dir-rule h4 { margin: 0 0 7px; font-family: var(--font-heading); font-size: 16.5px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); }
+.dir-rule-text { flex: 1 1 auto; margin: 0; font-size: 14.5px; line-height: 1.56; color: var(--ink-2); }
+.dir-rule-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px dashed var(--acc-line, var(--line));
+  font-size: 13px;
+}
+.dir-rule-foot a[data-ind-rule-src] { font-weight: 600; color: var(--acc-ink, var(--teal-700)); text-decoration: underline; text-underline-offset: 2px; }
+.dir-rule-svc {
+  padding: 3px 10px;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-radius: 9px;
+  line-height: 1.4;
+  background: #ffffff;
+  color: var(--ink-2);
+}
+.dir-rule-svc strong { color: var(--acc-ink, var(--ink)); }
+.dir-rule-tool { font-weight: 600; color: var(--acc-ink, var(--teal-700)); }
+.dir-rule-tool:hover { text-decoration: underline; }
+
+/* the note under the block: when it was read, and what it is not */
+.dir-rules-note {
+  margin: 24px 0 0;
+  padding: 12px 16px;
+  border: 1px solid var(--acc-pict-border);
+  border-left: 4px solid var(--acc-pict);
+  border-radius: 10px;
+  background: var(--acc-pict-soft);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 860px;
+}
+.dir-rules-note strong { color: var(--acc-pict-ink); }
+
+/* tools panel under the SDS cards */
+.dir-rules-tools {
+  margin-top: 22px;
+  padding: 14px 18px;
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-left: 4px solid var(--acc, var(--teal-600));
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--acc-soft, var(--bg-a)) 100%);
+  box-shadow: var(--dir-sh-rest);
+}
+.dir-rules-tools .dir-rule-tag { margin-bottom: 6px; }
+.dir-rules-tools p:last-child { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.dir-rules-tools a { font-weight: 600; color: var(--acc-ink, var(--teal-700)); }
+.dir-rules-tools a:hover { text-decoration: underline; }
+
+/* dates: the next one in amber, those ahead in teal, the passed ones quiet */
+.dir-table-dates { min-width: 720px; }
+.dir-table-dates td:nth-child(3) { min-width: 300px; }
+.dir-table-dates td:last-child { max-width: 340px; }
+.dir-table-dates td:last-child .dir-src { margin-left: 0; white-space: normal; }
+.dir-table-dates td.c-date { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); }
+.dir-table-dates tr.is-ahead td.c-date { box-shadow: inset 3px 0 0 var(--teal-600); }
+.dir-table-dates tr.is-next td { background: var(--verdict-sep-bg); }
+.dir-table-dates tr.is-next td.c-date { box-shadow: inset 3px 0 0 var(--acc-pict); }
+.dir-table-dates tr.is-past td { color: var(--ink-3); }
+.dir-table-dates tr.is-past td.c-date { font-weight: 500; color: var(--ink-3); box-shadow: inset 3px 0 0 var(--line-2); }
+.dir-date-state {
+  margin-left: 9px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.dir-date-state.is-past { border: 1px solid var(--line-2); background: var(--bg-a); color: var(--ink-3); }
+.dir-date-state.is-next { border: 1px solid var(--acc-pict-border); background: #ffffff; color: var(--verdict-sep-ink); }
+.dir-date-state.is-ahead { border: 1px solid var(--teal-200); background: var(--verdict-ok-bg); color: var(--verdict-ok-ink); }
+.dir-table-dates .jur { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+/* questions: a rule in the block's hue on the left, tint fading to white */
+.dir-ind-faq { margin-top: 18px; display: grid; gap: 14px; max-width: 900px; }
+.dir-ind-faq-item {
+  border: 1px solid var(--acc-line, var(--line-b));
+  border-left: 4px solid var(--acc, var(--line-2));
+  border-radius: 12px;
+  padding: 16px 20px;
+  background: linear-gradient(90deg, var(--acc-soft, var(--bg-a)) 0%, #ffffff 46%);
+  box-shadow: var(--dir-sh-rest);
+}
+.dir-ind-faq-item h3 { margin: 0 0 7px; font-family: var(--font-heading); font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
+.dir-ind-faq-item p { margin: 0; font-size: 14.5px; line-height: 1.62; color: var(--ink-2); }
+
+@media (max-width: 560px) {
+  .dir-rules-group { padding: 0 12px 14px; border-radius: 16px; }
+  .dir-rules-head { margin-top: 16px; }
+  .dir-rules-head h3 { flex-basis: 100%; font-size: 17.5px; }
+  .dir-rules { grid-template-columns: 1fr; }
+}
