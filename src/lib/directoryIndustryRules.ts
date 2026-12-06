@@ -74,6 +74,10 @@ const ELV = lex('02000L0053-20230330')
 const WFD = lex('02008L0098-20251016')
 const ROHS = lex('02011L0065-20260701')
 const BATTERIES = lex('02023R1542-20260813')
+const TOYS = lex('02009L0048-20260829')
+const TOYS_2025 = lex('32025R2509')
+const GPSR = lex('02023R0988-20260529')
+const TEXTILES = lex('02011R1007-20180215')
 const HCS = cfr(29, '1910.1200')
 const UK_REACH_SI = 'https://www.legislation.gov.uk/uksi/2026/849/made'
 const FDA_MOCRA = 'https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra'
@@ -257,6 +261,58 @@ const US_PFAS_REPORT: Rule = {
   text: 'The one-time PFAS report of 40 CFR part 705 is submitted in a period that begins on January 31, 2027, or 60 days after a date EPA announces, whichever is earlier, and lasts six months. A small manufacturer that reports only as an importer of articles has twelve months.',
   src: { cite: '40 CFR 705.20(a) and (b)', url: cfr(40, '705.20') },
   service: 'regulatory_monitoring',
+}
+const EU_ORES: Rule = {
+  title: 'Minerals, ores, crude oil, natural gas and coal: no registration',
+  text: 'Minerals, ores, ore concentrates, raw and processed natural gas, crude oil and coal are exempt from registration as substances that occur in nature, if they are not chemically modified.',
+  src: { cite: 'REACH, Annex V, entry 7', url: REACH },
+  service: 'registration_dossiers',
+}
+const EU_KEEP_INFORMATION: Rule = {
+  title: 'Keeping information',
+  text: 'Manufacturers, importers, downstream users and distributors keep the information they need for their REACH duties for at least 10 years after they last manufactured, imported, supplied or used the substance or mixture.',
+  src: { cite: 'REACH, Article 36(1)', url: REACH },
+}
+const EU_FORMALDEHYDE: Rule = {
+  title: 'Formaldehyde released from articles',
+  text: 'After 6 August 2026 an article may not be placed on the market if the formaldehyde it releases, under the test conditions of Appendix 14, exceeds 0.062 mg/m³ for furniture and wood-based articles or 0.080 mg/m³ for other articles. Articles exclusively for outdoor use are among the exceptions.',
+  src: { cite: 'REACH, Annex XVII, entry 77', url: REACH },
+  service: 'testing',
+}
+const DATE_FORMALDEHYDE: RuleDate = { date: '2026-08-06', region: 'EU', text: 'Limits on formaldehyde released from articles apply: 0.062 mg/m³ for furniture and wood-based articles, 0.080 mg/m³ for other articles.', src: EU_FORMALDEHYDE.src }
+const EU_NICKEL: Rule = {
+  title: 'Nickel release from articles that touch the skin',
+  text: 'Nickel may not be used in articles intended for direct and prolonged contact with the skin, such as jewellery, watch cases and straps, and rivet buttons, rivets and zips in garments, if the release from the parts in contact with the skin is greater than 0.5 µg/cm² per week. Post assemblies inserted into pierced parts of the body must release less than 0.2 µg/cm² per week.',
+  src: { cite: 'REACH, Annex XVII, entry 27', url: REACH },
+  service: 'testing',
+}
+const EU_LEAD_JEWELLERY: Rule = {
+  title: 'Lead in jewellery',
+  text: 'Lead may not be placed on the market or used in any individual part of a jewellery article if its concentration in that part, expressed as metal, is 0.05 % by weight or more.',
+  src: { cite: 'REACH, Annex XVII, entry 63(1)', url: REACH },
+  service: 'testing',
+}
+const EU_NO_LABEL_IN_THIS_FORM = (what: string, title: string): Rule => ({
+  title,
+  text: `${what} do not require a CLP label if, in the form in which they are placed on the market, they present no hazard to human health by inhalation, ingestion or contact with skin and no hazard to the aquatic environment, although they are classified as hazardous. Instead, the supplier provides the information to downstream users and distributors by means of the safety data sheet.`,
+  src: { cite: 'CLP, Annex I, sections 1.3.4.1 and 1.3.4.2', url: CLP },
+  service: 'sds_authoring',
+})
+const EU_GPSR_RESPONSIBLE: Rule = {
+  title: 'A responsible economic operator in the EU',
+  text: 'A product covered by the General Product Safety Regulation may not be placed on the market unless an economic operator established in the Union is responsible for the tasks of Article 4(3) of Regulation (EU) 2019/1020 for that product.',
+  src: { cite: 'Regulation (EU) 2023/988, Article 16(1)', url: GPSR },
+}
+const EU_GPSR_ONLINE: Rule = {
+  title: 'Consumer products sold online',
+  text: 'An online or other distance-sales offer clearly and visibly shows at least the manufacturer’s name and postal and electronic address, the responsible person in the EU where the manufacturer is not established there, information that identifies the product, including a picture of it, and any warning or safety information.',
+  src: { cite: 'Regulation (EU) 2023/988, Article 19', url: GPSR },
+  service: 'label_artwork',
+}
+const US_CONSUMER_PRODUCTS: Rule = {
+  title: 'Consumer products used at work',
+  text: 'The standard does not apply to a consumer product or hazardous substance, as the Consumer Product Safety Act and the Federal Hazardous Substances Act define them, where the employer can show that it is used in the workplace for the purpose the manufacturer intended and that the duration and frequency of exposure are not greater than consumers could reasonably experience.',
+  src: { cite: '29 CFR 1910.1200(b)(6)(ix)', url: HCS },
 }
 const DATE_PFAS: RuleDate = { date: '2027-01-31', region: 'US', text: 'Latest start of the submission period for the one-time PFAS report under TSCA.', src: US_PFAS_REPORT.src }
 const DATE_BATTERY_QR: RuleDate = { date: '2027-02-18', region: 'EU', text: 'Batteries carry a QR code; electric vehicle, light means of transport and industrial batteries above 2 kWh have a battery passport.', src: EU_BATTERY_PASSPORT.src }
@@ -822,7 +878,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
         region: 'EU',
         regime: 'REACH (EC) No 1907/2006 and CLP (EC) No 1272/2008',
         rules: [
-          { title: 'Crude oil, natural gas and coal: no registration', text: 'Minerals, ores, ore concentrates, raw and processed natural gas, crude oil and coal are exempt from registration as substances that occur in nature, if they are not chemically modified.', src: { cite: 'REACH, Annex V, entry 7', url: REACH }, service: 'registration_dossiers' },
+          { ...EU_ORES, title: 'Crude oil, natural gas and coal: no registration' },
           EU_REGISTRATION,
           EU_ESDS,
           { title: 'Petroleum substances: the notes that decide the carcinogen classification', text: 'For the entries of Annex VI that carry them, the notes tie the harmonised classification to composition. Under Note K the carcinogen or mutagen classification need not apply below 0.1 % 1,3-butadiene. Under Notes L, N and P it applies unless the substance has less than 3 % DMSO extract measured by IP 346, a known refining history from a feed that is not a carcinogen, or less than 0.1 % benzene.', src: { cite: 'CLP, Annex VI, Part 1, Notes K, L, N and P', url: CLP }, service: 'classification' },
@@ -908,6 +964,283 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
       { q: 'Does a battery need a safety data sheet in the EU?', a: 'Article 31 of REACH names substances and mixtures as what a safety data sheet is supplied for. For an article the duty is Article 33: information for safe use when a Candidate List substance is present above 0.1 % by weight.' },
       { q: 'What is the lithium battery test summary?', a: 'Under 49 CFR 173.185(a)(3) each manufacturer and subsequent distributor of lithium cells or batteries manufactured on or after January 1, 2008 makes a test summary available. It names the manufacturer, the test laboratory, the test report number and date, a description of the cell or battery and the list of tests conducted with their results.' },
       { q: 'When do batteries need a QR code in the EU?', a: 'From 18 February 2027 (Article 13(6) of Regulation (EU) 2023/1542). For electric vehicle batteries, light means of transport batteries and industrial batteries above 2 kWh the code gives access to the battery passport of Article 77.' },
+    ],
+  },
+
+  {
+    slug: 'metals-mining',
+    intro:
+      'Ores, ore concentrates and minerals are exempt from REACH registration when they are not chemically modified; the metals made from them fall under the general rules. A metal in massive form or an alloy can be classified as hazardous and still need no label, on condition that the hazard information travels in the safety data sheet. Mines in the United States have a hazard communication rule of their own.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'REACH (EC) No 1907/2006 and CLP (EC) No 1272/2008',
+        rules: [
+          { ...EU_ORES, title: 'Minerals, ores and ore concentrates: no registration' },
+          EU_REGISTRATION,
+          EU_NO_LABEL_IN_THIS_FORM('Metals in massive form and alloys', 'Metals in massive form and alloys: no label, but a safety data sheet'),
+          EU_NICKEL,
+          EU_LEAD_JEWELLERY,
+          EU_ARTICLES_SVHC,
+          EU_AUTHORISATION,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'MSHA hazard communication (30 CFR part 47) and the OSHA Hazard Communication Standard',
+        rules: [
+          { title: 'Mines: the HazCom rule of MSHA', text: 'Each mine operator identifies the chemicals at the mine, determines which of them are hazardous, establishes a HazCom program and informs each miner who can be exposed, and other on-site operators whose miners can be exposed, about chemical hazards and protective measures.', src: { cite: '30 CFR 47.1', url: cfr(30, '47.1') } },
+          { title: 'Labels and safety data sheets at a mine', text: 'The operator ensures that each container of a hazardous chemical has a label, and has an MSDS for each hazardous chemical produced or used at the mine. For a hazardous chemical produced at the mine the operator prepares the label and the MSDS and updates them within three months of becoming aware of significant new information.', src: { cite: '30 CFR 47.41 and 47.51', url: cfr(30, '47.51') }, service: 'sds_authoring' },
+          US_SDS,
+          US_ARTICLES,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Do metals and alloys need an SDS?',
+    sdsIntro:
+      'A metal or an alloy is a substance or a mixture until it is made into an article. For metal in massive form the safety data sheet does the work a label would otherwise do.',
+    sds: [EU_SDS_WHEN, EU_NO_SDS_FOR_ARTICLES, EU_SDS_FORMAT, EU_SDS_LANGUAGE, EU_SDS_UPDATE],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does a metal in massive form or an alloy need a CLP label?', a: 'Not if, in the form in which it is placed on the market, it presents no hazard to human health by inhalation, ingestion or skin contact and no hazard to the aquatic environment, even though it is classified as hazardous. The supplier then provides the information to downstream users and distributors by means of the safety data sheet (CLP, Annex I, sections 1.3.4.1 and 1.3.4.2).' },
+      { q: 'Are ores registered under REACH?', a: 'Entry 7 of Annex V exempts minerals, ores and ore concentrates from registration as substances that occur in nature, if they are not chemically modified.' },
+      { q: 'How much nickel may an article release?', a: 'For articles intended for direct and prolonged contact with the skin, entry 27 of Annex XVII to REACH sets 0.5 µg/cm² per week for the parts in contact with the skin; post assemblies for pierced parts of the body must stay below 0.2 µg/cm² per week.' },
+      { q: 'Which hazard communication rule applies at a US mine?', a: 'MSHA’s own: 30 CFR part 47 has the operator identify the chemicals at the mine, determine which are hazardous, run a HazCom program, label containers and keep an MSDS for each hazardous chemical produced or used.' },
+    ],
+  },
+
+  {
+    slug: 'toys-consumer-articles',
+    intro:
+      'Toys have product law of their own, with chemical limits that go beyond the general rules; other consumer articles fall under the General Product Safety Regulation and the restrictions of REACH. A new toy regulation is already in the Official Journal and replaces the directive in 2030.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Toy Safety Directive 2009/48/EC, Regulation (EU) 2025/2509, the General Product Safety Regulation and REACH',
+        rules: [
+          { title: 'Toys: the general safety requirement', text: 'Toys, including the chemicals they contain, may not jeopardise the safety or health of users or third parties when they are used as intended or in a foreseeable way, bearing in mind the behaviour of children.', src: { cite: 'Directive 2009/48/EC, Article 10(2)', url: TOYS } },
+          { title: 'CMR substances in toys', text: 'Substances classified under CLP as carcinogenic, mutagenic or toxic for reproduction of category 1A, 1B or 2 may not be used in toys, in components of toys or in micro-structurally distinct parts of toys, apart from the derogations the Annex sets out.', src: { cite: 'Directive 2009/48/EC, Annex II, Part III, points 3 and 4', url: TOYS }, service: 'compliance_audit' },
+          { title: 'The new Toy Safety Regulation', text: 'Regulation (EU) 2025/2509 applies from 1 August 2030 and repeals the Directive with effect from that date; Articles 28 to 44 and 49 to 55 have applied since 1 January 2026. Member States may not impede the making available of toys placed on the market in conformity with the Directive before 1 August 2030.', src: { cite: 'Regulation (EU) 2025/2509, Articles 56, 57(1) and 59', url: TOYS_2025 }, service: 'regulatory_monitoring' },
+          { title: 'Phthalates in toys and childcare articles', text: 'DEHP, DBP, BBP and DIBP may not be present in toys and childcare articles, individually or in combination, at 0.1 % by weight of the plasticised material or more.', src: { cite: 'REACH, Annex XVII, entry 51', url: REACH }, service: 'testing' },
+          EU_FORMALDEHYDE,
+          EU_NICKEL,
+          EU_LEAD_JEWELLERY,
+          { title: 'Other consumer products: risk analysis and identification', text: 'Before placing a product on the market the manufacturer carries out an internal risk analysis and draws up technical documentation. The product bears a type, batch or serial number or another element that identifies it, and the manufacturer’s name and postal and electronic address.', src: { cite: 'Regulation (EU) 2023/988, Article 9(2), (5) and (6)', url: GPSR }, service: 'compliance_audit' },
+          EU_GPSR_RESPONSIBLE,
+          EU_GPSR_ONLINE,
+          EU_ARTICLES_SVHC,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'CPSC rules and the OSHA Hazard Communication Standard',
+        rules: [
+          { title: 'Toys: ASTM F963 is mandatory', text: 'Each toy must comply with all applicable provisions of ASTM F963-23, the standard the regulation incorporates by reference.', src: { cite: '16 CFR 1250.2(a)', url: cfr(16, '1250.2') }, service: 'testing' },
+          { title: 'Phthalates in children’s toys and child care articles', text: 'A children’s toy or child care article may not contain more than 0.1 percent of DEHP, DBP, BBP, DINP, DIBP, DPENP, DHEXP or DCHP. The restriction applies to any plasticized component part and to any other component part made of materials that may contain phthalates.', src: { cite: '16 CFR 1307.3', url: cfr(16, '1307.3') }, service: 'testing' },
+          { title: 'Lead in paint', text: 'Paint and similar surface coatings for consumer use with more than 0.009 percent lead by weight of the total nonvolatile content or of the dried paint film are banned hazardous products. Toys and other articles intended for use by children, and furniture for consumer use, that bear such paint are banned as well.', src: { cite: '16 CFR 1303.1(a)', url: cfr(16, '1303.1') }, service: 'testing' },
+          US_CONSUMER_PRODUCTS,
+          US_ARTICLES,
+        ],
+      },
+    ],
+    sdsHeading: 'Do toys and consumer articles need an SDS?',
+    sdsIntro:
+      'The safety data sheet duty follows substances and mixtures, not articles. For a product sold to the general public the law also asks whether the product itself carries enough information for safe use.',
+    sds: [EU_NO_SDS_FOR_ARTICLES, EU_SDS_WHEN, EU_SDS_PUBLIC, EU_SDS_LANGUAGE],
+    dates: [
+      { date: '2026-01-01', region: 'EU', text: 'Articles 28 to 44 and 49 to 55 of the Toy Safety Regulation (EU) 2025/2509 apply.', src: { cite: 'Regulation (EU) 2025/2509, Article 59', url: TOYS_2025 } },
+      DATE_FORMALDEHYDE,
+      ...DATES_CLP,
+      { date: '2030-08-01', region: 'EU', text: 'The Toy Safety Regulation (EU) 2025/2509 applies in full and Directive 2009/48/EC is repealed.', src: { cite: 'Regulation (EU) 2025/2509, Articles 56 and 59', url: TOYS_2025 } },
+    ],
+    faq: [
+      { q: 'When does the new EU Toy Safety Regulation apply?', a: 'Regulation (EU) 2025/2509 applies from 1 August 2030, the date on which Directive 2009/48/EC is repealed (Articles 56 and 59). Articles 28 to 44 and 49 to 55 have applied since 1 January 2026. Toys placed on the market in conformity with the Directive before 1 August 2030 may still be made available (Article 57(1)).' },
+      { q: 'Which phthalates are limited in toys?', a: 'In the EU, DEHP, DBP, BBP and DIBP at 0.1 % by weight of the plasticised material (REACH, Annex XVII, entry 51). In the United States, DEHP, DBP, BBP, DINP, DIBP, DPENP, DHEXP and DCHP at 0.1 percent (16 CFR 1307.3).' },
+      { q: 'Does a toy need a safety data sheet?', a: 'Article 31 of REACH names substances and mixtures as what a safety data sheet is supplied for. For an article the duty is Article 33: information for safe use when a Candidate List substance is present above 0.1 % by weight, given to a consumer on request free of charge.' },
+      { q: 'What has an online listing of a consumer product to show in the EU?', a: 'At least the manufacturer’s name and postal and electronic address, the responsible person in the EU where the manufacturer is not established there, information identifying the product including a picture, and any warning or safety information (Regulation (EU) 2023/988, Article 19).' },
+    ],
+  },
+
+  {
+    slug: 'textiles-leather',
+    intro:
+      'Clothing, textiles, footwear and leather goods are articles, so the chemicals rules reach them through restrictions: limits on named substances in what touches the skin. A separate regulation says what the fibre label has to state. The dyes, auxiliaries and tanning chemicals used to make them are ordinary substances and mixtures.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'REACH restrictions and the Textile Labelling Regulation (EU) No 1007/2011',
+        rules: [
+          { title: 'CMR substances in clothing, textiles and footwear', text: 'The substances listed in Appendix 12 may not be placed on the market in clothing and related accessories, in other textiles that touch the skin to a similar extent, or in footwear, when the product is for use by consumers and the substance is present in homogeneous material at or above the concentration Appendix 12 sets. The restriction has applied since 1 November 2020.', src: { cite: 'REACH, Annex XVII, entry 72', url: REACH }, service: 'testing' },
+          { title: 'Azo dyes', text: 'Azo dyes that may release one of the aromatic amines of Appendix 8 above 30 mg/kg (0.003 % by weight) in the article or its dyed parts may not be used in textile and leather articles that may come into direct and prolonged contact with the skin or the mouth.', src: { cite: 'REACH, Annex XVII, entry 43', url: REACH }, service: 'testing' },
+          { title: 'Chromium VI in leather', text: 'Leather articles that come into contact with the skin, and articles with leather parts that do, may not be placed on the market where the leather contains 3 mg/kg (0.0003 % by weight) of chromium VI or more, measured on the total dry weight of the leather.', src: { cite: 'REACH, Annex XVII, entry 47(5) and (6)', url: REACH }, service: 'testing' },
+          EU_NICKEL,
+          EU_FORMALDEHYDE,
+          { title: 'The fibre composition label', text: 'Textile products are labelled or marked with their fibre composition whenever they are made available on the market, in a way that is durable, easily legible, visible and accessible, using only the fibre names of Annex I. Non-textile parts of animal origin are indicated with the phrase “Contains non-textile parts of animal origin”.', src: { cite: 'Regulation (EU) No 1007/2011, Articles 5(1), 12(1) and 14(1)', url: TEXTILES }, service: 'label_artwork' },
+          EU_ARTICLES_SVHC,
+          EU_SCIP,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'FTC textile rules, the CPSC flammability standard and the OSHA Hazard Communication Standard',
+        rules: [
+          { title: 'The fiber content label', text: 'A label is affixed securely to each textile product and is durable enough to stay on it until the product is sold and delivered to the ultimate consumer. It gives the generic names and percentages by weight of the constituent fibers, in order of predominance.', src: { cite: '16 CFR 303.15(a) and 303.16(a)(1)', url: cfr(16, '303.16') }, service: 'label_artwork' },
+          { title: 'Flammability of clothing textiles', text: 'The standard provides methods of testing the flammability of textiles intended for apparel, establishes three classes of flammability and prohibits the use of fabrics whose burning characteristics make them unsuitable for apparel.', src: { cite: '16 CFR 1610.3', url: cfr(16, '1610.3') }, service: 'testing' },
+          US_ARTICLES,
+          US_SDS,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Do textiles and leather need an SDS?',
+    sdsIntro:
+      'A garment or a hide is an article and comes without a safety data sheet. The dyes, auxiliaries, finishes and tanning agents that go into it are substances and mixtures, and the general rules apply to them in full.',
+    sds: [
+      EU_NO_SDS_FOR_ARTICLES,
+      { ...EU_SDS_WHEN, title: 'Dyes, auxiliaries, finishes and tanning chemicals' },
+      EU_SDS_LANGUAGE,
+      EU_SDS_UPDATE,
+    ],
+    dates: [DATE_FORMALDEHYDE, ...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Which REACH restrictions apply to clothing?', a: 'Among others: entry 72 of Annex XVII (the CMR substances of Appendix 12 in clothing, textiles and footwear for consumers), entry 43 (azo dyes that may release the aromatic amines of Appendix 8 above 30 mg/kg) and entry 27 (nickel release from parts such as rivet buttons and zips in garments).' },
+      { q: 'What is the chromium VI limit for leather?', a: 'Leather articles and leather parts that come into contact with the skin may not be placed on the market where the leather contains 3 mg/kg (0.0003 % by weight) of chromium VI or more, measured on the total dry weight of the leather (REACH, Annex XVII, entry 47(5) and (6)).' },
+      { q: 'What has to be on a textile label in the EU?', a: 'The fibre composition, given with the fibre names of Annex I to Regulation (EU) No 1007/2011, on a label or marking that is durable, easily legible, visible and accessible (Articles 5 and 14).' },
+    ],
+  },
+
+  {
+    slug: 'plastics-polymers',
+    intro:
+      'REACH does not register polymers; it registers the monomers they are made from. A polymer mixture that is classified as hazardous but harmless in the form supplied needs no label, provided the safety data sheet carries the information. Restrictions reach plastics through named substances and, since 2023, through the rules on synthetic polymer microparticles.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'REACH, CLP and the Plastics Regulation for food contact',
+        rules: [
+          { title: 'Polymers: no registration', text: 'The registration and evaluation titles of REACH do not apply to polymers.', src: { cite: 'REACH, Article 2(9)', url: REACH }, service: 'registration_dossiers' },
+          { title: 'Monomers in polymers are registered', text: 'A manufacturer or importer of a polymer registers the monomer substances, and any other substances, that have not already been registered up the supply chain, when the polymer consists of 2 % by weight or more of them as monomeric units and chemically bound substances and their total quantity is one tonne or more per year.', src: { cite: 'REACH, Article 6(3)', url: REACH }, service: 'registration_dossiers' },
+          EU_NO_LABEL_IN_THIS_FORM('Mixtures containing polymers and mixtures containing elastomers', 'Polymer and elastomer mixtures: no label, but a safety data sheet'),
+          { title: 'Synthetic polymer microparticles: information to pass on', text: 'From 17 October 2025 suppliers of the synthetic polymer microparticles covered by paragraph 4(a) of the entry provide instructions for use and disposal that explain to industrial downstream users how to prevent releases to the environment, together with the statement that the microparticles supplied are subject to the conditions of entry 78 of Annex XVII to REACH.', src: { cite: 'REACH, Annex XVII, entry 78(7)', url: REACH }, service: 'regulatory_monitoring' },
+          { title: 'Cadmium in plastics', text: 'Mixtures and articles produced from the plastic materials the entry lists may not be placed on the market if the concentration of cadmium is 0.01 % by weight of the plastic material or more, apart from the derogations of the entry.', src: { cite: 'REACH, Annex XVII, entry 23', url: REACH }, service: 'testing' },
+          { title: 'Plastics in contact with food', text: 'Plastic materials and articles may not release more than 10 milligrams of total constituents per dm² of food contact surface into food simulants. At every marketing stage other than retail a written declaration of compliance is available for plastic materials and articles, for products from intermediate stages of their manufacture and for the substances intended for it.', src: { cite: 'Regulation (EU) No 10/2011, Articles 12(1) and 15(1)', url: FCM_PLASTICS }, service: 'food_contact_compliance' },
+          EU_ARTICLES_SVHC,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'TSCA and the OSHA Hazard Communication Standard',
+        rules: [
+          { title: 'The TSCA polymer exemption', text: 'A new polymer that meets the definition and the exemption criteria of the section, and is not specifically excluded, is exempt from certain premanufacture notice requirements. The manufacturer submits a report by January 31 of the year after initial manufacture or import and keeps the records at the manufacturing site for five years from the start of manufacture.', src: { cite: '40 CFR 723.250(a), (f) and (j)', url: cfr(40, '723.250') } },
+          US_SDS,
+          US_ARTICLES,
+          US_DECABDE,
+          US_PFAS_REPORT,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Do polymers and plastics need an SDS?',
+    sdsIntro:
+      'A resin, a compound or a masterbatch is a substance or a mixture; a moulded part is an article. Where CLP drops the label for a polymer mixture, it puts the safety data sheet in its place.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_NO_SDS_FOR_ARTICLES, EU_SDS_LANGUAGE, EU_SDS_UPDATE],
+    dates: [
+      { date: '2025-10-17', region: 'EU', text: 'Suppliers of synthetic polymer microparticles for industrial downstream users provide instructions for use and disposal and the statement of entry 78.', src: { cite: 'REACH, Annex XVII, entry 78(7)', url: REACH } },
+      DATE_PFAS,
+      ...DATES_CLP,
+      ...DATES_HCS,
+    ],
+    faq: [
+      { q: 'Do polymers have to be registered under REACH?', a: 'No: Titles II and VI do not apply to polymers (Article 2(9)). The manufacturer or importer of a polymer registers the monomers and other substances in it that nobody up the supply chain has registered, when they make up 2 % by weight or more of the polymer and total one tonne or more per year (Article 6(3)).' },
+      { q: 'Do plastic granules need a CLP label?', a: 'Mixtures containing polymers do not require a label if, in the form in which they are placed on the market, they present no hazard to human health by inhalation, ingestion or skin contact and no hazard to the aquatic environment, even though they are classified as hazardous. The supplier provides the information by means of the safety data sheet (CLP, Annex I, sections 1.3.4.1 and 1.3.4.2).' },
+      { q: 'Is a new polymer exempt from TSCA premanufacture notification?', a: 'It can be: 40 CFR 723.250 exempts polymers that meet its definition and exemption criteria and are not specifically excluded. The manufacturer still submits a report by January 31 of the following year and keeps records for five years.' },
+    ],
+  },
+
+  {
+    slug: 'retail-distribution',
+    intro:
+      'A distributor or a retailer is a supplier in chemicals law: it may not place on the market a product that is not labelled and packaged as CLP requires, and it passes safety data sheets down the chain. Rules written for selling at a distance arrive in 2026 to 2028: a supplier in the EU on the label, label elements in online offers, hazard information in advertisements.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'CLP, REACH and the General Product Safety Regulation',
+        rules: [
+          { title: 'Labelled and packaged before it is placed on the market', text: 'Where a substance or mixture is classified as hazardous, suppliers ensure that it is labelled and packaged in accordance with CLP before placing it on the market. Substances and mixtures may not be placed on the market unless they comply with the Regulation.', src: { cite: 'CLP, Article 4(4) and (10)', url: CLP }, service: 'label_artwork' },
+          { title: 'A supplier established in the EU, named on the label', text: 'A substance or a mixture may not be placed on the market unless a supplier established in the Union, identified on the label, fulfils the requirements of CLP for it in the course of an industrial or professional activity. The paragraph has applied since 1 July 2026.', src: { cite: 'CLP, Article 4(11), added by Regulation (EU) 2024/2865, Article 1(3)(b)', url: CLP_REVISION }, service: 'label_artwork' },
+          { title: 'Online offers of chemicals', text: 'From 1 January 2028, when substances or mixtures are placed on the market through distance sales, the offer clearly and visibly indicates the label elements.', src: { cite: 'CLP, Article 48a, inserted by Regulation (EU) 2024/2865, Article 1(27)', url: CLP_REVISION }, service: 'label_artwork' },
+          { title: 'Advertisements', text: 'From 1 January 2028 any advertisement for a substance or a mixture classified as hazardous indicates the hazard pictograms, signal words, hazard statements and supplemental EUH statements. An advertisement for sale to the general public adds: “Always follow the information on the product label.”', src: { cite: 'CLP, Article 48, as replaced by Regulation (EU) 2024/2865, Article 1(26)', url: CLP_REVISION }, service: 'label_artwork' },
+          EU_LABEL_LANGUAGE,
+          EU_ARTICLES_SVHC,
+          EU_KEEP_INFORMATION,
+          EU_GPSR_RESPONSIBLE,
+          EU_GPSR_ONLINE,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard',
+        rules: [
+          { title: 'Sealed containers in warehouses and shops', text: 'Where employees only handle chemicals in sealed containers that are not opened under normal conditions of use, as in warehousing or retail sales, the employer keeps the labels on incoming containers intact, keeps the safety data sheets received with them, obtains a sheet as soon as possible when an employee asks for one that did not arrive, and gives employees the information and training the paragraph requires.', src: { cite: '29 CFR 1910.1200(b)(4)', url: HCS } },
+          { title: 'Distributors pass safety data sheets on', text: 'Distributors ensure that safety data sheets, and updated information, are provided to other distributors and to employers with the initial shipment and with the first shipment after a sheet is updated.', src: { cite: '29 CFR 1910.1200(g)(7)(i)', url: HCS } },
+          { title: 'Retail distributors with commercial accounts', text: 'Retail distributors that sell hazardous chemicals to employers having a commercial account provide a safety data sheet to those employers on request, and post a sign or otherwise inform them that one is available.', src: { cite: '29 CFR 1910.1200(g)(7)(iii)', url: HCS } },
+          US_CONSUMER_PRODUCTS,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Safety data sheets for distributors and retailers',
+    sdsIntro:
+      'The supplier of a hazardous product owes the sheet to the recipient, and a distributor is a supplier. What changes at the shop counter is the sale to the general public.',
+    sds: [EU_SDS_WHEN, EU_SDS_PUBLIC, EU_SDS_LANGUAGE, EU_SDS_UPDATE, EU_SDS_ON_REQUEST],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does a shop have to hand out a safety data sheet with a hazardous product?', a: 'Not to a member of the general public when the product carries enough information for safe use. A downstream user or distributor can still ask for one, and then it has to be supplied (REACH, Article 31(4)).' },
+      { q: 'Can a seller outside the EU place a chemical on the EU market directly?', a: 'Since 1 July 2026 Article 4(11) of CLP requires a supplier established in the Union, identified on the label, that fulfils the requirements of the Regulation for the substance or mixture.' },
+      { q: 'What does an online listing of a hazardous product have to show?', a: 'From 1 January 2028 the offer clearly and visibly indicates the label elements (CLP, Article 48a). For consumer products in general, Article 19 of Regulation (EU) 2023/988 already lists what a distance-sales offer shows: the manufacturer, the responsible person in the EU where needed, product identification with a picture, and warnings.' },
+      { q: 'What does a US retailer owe a business customer?', a: 'A retail distributor that sells hazardous chemicals to employers having a commercial account provides a safety data sheet on request and posts a sign, or otherwise informs them, that one is available (29 CFR 1910.1200(g)(7)(iii)).' },
+    ],
+  },
+
+  {
+    slug: 'laboratories-research',
+    intro:
+      'Research has exemptions of its own. Chemicals used for scientific research and not placed on the market are outside CLP; authorisation and restrictions do not apply to scientific research and development; registration can wait five years for product and process research. A laboratory that buys chemicals still receives labels and safety data sheets, and in the United States works under a standard written for laboratories.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'REACH and CLP: what research is exempted from',
+        rules: [
+          { title: 'Research chemicals that are not placed on the market: outside CLP', text: 'CLP does not apply to substances and mixtures for scientific research and development that are not placed on the market, provided they are used under controlled conditions in accordance with workplace and environmental legislation.', src: { cite: 'CLP, Article 1(2)(d)', url: CLP }, service: 'classification' },
+          { title: 'What counts as scientific research and development', text: 'Any scientific experimentation, analysis or chemical research carried out under controlled conditions in a volume of less than one tonne per year.', src: { cite: 'REACH, Article 3(23)', url: REACH } },
+          { title: 'No authorisation and no restriction for scientific research', text: 'The authorisation requirement does not apply to the use of substances in scientific research and development, and the restrictions of Annex XVII do not apply to the manufacture, placing on the market or use of a substance in scientific research and development.', src: { cite: 'REACH, Articles 56(3) and 67(1)', url: REACH } },
+          { title: 'Product and process orientated research: five years without registration', text: 'The registration articles do not apply for five years to a substance manufactured or imported for product and process orientated research and development, in a quantity limited to that purpose and under the conditions of the article.', src: { cite: 'REACH, Article 9(1)', url: REACH }, service: 'registration_dossiers' },
+          { title: 'Small containers for research and quality control', text: 'The label elements may be omitted from inner packaging of no more than 10 ml when the substance or mixture is supplied to a distributor or downstream user for scientific research and development or quality control analysis and the inner packaging is contained in outer packaging that meets the labelling requirements.', src: { cite: 'CLP, Annex I, section 1.5.2.4.1, as replaced by Regulation (EU) 2024/2865, Annex I, point (10)', url: CLP_REVISION }, service: 'label_artwork' },
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'OSHA Laboratory standard (29 CFR 1910.1450) and Hazard Communication Standard',
+        rules: [
+          { title: 'The Laboratory standard', text: 'The standard applies to all employers engaged in the laboratory use of hazardous chemicals. Where it applies, it supersedes for laboratories the requirements of the other OSHA health standards of subpart Z, with the exceptions it lists.', src: { cite: '29 CFR 1910.1450(a)', url: cfr(29, '1910.1450') } },
+          { title: 'Chemical Hygiene Plan', text: 'Where hazardous chemicals are used in the workplace, the employer develops and carries out a written Chemical Hygiene Plan that is capable of protecting employees from the health hazards of the chemicals in that laboratory.', src: { cite: '29 CFR 1910.1450(e)(1)', url: cfr(29, '1910.1450') } },
+          { title: 'Labels and safety data sheets in the laboratory', text: 'Labels on incoming containers of hazardous chemicals are not removed or defaced. Safety data sheets received with incoming shipments are kept and are readily accessible to laboratory employees.', src: { cite: '29 CFR 1910.1450(h)(1)', url: cfr(29, '1910.1450') } },
+          { title: 'How the Hazard Communication Standard applies to laboratories', text: 'Only in part: incoming labels stay intact, safety data sheets received are kept accessible during each workshift, and employees get information and training. A laboratory employer that ships hazardous chemicals counts as a chemical manufacturer or a distributor: the containers that leave are labelled and a safety data sheet is provided.', src: { cite: '29 CFR 1910.1200(b)(3)', url: HCS }, service: 'sds_authoring' },
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Safety data sheets in a laboratory',
+    sdsIntro:
+      'A laboratory is usually on the receiving end: the supplier owes the sheet, the laboratory keeps it where its people can reach it. The roles change when the laboratory ships a hazardous chemical to someone else.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_SDS_LANGUAGE, EU_SDS_UPDATE],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does CLP apply to chemicals made and used inside a research laboratory?', a: 'Not to substances and mixtures for scientific research and development that are not placed on the market, provided they are used under controlled conditions in accordance with workplace and environmental legislation (CLP, Article 1(2)(d)).' },
+      { q: 'Do REACH restrictions and authorisation apply to laboratory research?', a: 'Article 56(3) takes the use of substances in scientific research and development out of the authorisation requirement, and Article 67(1) takes it out of the restrictions of Annex XVII. Article 3(23) defines such research as carried out under controlled conditions in a volume of less than one tonne per year.' },
+      { q: 'Does a 5 ml vial of a research chemical need a full CLP label?', a: 'The label elements may be omitted from inner packaging of no more than 10 ml when the substance or mixture is supplied to a distributor or downstream user for scientific research and development or quality control analysis and the vial sits in outer packaging that meets the labelling requirements (CLP, Annex I, section 1.5.2.4.1).' },
+      { q: 'Which OSHA standard covers a laboratory?', a: '29 CFR 1910.1450, for employers engaged in the laboratory use of hazardous chemicals; it requires a written Chemical Hygiene Plan. The Hazard Communication Standard applies to laboratories only as its paragraph (b)(3) sets out.' },
     ],
   },
 ]

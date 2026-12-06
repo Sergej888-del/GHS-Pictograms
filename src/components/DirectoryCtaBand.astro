@@ -23,6 +23,10 @@ const hidden = path.startsWith('/directory/') || path === '/directory'
 const { entries, facts } = await loadDirectory()
 // s121: a second way in - by the visitor's own industry (the built industry pages, with the providers on each).
 const ind = await industryNav()
+// s122: eighteen chips are too many for a band that stands on every page. It names the industries with the most
+// providers and links the hub; the count in data-dir-cta-industries stays the number of built pages.
+const BAND_INDUSTRIES = 10
+const indBand = [...ind.items].sort((x, y) => y.n - x.n).slice(0, BAND_INDUSTRIES)
 const live = entries.filter((e) => e.state === 'live')
 const countries = new Set(live.map((e) => e.hq_country).filter((c): c is string => !!c && c !== '??')).size
 
@@ -106,13 +110,13 @@ sections.sort((a, b) => Number(b.focus) - Number(a.focus))
           <div class="dcb-ind" data-dir-cta-industries={ind.items.length}>
             <p class="dcb-ind-h">Or start from your industry — who names your sector, and the rules it has to deal with</p>
             <ul class="dcb-ind-list">
-              {ind.items.map((i) => (
+              {indBand.map((i) => (
                 <li>
                   <a href={i.href} data-dir-cta="band-industry" data-dir-cta-ctx={ctx} data-dir-cta-cat={i.slug}>{i.short}<span>{i.n}</span></a>
                 </li>
               ))}
               <li>
-                <a class="all" href={ind.hub} data-dir-cta="band-industry" data-dir-cta-ctx={ctx} data-dir-cta-cat="industries">All industries →</a>
+                <a class="all" href={ind.hub} data-dir-cta="band-industry" data-dir-cta-ctx={ctx} data-dir-cta-cat="industries">All {ind.items.length} industries →</a>
               </li>
             </ul>
           </div>

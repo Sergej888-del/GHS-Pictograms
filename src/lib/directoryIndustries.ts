@@ -152,6 +152,62 @@ export const INDUSTRIES: readonly Industry[] = [
     description: describe('electronics, electrical equipment or batteries'),
     makers: 'makers of electronics, electrical equipment and batteries',
   },
+  // s122, part two. The last two are sectors of the user side (directoryVocab.USER_SECTORS): the page is for the
+  // companies that buy, store, sell or use chemicals, and its rules block says what applies to them.
+  {
+    slug: 'metals-mining',
+    codes: ['metals_mining'],
+    short: 'Metals and mining',
+    h1: 'Metals and mining: SDS services, software and regulatory consultants',
+    title: 'SDS Services & Software for Metals and Mining',
+    description: describe('metals, alloys or mining'),
+    makers: 'metal producers and mining companies',
+  },
+  {
+    slug: 'toys-consumer-articles',
+    codes: ['toys_consumer_articles'],
+    short: 'Toys and consumer articles',
+    h1: 'Toys and consumer articles: regulatory consultants, SDS services and software',
+    title: 'Regulatory & SDS Providers for Toys and Consumer Articles',
+    description: describe('toys or consumer articles'),
+    makers: 'makers and importers of toys and consumer articles',
+  },
+  {
+    slug: 'textiles-leather',
+    codes: ['textiles_leather'],
+    short: 'Textiles and leather',
+    h1: 'Textiles and leather: regulatory consultants, SDS services and software',
+    title: 'SDS & Regulatory Providers for Textiles and Leather',
+    description: describe('textiles, apparel or leather'),
+    makers: 'textile, apparel and leather companies',
+  },
+  {
+    slug: 'plastics-polymers',
+    codes: ['plastics_polymers'],
+    short: 'Plastics and polymers',
+    h1: 'Plastics and polymers: SDS services, software and regulatory consultants',
+    title: 'SDS Services & Software for Plastics and Polymers',
+    description: describe('plastics or polymers'),
+    makers: 'polymer producers and plastics converters',
+  },
+  {
+    slug: 'retail-distribution',
+    codes: ['retail_distribution'],
+    short: 'Retail and distribution',
+    h1: 'Retail and distribution: SDS management software, services and consultants',
+    title: 'SDS Software & Services for Retailers and Distributors',
+    description: describe('retail or distribution'),
+    makers: 'retailers and distributors',
+  },
+  {
+    slug: 'laboratories-research',
+    codes: ['laboratories_research'],
+    short: 'Laboratories and research',
+    h1: 'Laboratories and research: SDS management software, services and consultants',
+    title: 'SDS Software & Services for Laboratories and Research',
+    description: describe('laboratories or research organisations'),
+    makers: 'laboratories and research organisations',
+  },
 ]
 
 export const industryBySlug = (slug: string): Industry | undefined => INDUSTRIES.find((i) => i.slug === slug)
