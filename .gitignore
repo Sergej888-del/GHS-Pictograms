@@ -71,4 +71,5 @@ indexnow-*.txt
 
 # s118: raw material of collect:sectors (page texts, drafts) - never committed
 sector-recon-*/
+service-recon-*/
 directory-sectors-*.json

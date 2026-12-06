@@ -21,7 +21,8 @@
  *   5. `codesIn` says which fact column carries the code (label or value); `detail` carries country or
  *      language code lists where the kind says so.
  *   6. A code with `since` in UNPRINTED_SINCE is collected for the report and stays off the cards (codeUnprinted)
- *      until its version is taken out of that list by a separate decision.
+ *      until its version is taken out of that list by a separate decision. Single codes of such a version are
+ *      released the same way, by a decision, through PRINTED_CODES.
  */
 
 export const VOCAB_VERSION = '2026-12-05'
@@ -526,12 +527,21 @@ export const V2_NEW_PUBLIC_KINDS: readonly string[] = PUBLIC_KINDS.filter((k) =>
 
 /** Versions whose new codes stay off the cards (rule 6). Empty the list, or drop a date, when the card may print them. */
 export const UNPRINTED_SINCE: readonly string[] = [V22_DATE]
+/** Codes of an unprinted version released one by one (rule 6). Decision of 2026-12-06 (s121): the seven sector services
+ * of v2.2 print on the cards, feed the Service filter and are counted on the industry pages; the sectors of the user side
+ * and the sector acts of v2.2 stay collected for the report only. */
+export const PRINTED_CODES: readonly string[] = [
+  'service_scope|cosmetic_responsible_person', 'service_scope|cosmetic_safety_report', 'service_scope|cosmetic_notification',
+  'service_scope|biocide_authorisation', 'service_scope|ppp_registration', 'service_scope|us_pesticide_registration',
+  'service_scope|food_contact_compliance',
+]
 // Both spellings: the database row carries the code, the pages get value-coded facts with the value already turned
 // into its printed label (directoryData -> displayValue), and both go through directoryModel.printable.
 const UNPRINTED_CODES = new Set(
-  CODES.filter((d) => d.since && UNPRINTED_SINCE.includes(d.since)).flatMap((d) => [`${d.vocab}|${d.code}`, `${d.vocab}|${d.label}`]),
+  CODES.filter((d) => d.since && UNPRINTED_SINCE.includes(d.since) && !PRINTED_CODES.includes(`${d.vocab}|${d.code}`))
+    .flatMap((d) => [`${d.vocab}|${d.code}`, `${d.vocab}|${d.label}`]),
 )
-/** The fact carries a code that is collected but not printed yet (v2.2 sectors of the user side, sector services, sector acts). */
+/** The fact carries a code that is collected but not printed yet (v2.2 sectors of the user side, sector acts). */
 export function codeUnprinted(f: { kind: string; label?: string | null; value?: string | null }): boolean {
   const k = kindDef(f.kind)
   if (!k || k.codesIn === 'none') return false

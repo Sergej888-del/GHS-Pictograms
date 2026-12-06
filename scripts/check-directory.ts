@@ -126,7 +126,25 @@ function evidenceFound(f: Fact, text: string): boolean {
     const page = normWords(text)
     return f.evidence.split(' ||| ').every((part) => page.includes(normWords(part)))
   }
-  return new RegExp(`\\b${f.evidence.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text)
+  return phraseRe(f.evidence).test(text)
+}
+
+/**
+ * Whole-phrase match. The edge of the quote decides the guard on that side (s121):
+ * - ASCII word character → `\b`, as before;
+ * - other letter or digit (ä, ę, ā …) → no letter or digit may touch it on the page;
+ * - punctuation («(CPSR)», «products.», «+1 800») → no guard: `\b` there demanded a word character
+ *   right after the bracket or the full stop, so a quote ending a sentence was never found.
+ */
+function phraseRe(evidence: string): RegExp {
+  const esc = evidence.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const guard = (ch: string, before: boolean): string => {
+    if (/\w/.test(ch)) return '\\b'
+    if (/[\p{L}\p{N}]/u.test(ch)) return before ? '(?<![\\p{L}\\p{N}])' : '(?![\\p{L}\\p{N}])'
+    return ''
+  }
+  const chars = [...evidence]
+  return new RegExp(guard(chars[0] ?? '', true) + esc + guard(chars[chars.length - 1] ?? '', false), 'iu')
 }
 
 async function fetchPage(url: string): Promise<Page> {

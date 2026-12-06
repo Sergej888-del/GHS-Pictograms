@@ -13,6 +13,14 @@
  *   3. Saves the visible text of every page to `sector-recon-<date>/<id>-<slug>.json` and an index to
  *      `sector-recon-<date>/_index.json`.
  *
+ * --services (npm run collect:services, s121): the same reader pointed at SERVICE pages instead of industry pages.
+ *   Only entries of the services section (the `service_scope` kind exists there alone). Per entry: the entry page, the
+ *   home page, then up to 8 pages whose link or address names a sector (cosmetics, biocides, plant protection,
+ *   detergents, food contact ...), up to 4 regulatory service pages (notification, authorisation, registration, OR,
+ *   PCN ...) and up to 2 general "Services" pages.
+ *   Output: `service-recon-<date>/`. The first pass read industry pages only, so sector services were found for few
+ *   vendors (9 name a cosmetics responsible person, 4 a plant protection registration).
+ *
  * THE SCRIPT WRITES NOTHING TO THE DATABASE AND CREATES NO FACTS. The saved texts are read afterwards (vocabulary summary,
  * then coding of `sector` and related facts); kept facts go to scripts/data/directory-v3.json and through check:directory.
  * The output folder is listed in .gitignore.
@@ -33,10 +41,19 @@ const MAX_CUSTOMER_PAGES = 2
 const MAX_TEXT = 60_000
 
 const INDUSTRY_RE = /industr|branche|sectors?\b|sectores|secteur|settor|sektor|bran[zż]|who-?we-?(?:serve|help)|who we (?:serve|help)|markets?\b|m[äa]rkte|solutions-?(?:for|by)|anwendungsbereiche|zielgruppen/i
+// --services: three tiers of pages, read in this order. Sector pages first: on a consultancy site almost every link
+// says REACH or SDS, and those would crowd out the cosmetics and biocides pages the pass is run for.
+const SERVICE_SECTOR_RE = /cosmet|kosmet|cpnp|cpsr|responsible[- ]?person|biocid|biozid|\bbpr\b|plant[- ]?protection|pflanzenschutz|phyto|fitosanit|agro|pesticid|fifra|\bepa\b|detergent|waschmittel|reinigungsmittel|food[- ]?contact|lebensmittelkontakt|medical[- ]?device|medizinprodukt|pharma|toxicolog|fertili[sz]|d[üu]nge/i
+const SERVICE_REGULATORY_RE = /notifi|registration|registrierung|zulassung|authori[sz]ation|autorisation|autorizaci|autorizzazion|only[- ]?representative|alleinvertreter|\bufi\b|\bpcn\b|poison|giftinformation|reach|\bclp\b|\bsds\b|sicherheitsdatenbl|safety[- ]?data|label|etikett|classif|einstufung/i
+const SERVICE_GENERAL_RE = /services?\b|leistungen|dienstleistung|servicios|servizi|us[łl]ugi|prestations|what-?we-?do|solutions|l[öo]sungen|regulatory|compliance|consult/i
+const MAX_SERVICE_SECTOR_PAGES = 8
+const MAX_SERVICE_REGULATORY_PAGES = 4
+const MAX_SERVICE_OVERVIEW_PAGES = 2
+const SERVICES_SECTION = 'authoring-services-consultants'
 const CUSTOMER_RE = /customers?\b|kunden|clients?\b|clienti|clientes|klienci|referen[czt]|case-?stud|success-?stor|testimonial|anwenderbericht/i
 
 type Entry = { id: number; slug: string; category: string; title: string; url: string | null; state: string }
-type Kind = 'entry' | 'home' | 'industry' | 'customers'
+type Kind = 'entry' | 'home' | 'industry' | 'customers' | 'service' | 'service-regulatory' | 'services-overview'
 type PageOut = { url: string; finalUrl: string | null; status: number | null; verdict: string; kind: Kind; linkText?: string; from?: string; textLength: number; text: string }
 
 const args = process.argv.slice(2)
@@ -45,6 +62,7 @@ const arg = (name: string): string | null => {
   return i >= 0 && args[i + 1] ? args[i + 1] : null
 }
 const die = (m: string): never => { console.error(m); process.exit(2) }
+const SERVICES_MODE = args.includes('--services')
 
 function decode(s: string): string {
   return s
@@ -113,13 +131,13 @@ async function get(url: string): Promise<{ status: number | null; finalUrl: stri
   }
 }
 
-/** Industry-like addresses listed in /sitemap.xml of the site (one level, no sitemap indexes). */
-async function sitemapLinks(origin: string): Promise<{ url: string; text: string }[]> {
+/** Addresses listed in /sitemap.xml of the site whose path matches `re` (one level, no sitemap indexes). */
+async function sitemapLinks(origin: string, re: RegExp = INDUSTRY_RE): Promise<{ url: string; text: string }[]> {
   const r = await get(`${origin}/sitemap.xml`)
   if (r.verdict !== 'ok' || !r.html) return []
   const locs = [...r.html.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => decode(m[1]))
   return locs
-    .filter((u) => { try { return sameSite(u, origin) && !/\.xml(\?|$)/i.test(u) && INDUSTRY_RE.test(new URL(u).pathname) } catch { return false } })
+    .filter((u) => { try { return sameSite(u, origin) && !/\.xml(\?|$)/i.test(u) && re.test(new URL(u).pathname) } catch { return false } })
     .map((u) => ({ url: norm(u), text: 'sitemap' }))
     .sort((x, y) => new URL(x.url).pathname.length - new URL(y.url).pathname.length)
 }
@@ -148,10 +166,24 @@ async function readEntry(e: Entry) {
 
   const sources: [string, string][] = [[first.html, first.finalUrl ?? e.url], [homeHtml, `${origin}/`]]
   const pick = (re: RegExp) => sources.flatMap(([html, b]) => (html ? linksMatching(html, b, re).map((l) => ({ ...l, from: 'link' })) : []))
-  const industry = [...pick(INDUSTRY_RE), ...(await sitemapLinks(origin)).map((l) => ({ ...l, from: 'sitemap' }))]
-  const customers = pick(CUSTOMER_RE).filter((l) => !INDUSTRY_RE.test(l.text) && !INDUSTRY_RE.test(new URL(l.url).pathname))
+  type Link = { url: string; text: string; from: string }
+  let plan: [Link[], Kind, number][]
+  let found: number
+  if (SERVICES_MODE) {
+    const matches = (l: Link, re: RegExp) => re.test(l.text) || re.test(new URL(l.url).pathname)
+    const sector: Link[] = [...pick(SERVICE_SECTOR_RE), ...(await sitemapLinks(origin, SERVICE_SECTOR_RE)).map((l) => ({ ...l, from: 'sitemap' }))]
+    const regulatory: Link[] = pick(SERVICE_REGULATORY_RE).filter((l) => !matches(l, SERVICE_SECTOR_RE))
+    const general: Link[] = pick(SERVICE_GENERAL_RE).filter((l) => !matches(l, SERVICE_SECTOR_RE) && !matches(l, SERVICE_REGULATORY_RE))
+    plan = [[sector, 'service', MAX_SERVICE_SECTOR_PAGES], [regulatory, 'service-regulatory', MAX_SERVICE_REGULATORY_PAGES], [general, 'services-overview', MAX_SERVICE_OVERVIEW_PAGES]]
+    found = sector.length
+  } else {
+    const industry: Link[] = [...pick(INDUSTRY_RE), ...(await sitemapLinks(origin)).map((l) => ({ ...l, from: 'sitemap' }))]
+    const customers: Link[] = pick(CUSTOMER_RE).filter((l) => !INDUSTRY_RE.test(l.text) && !INDUSTRY_RE.test(new URL(l.url).pathname))
+    plan = [[industry, 'industry', MAX_INDUSTRY_PAGES], [customers, 'customers', MAX_CUSTOMER_PAGES]]
+    found = industry.length
+  }
 
-  for (const [list, kind, max] of [[industry, 'industry', MAX_INDUSTRY_PAGES], [customers, 'customers', MAX_CUSTOMER_PAGES]] as const) {
+  for (const [list, kind, max] of plan) {
     let n = 0
     for (const link of list) {
       if (n >= max) break
@@ -166,7 +198,7 @@ async function readEntry(e: Entry) {
       n++
     }
   }
-  return { ...base, industryLinksFound: industry.length, pages }
+  return { ...base, industryLinksFound: found, pages }
 }
 
 async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
@@ -202,10 +234,15 @@ async function main(): Promise<void> {
   let list = (entries ?? []) as Entry[]
   if (only) list = list.filter((e) => only.includes(e.id))
   else if (cats) list = list.filter((e) => cats.includes(e.category))
-  console.log(`collect:sectors - ${list.length} entries (${CONCURRENCY} at a time; entry page, home page, up to ${MAX_INDUSTRY_PAGES} industry and ${MAX_CUSTOMER_PAGES} customer pages each)`)
+  else if (SERVICES_MODE) list = list.filter((e) => e.category === SERVICES_SECTION)
+  console.log(
+    SERVICES_MODE
+      ? `collect:services - ${list.length} entries (${CONCURRENCY} at a time; entry page, home page, up to ${MAX_SERVICE_SECTOR_PAGES} sector, ${MAX_SERVICE_REGULATORY_PAGES} regulatory and ${MAX_SERVICE_OVERVIEW_PAGES} general service pages each)`
+      : `collect:sectors - ${list.length} entries (${CONCURRENCY} at a time; entry page, home page, up to ${MAX_INDUSTRY_PAGES} industry and ${MAX_CUSTOMER_PAGES} customer pages each)`,
+  )
 
   const date = new Date().toISOString().slice(0, 10)
-  const dir = `sector-recon-${date}`
+  const dir = `${SERVICES_MODE ? 'service' : 'sector'}-recon-${date}`
   mkdirSync(resolve(process.cwd(), dir), { recursive: true })
 
   const results = await pool(list, CONCURRENCY, async (e) => {
@@ -226,11 +263,11 @@ async function main(): Promise<void> {
     verdicts.set(v, (verdicts.get(v) ?? 0) + 1)
   }
   const readable = index.filter((r) => r.pages.some((p) => p.verdict === 'ok')).length
-  const withIndustry = index.filter((r) => r.pages.some((p) => p.kind === 'industry' && p.verdict === 'ok')).length
+  const withIndustry = index.filter((r) => r.pages.some((p) => (p.kind === 'industry' || p.kind === 'service') && p.verdict === 'ok')).length
   const pagesTotal = index.reduce((n, r) => n + r.pages.length, 0)
   console.log(`  entry pages: ${[...verdicts.entries()].map(([k, v]) => `${k} ${v}`).join(' · ')}`)
   console.log(`  entries with at least one readable page: ${readable}`)
-  console.log(`  entries with an industries page read: ${withIndustry}`)
+  console.log(`  entries with ${SERVICES_MODE ? 'a sector-service' : 'an industries'} page read: ${withIndustry}`)
   console.log(`  pages saved: ${pagesTotal}`)
   console.log(`  written: ${dir}/ (${results.length} files + _index.json)`)
 }
