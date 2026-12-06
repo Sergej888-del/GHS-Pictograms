@@ -34,7 +34,11 @@ const { sdsCount = '109', animateMark = false } = Astro.props
 const dirLiveCount = (await loadDirectory()).entries.filter((e) => e.state === 'live').length
 // s121: the industry pages get their own dropdown - they had no entry from the header at all.
 const indNav = await industryNav()
-const indHalf = Math.ceil(indNav.items.length / 2)
+// s123: twenty-six pages. Industries that make chemical products fill two columns, the sectors that use chemicals
+// at work (directoryVocab side 'user') a third. The grid is auto-fit, so a column that has nothing is not printed.
+const indMakers = indNav.items.filter((i) => i.side !== 'user')
+const indUsers = indNav.items.filter((i) => i.side === 'user')
+const indHalf = Math.ceil(indMakers.length / 2)
 ---
 
 <header class="sh-header">
@@ -138,16 +142,26 @@ const indHalf = Math.ceil(indNav.items.length / 2)
         <div class="sh-panel-col">
           <p class="head teal">Providers by industry</p>
           <a href={indNav.hub} class="primary" data-dir-cta="header-industry" data-dir-cta-cat="industries">All industries — who names your sector</a>
-          {indNav.items.slice(0, indHalf).map((i) => (
+          {indMakers.slice(0, indHalf).map((i) => (
             <a href={i.href} data-dir-cta="header-industry" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
           ))}
         </div>
-        <div class="sh-panel-col">
-          <p class="head">Rules, SDS duties and providers</p>
-          {indNav.items.slice(indHalf).map((i) => (
-            <a href={i.href} data-dir-cta="header-industry" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
-          ))}
-        </div>
+        {indMakers.length > indHalf && (
+          <div class="sh-panel-col">
+            <p class="head">Rules, SDS duties and providers</p>
+            {indMakers.slice(indHalf).map((i) => (
+              <a href={i.href} data-dir-cta="header-industry" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
+            ))}
+          </div>
+        )}
+        {indUsers.length > 0 && (
+          <div class="sh-panel-col">
+            <p class="head">Sectors that use chemicals at work</p>
+            {indUsers.map((i) => (
+              <a href={i.href} data-dir-cta="header-industry" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
+            ))}
+          </div>
+        )}
         <div class="sh-panel-col">
           <p class="head">Directory</p>
           <a href="/directory/" class="primary" data-dir-cta="header-panel">Tools &amp; services directory — {dirLiveCount} vendors</a>

@@ -534,6 +534,10 @@ export const PRINTED_CODES: readonly string[] = [
   'service_scope|cosmetic_responsible_person', 'service_scope|cosmetic_safety_report', 'service_scope|cosmetic_notification',
   'service_scope|biocide_authorisation', 'service_scope|ppp_registration', 'service_scope|us_pesticide_registration',
   'service_scope|food_contact_compliance',
+  // Decision of 2026-12-06 (s123): the user-side sectors that have an industry page print as well. waste_recycling
+  // (below the page threshold) and the sector acts stay collected for the report only.
+  'sector|manufacturing_general', 'sector|transport_logistics', 'sector|maritime', 'sector|healthcare', 'sector|energy_utilities',
+  'sector|government_public', 'sector|education', 'sector|agriculture_farming', 'sector|hospitality_facilities',
 ]
 // Both spellings: the database row carries the code, the pages get value-coded facts with the value already turned
 // into its printed label (directoryData -> displayValue), and both go through directoryModel.printable.

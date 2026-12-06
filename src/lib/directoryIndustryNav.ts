@@ -9,6 +9,7 @@
  */
 import { loadDirectory } from './directoryData'
 import { INDUSTRIES_HREF, builtIndustries, industryHref, sectorKeys } from './directoryIndustries'
+import { sectorSide } from './directoryVocab'
 
 export interface IndustryNavItem {
   slug: string
@@ -17,6 +18,8 @@ export interface IndustryNavItem {
   href: string
   /** Providers on the page. */
   n: number
+  /** s123: 'user' for the sectors that use chemicals at work (hospitals, schools, carriers), 'maker' for the rest. */
+  side: 'maker' | 'user'
 }
 export interface IndustryNav {
   hub: string
@@ -34,7 +37,7 @@ export function industryNav(): Promise<IndustryNav> {
     for (const { industry } of built) for (const key of sectorKeys(industry)) hrefBySector.set(key, industryHref(industry.slug))
     return {
       hub: INDUSTRIES_HREF,
-      items: built.map(({ industry, rows }) => ({ slug: industry.slug, short: industry.short, href: industryHref(industry.slug), n: rows.length })),
+      items: built.map(({ industry, rows }) => ({ slug: industry.slug, short: industry.short, href: industryHref(industry.slug), n: rows.length, side: sectorSide(industry.codes[0]) === 'user' ? ('user' as const) : ('maker' as const) })),
       hrefBySector,
     }
   })

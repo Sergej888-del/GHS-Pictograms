@@ -13,6 +13,8 @@
  *   4. `service` is a service_scope code of directoryVocab: the page counts the providers on it that state that service.
  *   5. Dates are ISO strings. The page marks a date as passed at build time, so the block ages without edits.
  *   6. A re-check changes RULES_CHECKED. A changed consolidated version changes the CELEX constant below.
+ *   7. s123: the sectors of the user side (hospitals, schools, farms, carriers ...) get the rules of an employer and a
+ *      downstream user: workplace directives, REACH Articles 35 and 37, the Hazard Communication Standard, COSHH.
  */
 
 export const RULES_CHECKED = '2026-12-06'
@@ -78,6 +80,18 @@ const TOYS = lex('02009L0048-20260829')
 const TOYS_2025 = lex('32025R2509')
 const GPSR = lex('02023R0988-20260529')
 const TEXTILES = lex('02011R1007-20180215')
+// s123, third wave: the sectors that use chemicals at work
+const CAD = lex('01998L0024-20240408')
+const OSH_FRAMEWORK = lex('01989L0391-20081211')
+const SAFETY_SIGNS = lex('01992L0058-20190726')
+const SEVESO = lex('32012L0018')
+const DG_INLAND = lex('02008L0068-20260512')
+const VESSEL_TRAFFIC = lex('02002L0059-20250518')
+const SUD = lex('02009L0128-20190726')
+const YOUNG_WORKERS = lex('01994L0033-20190726')
+const DRINKING_WATER = lex('32020L2184')
+const ATEX_WORK = lex('01999L0092-20070627')
+const uk = (path: string) => `https://www.legislation.gov.uk/${path}`
 const HCS = cfr(29, '1910.1200')
 const UK_REACH_SI = 'https://www.legislation.gov.uk/uksi/2026/849/made'
 const FDA_MOCRA = 'https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra'
@@ -337,6 +351,229 @@ const DATES_UK_REACH: readonly RuleDate[] = [
 ]
 
 // ── the sectors ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// s123: statements shared by the sectors that use chemicals at work (third wave), and Great Britain for the second wave
+const EU_WORK_HAZARDOUS_AGENT: Rule = {
+  title: 'What counts as a hazardous chemical agent',
+  text: 'Any chemical agent that meets the criteria for classification as hazardous in a physical or health hazard class of CLP, whether or not it is classified under that Regulation, and any agent that may present a risk to workers because of its properties and the way it is used or is present in the workplace, including an agent with an occupational exposure limit value.',
+  src: { cite: 'Directive 98/24/EC, Article 2(b)', url: CAD },
+  service: 'classification',
+}
+const EU_WORK_ASSESSMENT: Rule = {
+  title: 'Risk assessment of chemicals at work',
+  text: 'An employer first determines whether any hazardous chemical agents are present at the workplace and, if so, assesses the risk to workers, taking into account among other things the information the supplier provides, such as the safety data sheet. The employer holds the assessment in documented form and keeps it up to date. A new activity with hazardous chemical agents starts only after the assessment has been made and the preventive measures are in place.',
+  src: { cite: 'Directive 98/24/EC, Article 4(1), (2) and (5)', url: CAD },
+}
+const EU_WORK_INFORMATION: Rule = {
+  title: 'Information, training and access to safety data sheets',
+  text: 'The employer gives workers the results of the risk assessment, information on the hazardous chemical agents in the workplace, training on the precautions to take, and access to any safety data sheet provided by the supplier.',
+  src: { cite: 'Directive 98/24/EC, Article 8(1)', url: CAD },
+  service: 'training_delivery',
+}
+const EU_WORK_ACCESS: Rule = {
+  title: 'Workers’ access to the safety data sheet',
+  text: 'Workers and their representatives are granted access by their employer to the information supplied under Articles 31 and 32 of REACH, that is the safety data sheet or the information owed where no sheet is required, for the substances and mixtures they use or may be exposed to in the course of their work.',
+  src: { cite: 'REACH, Article 35', url: REACH },
+}
+const EU_WORK_CONTAINERS: Rule = {
+  title: 'Containers and pipes at the workplace',
+  text: 'Containers used at work for substances or mixtures classified as hazardous, containers used to store them and visible pipes that carry them are labelled with the relevant CLP hazard pictograms. Containers used for brief periods, and containers whose contents change frequently, are excepted where other measures, in particular information or training, give the same level of protection.',
+  src: { cite: 'Directive 92/58/EEC, Annex III, point 1', url: SAFETY_SIGNS },
+  service: 'label_artwork',
+}
+const EU_WORK_UNMARKED: Rule = {
+  title: 'Unmarked containers and pipes',
+  text: 'Where containers and pipes for hazardous chemical agents used at work are not marked as the legislation on the labelling of chemicals and on safety signs requires, the employer ensures that their contents, the nature of those contents and any associated hazards are clearly identifiable.',
+  src: { cite: 'Directive 98/24/EC, Article 8(2)', url: CAD },
+}
+const EU_STORAGE_SIGNS: Rule = {
+  title: 'Storage areas',
+  text: 'Areas, rooms or enclosures used for the storage of significant quantities of hazardous substances or mixtures are indicated by a suitable warning sign or marked with the hazard pictograms, unless the labelling of the individual packages or containers is adequate for the purpose.',
+  src: { cite: 'Directive 92/58/EEC, Annex III, point 5', url: SAFETY_SIGNS },
+}
+const EU_DOWNSTREAM_MEASURES: Rule = {
+  title: 'Applying the measures in the safety data sheet',
+  text: 'Any downstream user identifies, applies and where suitable recommends appropriate measures to adequately control the risks identified in the safety data sheets supplied to him, in his own chemical safety assessment, or in the information on risk management measures supplied where no sheet is required.',
+  src: { cite: 'REACH, Article 37(5)', url: REACH },
+}
+const EU_DOWNSTREAM_CSR: Rule = {
+  title: 'A use outside the exposure scenario',
+  text: 'A downstream user prepares a chemical safety report for any use outside the conditions described in an exposure scenario communicated to him in a safety data sheet, and for any use his supplier advises against. The paragraph lists the cases in which the report is not needed.',
+  src: { cite: 'REACH, Article 37(4)', url: REACH },
+  service: 'esds_exposure_scenarios',
+}
+const EU_DOWNSTREAM_AUTHORISED: Rule = {
+  title: 'Using a substance under a supplier’s authorisation',
+  text: 'A downstream user may use a substance of Annex XIV where the use is in accordance with the conditions of an authorisation granted to an actor up his supply chain for that use, and notifies ECHA within three months of the first supply of the substance.',
+  src: { cite: 'REACH, Articles 56(2) and 66(1)', url: REACH },
+}
+const EU_SEVESO_SCOPE: Rule = {
+  title: 'Major-accident hazards: which sites',
+  text: 'The Seveso III Directive applies to establishments: whole locations under the control of an operator where dangerous substances are present. A lower-tier establishment holds the quantities of Column 2 of Annex I or more, an upper-tier establishment those of Column 3 or more.',
+  src: { cite: 'Directive 2012/18/EU, Articles 2(1) and 3(1) to (3)', url: SEVESO },
+}
+const EU_SEVESO_DUTIES: Rule = {
+  title: 'Major-accident hazards: what the operator does',
+  text: 'The operator takes all necessary measures to prevent major accidents and to limit their consequences, sends the competent authority a notification that identifies the dangerous substances present, their quantity and their physical form, and draws up a written major-accident prevention policy. The operator of an upper-tier establishment also produces a safety report.',
+  src: { cite: 'Directive 2012/18/EU, Articles 5(1), 7(1), 8(1) and 10(1)', url: SEVESO },
+}
+const EU_ATEX: Rule = {
+  title: 'Explosive atmospheres',
+  text: 'The employer classifies places where explosive atmospheres may occur into zones and ensures that an explosion protection document is drawn up before work starts and is kept up to date. Where necessary such places are marked with signs at their points of entry.',
+  src: { cite: 'Directive 1999/92/EC, Articles 7 and 8', url: ATEX_WORK },
+}
+const EU_CMR_SCOPE: Rule = {
+  title: 'Carcinogens, mutagens and reprotoxic substances at work',
+  text: 'Directive 2004/37/EC applies to activities in which workers are or are likely to be exposed to carcinogens, mutagens or reprotoxic substances as a result of their work. The nature, degree and duration of exposure are determined so that the risk can be assessed, and the assessment is renewed regularly.',
+  src: { cite: 'Directive 2004/37/EC, Article 3(1) and (2)', url: CMRD },
+}
+const EU_CMR_CONTAINERS: Rule = {
+  title: 'Containers of carcinogens, mutagens and reprotoxic substances',
+  text: 'Employers ensure that all containers, packages and installations containing carcinogens, mutagens or reprotoxic substances are labelled clearly and legibly, and display clearly visible warning and hazard signs.',
+  src: { cite: 'Directive 2004/37/EC, Article 11(2)', url: CMRD },
+  service: 'label_artwork',
+}
+const EU_BIOCIDE_USE: Rule = {
+  title: 'Disinfectants and other biocidal products: used as authorised',
+  text: 'A biocidal product may not be made available on the market or used unless it is authorised. It is used in compliance with the terms and conditions of its authorisation and with its labelling, and proper use keeps biocidal products to the minimum necessary. Human hygiene disinfectants are product-type 1 of Annex V.',
+  src: { cite: 'Regulation (EU) No 528/2012, Article 17(1) and (5), Annex V', url: BPR },
+  service: 'biocide_authorisation',
+}
+const EU_OSH_SCOPE: Rule = {
+  title: 'Workplace law covers every sector, public and private',
+  text: 'The Framework Directive on safety and health at work applies to all sectors of activity, both public and private, and names industrial, agricultural, commercial, administrative, service, educational, cultural and leisure activity. It is not applicable where characteristics peculiar to certain specific public service activities, such as the armed forces or the police, or to certain activities in the civil protection services inevitably conflict with it.',
+  src: { cite: 'Directive 89/391/EEC, Article 2', url: OSH_FRAMEWORK },
+}
+const EU_RESEARCH_CLP: Rule = {
+  title: 'Research chemicals that are not placed on the market: outside CLP',
+  text: 'CLP does not apply to substances and mixtures for scientific research and development that are not placed on the market, provided they are used under controlled conditions in accordance with workplace and environmental legislation.',
+  src: { cite: 'CLP, Article 1(2)(d)', url: CLP },
+  service: 'classification',
+}
+const EU_RESEARCH_EXEMPT: Rule = {
+  title: 'No authorisation and no restriction for scientific research',
+  text: 'The authorisation requirement does not apply to the use of substances in scientific research and development, and the restrictions of Annex XVII do not apply to the manufacture, placing on the market or use of a substance in scientific research and development: research under controlled conditions in a volume of less than one tonne per year.',
+  src: { cite: 'REACH, Articles 3(23), 56(3) and 67(1)', url: REACH },
+}
+
+const US_WRITTEN_PROGRAM: Rule = {
+  title: 'Written hazard communication program',
+  text: 'Employers develop, implement and maintain at each workplace a written hazard communication program. It describes how the requirements for labels, safety data sheets and employee training are met, and includes a list of the hazardous chemicals known to be present, under the product identifier used on the safety data sheet.',
+  src: { cite: '29 CFR 1910.1200(e)(1)', url: HCS },
+}
+const US_WORKPLACE_LABELS: Rule = {
+  title: 'Labels on containers in the workplace',
+  text: 'The employer ensures that each container of hazardous chemicals in the workplace is labeled, tagged or marked, either with the information of the label on shipped containers or with a product identifier and words, pictures or symbols that give at least general information on the hazards. A portable container filled from a labeled one and intended only for the immediate use of the employee who makes the transfer needs no label.',
+  src: { cite: '29 CFR 1910.1200(f)(6) and (f)(8)', url: HCS },
+  service: 'label_artwork',
+}
+const US_SDS_ACCESS: Rule = {
+  title: 'Safety data sheets within reach',
+  text: 'The employer keeps in the workplace copies of the required safety data sheets for each hazardous chemical and ensures that they are readily accessible during each work shift to employees in their work areas. Electronic access is permitted as long as it creates no barriers to immediate employee access.',
+  src: { cite: '29 CFR 1910.1200(g)(8)', url: HCS },
+}
+const US_TRAINING: Rule = {
+  title: 'Employee information and training',
+  text: 'Employers provide employees with effective information and training on hazardous chemicals in their work area at the time of their initial assignment, and whenever a new chemical hazard is introduced into the work area.',
+  src: { cite: '29 CFR 1910.1200(h)(1)', url: HCS },
+  service: 'training_delivery',
+}
+const US_SEALED_CONTAINERS: Rule = {
+  title: 'Sealed containers in warehouses',
+  text: 'Where employees only handle chemicals in sealed containers that are not opened under normal conditions of use, as in marine cargo handling, warehousing or retail sales, the employer keeps the labels on incoming containers intact, keeps the safety data sheets received with them, obtains a sheet as soon as possible when an employee asks for one that did not arrive, and gives employees the information and training the paragraph requires.',
+  src: { cite: '29 CFR 1910.1200(b)(4)', url: HCS },
+}
+const US_TIER2: Rule = {
+  title: 'EPCRA: reporting the chemicals on site',
+  text: 'A facility that has to prepare or keep a safety data sheet under the Hazard Communication Standard reports under EPCRA when a hazardous chemical is present at any one time at 10,000 pounds or more, or an Extremely Hazardous Substance at 500 pounds or its Threshold Planning Quantity, whichever is lower. It submits the safety data sheets or a list of the chemicals, and inventory information by March 1 every year.',
+  src: { cite: '40 CFR 370.10(a), 370.30(a) and 370.45(a)', url: cfr(40, '370.10') },
+}
+const US_PSM: Rule = {
+  title: 'Process safety management',
+  text: 'OSHA’s process safety management standard applies to a process that involves a listed chemical at or above its threshold quantity, or 10,000 pounds or more of a Category 1 flammable gas or of a flammable liquid with a flashpoint below 100 °F, with the exceptions the paragraph lists. The employer compiles written process safety information; safety data sheets may be used for the hazard information to the extent they contain it.',
+  src: { cite: '29 CFR 1910.119(a)(1) and (d)', url: cfr(29, '1910.119') },
+}
+const US_RMP: Rule = {
+  title: 'Risk management plan',
+  text: 'The owner or operator of a stationary source that has more than a threshold quantity of a regulated substance in a process complies with EPA’s chemical accident prevention provisions and submits a single risk management plan that covers all covered processes.',
+  src: { cite: '40 CFR 68.10(a) and 68.12(a)', url: cfr(40, '68.10') },
+}
+const US_PUBLIC_EMPLOYERS: Rule = {
+  title: 'States and local government under the OSH Act',
+  text: 'The definition of employer in the OSH Act excludes the United States and any State or political subdivision of a State. A State plan approved under the Act has to contain satisfactory assurances that the State will establish and maintain an effective and comprehensive occupational safety and health program for all employees of public agencies of the State and its political subdivisions.',
+  src: { cite: '29 CFR 1975.5(a)', url: cfr(29, '1975.5') },
+}
+const US_FEDERAL_AGENCIES: Rule = {
+  title: 'Federal agencies',
+  text: 'Each federal agency head complies with all occupational safety and health standards issued under section 6 of the OSH Act, or with alternate standards issued under the rules for federal employee programs.',
+  src: { cite: '29 CFR 1960.16', url: cfr(29, '1960.16') },
+}
+
+const UK_COSHH_ASSESSMENT: Rule = {
+  title: 'COSHH assessment',
+  text: 'An employer may not carry out work that is liable to expose employees to a substance hazardous to health without a suitable and sufficient assessment of the risk and of the steps needed, and without implementing those steps. The assessment considers, among other things, the information on health effects provided by the supplier, including any relevant safety data sheet.',
+  src: { cite: 'Control of Substances Hazardous to Health Regulations 2002, regulation 6(1) and (2)', url: uk('uksi/2002/2677/regulation/6') },
+}
+const UK_COSHH_TRAINING: Rule = {
+  title: 'Information, instruction and training',
+  text: 'Every employer whose work is liable to expose an employee to a substance hazardous to health provides suitable and sufficient information, instruction and training. It includes the names of the substances and the risk they present to health, any relevant workplace exposure limit, and access to any relevant safety data sheet.',
+  src: { cite: 'Control of Substances Hazardous to Health Regulations 2002, regulation 12(1) and (2)', url: uk('uksi/2002/2677/regulation/12') },
+  service: 'training_delivery',
+}
+const UK_SDS: Rule = {
+  title: 'Safety data sheets in Great Britain',
+  text: 'Under UK REACH the supplier provides a safety data sheet where a substance or mixture meets the criteria for classification as hazardous, free of charge and no later than the date of first supply. The sheet is supplied in English and may also be supplied in any other language.',
+  src: { cite: 'UK REACH, Article 31(1), (5) and (8)', url: uk('eur/2006/1907/article/31') },
+  service: 'sds_authoring',
+}
+const UK_LABEL: Rule = {
+  title: 'Hazard labels in Great Britain',
+  text: 'Under GB CLP suppliers ensure that a substance or mixture classified as hazardous is labelled and packaged before it is placed on the market. The label is written in English; more languages may be used provided the same details appear in all of them.',
+  src: { cite: 'GB CLP, Articles 4(4) and 17(2)', url: uk('eur/2008/1272/article/17') },
+  service: 'label_artwork',
+}
+const UK_MCL: Rule = {
+  title: 'The GB mandatory classification and labelling list',
+  text: 'A substance with an entry in the GB mandatory classification and labelling list is classified in accordance with that entry; hazard classes that the entry does not cover are classified under the general rules of the Regulation.',
+  src: { cite: 'GB CLP, Article 4(3)', url: uk('eur/2008/1272/article/4') },
+  service: 'classification',
+}
+const UK_ARTICLES: Rule = {
+  title: 'Information on substances in articles',
+  text: 'Under UK REACH the supplier of an article that contains more than 0.1 % by weight of a substance identified under Article 59(1) gives the recipient enough information for safe use, as a minimum the name of the substance. A consumer who asks receives it free of charge within 45 days.',
+  src: { cite: 'UK REACH, Article 33', url: uk('eur/2006/1907/article/33') },
+}
+const UK_COMAH: Rule = {
+  title: 'Major-accident hazards',
+  text: 'Every operator must take all measures necessary to prevent major accidents and to limit their consequences for human health and the environment, and must demonstrate to the competent authority that it has done so.',
+  src: { cite: 'Control of Major Accident Hazards Regulations 2015, regulation 5(1) and (2)', url: uk('uksi/2015/483/regulation/5') },
+}
+const UK_CDG: Rule = {
+  title: 'Carriage in accordance with ADR or RID',
+  text: 'No person is to carry dangerous goods, or cause or permit them to be carried, where that carriage is prohibited by ADR or RID, including where it does not comply with any applicable requirement of ADR or RID.',
+  src: { cite: 'Carriage of Dangerous Goods and Use of Transportable Pressure Equipment Regulations 2009, regulation 5', url: uk('uksi/2009/1348/regulation/5') },
+  service: 'dg_classification',
+}
+const UK_ROHS: Rule = {
+  title: 'RoHS in Great Britain',
+  text: 'Electrical and electronic equipment placed on the market must not contain the substances listed in Schedule A1 to the Regulations above the maximum concentration values by weight in homogeneous materials. The applications listed in Schedule A2 are exempt.',
+  src: { cite: 'Restriction of the Use of Certain Hazardous Substances in Electrical and Electronic Equipment Regulations 2012, regulation 3', url: uk('uksi/2012/3032/regulation/3') },
+}
+const UK_TOYS: Rule = {
+  title: 'Toys in Great Britain',
+  text: 'Toys, including the chemicals they contain, must not jeopardise the safety or health of users or third parties when used as intended or in a foreseeable way. A manufacturer must not place a toy on the market unless it will comply with the essential safety requirements during its foreseeable and normal period of use.',
+  src: { cite: 'Toys (Safety) Regulations 2011, regulations 5(2) and 10(1)', url: uk('uksi/2011/1881/regulation/5') },
+}
+const UK_GROUP_SUPPLY: RuleGroup = { region: 'UK', regime: 'UK REACH and GB CLP', rules: [UK_SDS, UK_LABEL, UK_MCL] }
+const UK_GROUP_WORK: RuleGroup = { region: 'UK', regime: 'COSHH and UK REACH', rules: [UK_COSHH_ASSESSMENT, UK_COSHH_TRAINING, UK_SDS] }
+
+const EU_PPP_ELECTRONIC_RECORDS: Rule = { title: 'Electronic records of use', text: 'Since 1 January 2026 professional users keep their records electronically in a machine-readable format. For uses before 1 January 2027 a Member State may allow records not to be transferred into that format.', src: { cite: 'Implementing Regulation (EU) 2023/564, Articles 2, 3 and 5 (consolidated 23 November 2025)', url: PPP_RECORDS } }
+const DATES_PPP_RECORDS: readonly RuleDate[] = [
+  { date: '2026-01-01', region: 'EU', text: 'Professional users keep records of plant protection product use electronically.', src: { cite: 'Implementing Regulation (EU) 2023/564, Article 5', url: PPP_RECORDS } },
+  { date: '2027-01-01', region: 'EU', text: 'End of the period for which a Member State may allow records not to be transferred into the electronic format.', src: { cite: 'Implementing Regulation (EU) 2023/564, Article 3', url: PPP_RECORDS } },
+]
+const UK_PPP_CERTIFICATE: Rule = { title: 'A certificate to use professional products', text: 'No person may use a plant protection product authorised for professional use unless they hold a specified certificate or work under supervision.', src: { cite: 'Plant Protection Products (Sustainable Use) Regulations 2012, regulation 8(1)', url: uk('uksi/2012/1657/regulation/8') }, service: 'training_delivery' }
+const UK_PPP_SALES: Rule = { title: 'Certified staff at the point of sale', text: 'Distributors who sell to end-users ensure that sufficient staff holding specified certificates are available at the time of sale to give customers adequate information on use, health and environmental risks and safety instructions. Schedule 1 exempts micro-distributors.', src: { cite: 'Plant Protection Products (Sustainable Use) Regulations 2012, regulation 9(1)', url: uk('uksi/2012/1657/regulation/9') } }
+
 export const INDUSTRY_RULES: readonly IndustryRules[] = [
   {
     slug: 'cosmetics',
@@ -487,6 +724,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'Stock placed on the market under the old rules', text: 'Detergents placed on the market before 23 September 2029 in line with the old Regulation may stay on the market without time limit. Those placed between 23 September 2029 and 22 September 2030 in line with the old Regulation may be made available until 23 September 2030.', src: { cite: 'Regulation (EU) 2026/405, Article 36', url: DET_NEW } },
         ],
       },
+      UK_GROUP_SUPPLY,
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard, consumer product law and state disclosure law',
@@ -543,6 +781,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'Fertilising products', text: 'Regulation (EU) 2019/1009 applies since 16 July 2022. An EU fertilising product meets the requirements of Annex I for its product function category and of Annex II for its component materials, and is labelled as Annex III sets out.', src: { cite: 'Regulation (EU) 2019/1009, Articles 4(1) and 53', url: FERT }, service: 'label_artwork' },
         ],
       },
+      { region: 'UK', regime: 'Plant Protection Products (Sustainable Use) Regulations 2012, UK REACH and GB CLP', rules: [UK_PPP_CERTIFICATE, UK_PPP_SALES, UK_SDS, UK_LABEL] },
       {
         region: 'US',
         regime: 'FIFRA and EPA’s pesticide regulations (40 CFR Parts 152 to 167)',
@@ -641,7 +880,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           EU_CLP_REVISION,
         ],
       },
-      { region: 'UK', regime: 'UK REACH', rules: [UK_REACH] },
+      { region: 'UK', regime: 'UK REACH and GB CLP', rules: [UK_REACH, UK_SDS, UK_LABEL, UK_MCL] },
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard, TSCA and EPCRA',
@@ -686,6 +925,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           EU_CLP_REVISION,
         ],
       },
+      UK_GROUP_SUPPLY,
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard, EPA and CPSC rules',
@@ -732,6 +972,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'Bisphenol A in food contact materials', text: 'The use of bisphenol A in the manufacture of the food contact materials and articles the Regulation covers, and the placing on the market of those made with it, is prohibited, apart from the specific applications allowed in Annex II. Articles that met the earlier rules could first be placed on the market until 20 July 2026, and some categories until 20 January 2028.', src: { cite: 'Regulation (EU) 2024/3190, Articles 3, 11 and 12', url: FCM_BPA }, service: 'food_contact_compliance' },
         ],
       },
+      UK_GROUP_SUPPLY,
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard and FDA rules',
@@ -786,9 +1027,11 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'Formaldehyde released from articles', text: 'After 6 August 2026 an article may not be placed on the market if the formaldehyde it releases, under the test conditions of Appendix 14, exceeds 0.062 mg/m³ for furniture and wood-based articles or 0.080 mg/m³ for other articles. Articles exclusively for outdoor use are among the exceptions.', src: { cite: 'REACH, Annex XVII, entry 77', url: REACH }, service: 'testing' },
           { title: 'Wet cement and concrete sold without packaging', text: 'Ready mixed cement and concrete in the wet state, when supplied to the general public without packaging, are accompanied by a copy of the label elements.', src: { cite: 'CLP, Article 29(3) and Annex II, Part 5', url: CLP }, service: 'label_artwork' },
           EU_PCN,
+          { title: 'Poison centre notification: standard formulas for cement, gypsum and concrete', text: 'For a mixture whose composition conforms with a standard formula of Part D of Annex VIII, and whose classification does not change within the ranges of that formula, the identity and concentration of the components may be submitted as the standard formula gives them, provided that this is not less detailed than the safety data sheet. Part D holds standard formulas for cement, for gypsum binder and for ready mixed concrete.', src: { cite: 'CLP, Annex VIII, Part B, section 3.6 and Part D', url: CLP }, service: 'pcn_notification' },
           EU_LABEL_LANGUAGE,
         ],
       },
+      { region: 'UK', regime: 'UK REACH and GB CLP', rules: [UK_SDS, UK_LABEL, UK_ARTICLES] },
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard and TSCA Title VI',
@@ -845,6 +1088,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           EU_BATTERY_PASSPORT,
         ],
       },
+      { region: 'UK', regime: 'UK REACH', rules: [UK_ARTICLES, UK_SDS] },
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard and TSCA',
@@ -886,9 +1130,10 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'Lamp oils and grill lighter fluids', text: 'Lamp oils labelled with H304 and intended for the general public are marked “Keep lamps filled with this liquid out of the reach of children”; grill lighter fluids labelled with H304 are marked “Just a sip of grill lighter fluid may lead to life threatening lung damage”. Both are packaged in black opaque containers of no more than 1 litre.', src: { cite: 'REACH, Annex XVII, entry 3', url: REACH }, service: 'label_artwork' },
           { title: 'Fuel at filling stations', text: 'From 1 January 2028, for a substance or mixture pumped at a filling station directly into a receptacle that is an integral part of a vehicle, the label elements are shown on a visible place on the pump. When vehicle fuel is pumped into a portable receptacle designed for fuels, a physical copy of the label elements is also provided to be attached to it.', src: { cite: 'Regulation (EU) 2024/2865, Annex II, point (2), and Article 2(3a)', url: CLP_REVISION }, service: 'label_artwork' },
           EU_PCN,
+          { title: 'Poison centre notification of fuels', text: 'For the fuels listed in Table 3 of Part B of Annex VIII, among them petrol, diesel, LPG, LNG, heating oil, aviation fuels and marine fuel, the submission may give the identity and concentration of the components listed in the safety data sheet. Any other known component is submitted as well.', src: { cite: 'CLP, Annex VIII, Part B, section 3.7', url: CLP }, service: 'pcn_notification' },
         ],
       },
-      { region: 'UK', regime: 'UK REACH', rules: [UK_REACH] },
+      { region: 'UK', regime: 'UK REACH and GB CLP', rules: [UK_REACH, UK_SDS, UK_LABEL, UK_MCL] },
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard and EPA fuel registration',
@@ -921,14 +1166,17 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
         regime: 'RoHS Directive, Batteries Regulation, REACH and the Waste Framework Directive',
         rules: [
           { title: 'RoHS: ten restricted substances', text: 'Electrical and electronic equipment placed on the market, including cables and spare parts, does not contain the substances of Annex II above the values tolerated by weight in homogeneous materials: 0.1 % for lead, mercury, hexavalent chromium, PBB, PBDE, DEHP, BBP, DBP and DIBP, and 0.01 % for cadmium.', src: { cite: 'Directive 2011/65/EU, Article 4(1) and Annex II', url: ROHS }, service: 'compliance_audit' },
+          { title: 'RoHS exemptions', text: 'The restriction does not apply to the applications listed in Annexes III and IV; Annex IV is specific to medical devices and monitoring and control instruments. The Commission adds an application where substitution is scientifically or technically impracticable, where the reliability of substitutes is not ensured, or where the negative impacts of substitution are likely to outweigh its benefits. An exemption is valid for up to 5 years, or up to 7 years for categories 8 and 9 of Annex I, and may be renewed.', src: { cite: 'Directive 2011/65/EU, Articles 4(6) and 5(1)(a) and (2), Annexes III and IV', url: ROHS }, service: 'compliance_audit' },
           { title: 'Substances in batteries', text: 'In addition to the REACH restrictions, batteries do not contain more than 0.0005 % mercury by weight. Portable batteries do not contain more than 0.002 % cadmium and, from 18 August 2024, not more than 0.01 % lead; portable zinc-air button cells are outside the lead limit until 18 August 2028.', src: { cite: 'Regulation (EU) 2023/1542, Article 6(1) and Annex I', url: BATTERIES }, service: 'compliance_audit' },
           { title: 'Battery labels and markings', text: 'From 18 August 2025 all batteries are marked with the separate collection symbol, and batteries with more than 0.002 % cadmium or more than 0.004 % lead carry the chemical symbol Cd or Pb beneath it. A label with general information is required from 18 August 2026 or 18 months after the implementing act of Article 13(10) enters into force, whichever is the latest.', src: { cite: 'Regulation (EU) 2023/1542, Article 13(1), (4) and (5)', url: BATTERIES }, service: 'label_artwork' },
           EU_BATTERY_PASSPORT,
           { title: 'Battery due diligence', text: 'From 18 August 2027 economic operators that place batteries on the market or put them into service fulfil the due diligence obligations of the Regulation and set up and implement battery due diligence policies.', src: { cite: 'Regulation (EU) 2023/1542, Article 48(1)', url: BATTERIES } },
+          { title: 'Battery due diligence: who is outside, and who checks', text: 'The due diligence chapter does not apply to economic operators with a net turnover below EUR 40 million in the financial year preceding the last financial year that are not part of a group exceeding that limit on a consolidated basis. Operators within its scope have their battery due diligence policies verified by a notified body and periodically audited.', src: { cite: 'Regulation (EU) 2023/1542, Articles 47 and 48(2)', url: BATTERIES }, service: 'compliance_audit' },
           EU_ARTICLES_SVHC,
           EU_SCIP,
         ],
       },
+      { region: 'UK', regime: 'RoHS Regulations 2012 and UK REACH', rules: [UK_ROHS, UK_ARTICLES] },
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard, TSCA and the Hazardous Materials Regulations',
@@ -985,6 +1233,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           EU_AUTHORISATION,
         ],
       },
+      { region: 'UK', regime: 'UK REACH and GB CLP', rules: [UK_SDS, UK_LABEL, UK_ARTICLES] },
       {
         region: 'US',
         regime: 'MSHA hazard communication (30 CFR part 47) and the OSHA Hazard Communication Standard',
@@ -1021,17 +1270,20 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
         rules: [
           { title: 'Toys: the general safety requirement', text: 'Toys, including the chemicals they contain, may not jeopardise the safety or health of users or third parties when they are used as intended or in a foreseeable way, bearing in mind the behaviour of children.', src: { cite: 'Directive 2009/48/EC, Article 10(2)', url: TOYS } },
           { title: 'CMR substances in toys', text: 'Substances classified under CLP as carcinogenic, mutagenic or toxic for reproduction of category 1A, 1B or 2 may not be used in toys, in components of toys or in micro-structurally distinct parts of toys, apart from the derogations the Annex sets out.', src: { cite: 'Directive 2009/48/EC, Annex II, Part III, points 3 and 4', url: TOYS }, service: 'compliance_audit' },
+          { title: 'Toys that are themselves substances or mixtures', text: 'Toys comply with the relevant legislation on certain categories of products and on restrictions for certain substances and mixtures. Toys that are themselves substances or mixtures must also comply with the rules on classification, packaging and labelling, among them CLP.', src: { cite: 'Directive 2009/48/EC, Annex II, Part III, points 1 and 2', url: TOYS }, service: 'classification' },
           { title: 'The new Toy Safety Regulation', text: 'Regulation (EU) 2025/2509 applies from 1 August 2030 and repeals the Directive with effect from that date; Articles 28 to 44 and 49 to 55 have applied since 1 January 2026. Member States may not impede the making available of toys placed on the market in conformity with the Directive before 1 August 2030.', src: { cite: 'Regulation (EU) 2025/2509, Articles 56, 57(1) and 59', url: TOYS_2025 }, service: 'regulatory_monitoring' },
           { title: 'Phthalates in toys and childcare articles', text: 'DEHP, DBP, BBP and DIBP may not be present in toys and childcare articles, individually or in combination, at 0.1 % by weight of the plasticised material or more.', src: { cite: 'REACH, Annex XVII, entry 51', url: REACH }, service: 'testing' },
           EU_FORMALDEHYDE,
           EU_NICKEL,
           EU_LEAD_JEWELLERY,
+          { title: 'Lead in articles that children can put in their mouths', text: 'Articles supplied to the general public, and accessible parts of them, may not contain 0.05 % lead by weight or more if children may place them in the mouth during normal or reasonably foreseeable use. That is taken to be the case when the article or part is smaller than 5 cm in one dimension or has a detachable or protruding part of that size. The limit does not apply where the release of lead does not exceed 0.05 µg/cm² per hour and, for coated articles, the coating keeps it so for at least two years of use. Paragraph 8 lists exceptions, among them keys and locks, musical instruments, and articles within the scope of the Toy Safety Directive and of RoHS.', src: { cite: 'REACH, Annex XVII, entry 63(7) and (8)', url: REACH }, service: 'testing' },
           { title: 'Other consumer products: risk analysis and identification', text: 'Before placing a product on the market the manufacturer carries out an internal risk analysis and draws up technical documentation. The product bears a type, batch or serial number or another element that identifies it, and the manufacturer’s name and postal and electronic address.', src: { cite: 'Regulation (EU) 2023/988, Article 9(2), (5) and (6)', url: GPSR }, service: 'compliance_audit' },
           EU_GPSR_RESPONSIBLE,
           EU_GPSR_ONLINE,
           EU_ARTICLES_SVHC,
         ],
       },
+      { region: 'UK', regime: 'Toys (Safety) Regulations 2011, UK REACH and GB CLP', rules: [UK_TOYS, UK_ARTICLES, UK_LABEL] },
       {
         region: 'US',
         regime: 'CPSC rules and the OSHA Hazard Communication Standard',
@@ -1081,6 +1333,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           EU_SCIP,
         ],
       },
+      { region: 'UK', regime: 'UK REACH', rules: [UK_ARTICLES, UK_SDS] },
       {
         region: 'US',
         regime: 'FTC textile rules, the CPSC flammability standard and the OSHA Hazard Communication Standard',
@@ -1128,6 +1381,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           EU_ARTICLES_SVHC,
         ],
       },
+      { region: 'UK', regime: 'UK REACH and GB CLP', rules: [UK_SDS, UK_LABEL, UK_ARTICLES] },
       {
         region: 'US',
         regime: 'TSCA and the OSHA Hazard Communication Standard',
@@ -1178,6 +1432,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           EU_GPSR_ONLINE,
         ],
       },
+      { region: 'UK', regime: 'GB CLP and UK REACH', rules: [UK_LABEL, UK_SDS, UK_ARTICLES] },
       {
         region: 'US',
         regime: 'OSHA Hazard Communication Standard',
@@ -1216,9 +1471,11 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'What counts as scientific research and development', text: 'Any scientific experimentation, analysis or chemical research carried out under controlled conditions in a volume of less than one tonne per year.', src: { cite: 'REACH, Article 3(23)', url: REACH } },
           { title: 'No authorisation and no restriction for scientific research', text: 'The authorisation requirement does not apply to the use of substances in scientific research and development, and the restrictions of Annex XVII do not apply to the manufacture, placing on the market or use of a substance in scientific research and development.', src: { cite: 'REACH, Articles 56(3) and 67(1)', url: REACH } },
           { title: 'Product and process orientated research: five years without registration', text: 'The registration articles do not apply for five years to a substance manufactured or imported for product and process orientated research and development, in a quantity limited to that purpose and under the conditions of the article.', src: { cite: 'REACH, Article 9(1)', url: REACH }, service: 'registration_dossiers' },
+          { title: 'PPORD: the notification', text: 'To use the exemption the manufacturer, importer or producer of articles notifies ECHA of its identity, the identity of the substance, its classification if any, the estimated quantity and the list of customers, and pays the fee. The five years begin when ECHA receives the notification.', src: { cite: 'REACH, Article 9(2)', url: REACH }, service: 'registration_dossiers' },
           { title: 'Small containers for research and quality control', text: 'The label elements may be omitted from inner packaging of no more than 10 ml when the substance or mixture is supplied to a distributor or downstream user for scientific research and development or quality control analysis and the inner packaging is contained in outer packaging that meets the labelling requirements.', src: { cite: 'CLP, Annex I, section 1.5.2.4.1, as replaced by Regulation (EU) 2024/2865, Annex I, point (10)', url: CLP_REVISION }, service: 'label_artwork' },
         ],
       },
+      UK_GROUP_WORK,
       {
         region: 'US',
         regime: 'OSHA Laboratory standard (29 CFR 1910.1450) and Hazard Communication Standard',
@@ -1241,6 +1498,358 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
       { q: 'Do REACH restrictions and authorisation apply to laboratory research?', a: 'Article 56(3) takes the use of substances in scientific research and development out of the authorisation requirement, and Article 67(1) takes it out of the restrictions of Annex XVII. Article 3(23) defines such research as carried out under controlled conditions in a volume of less than one tonne per year.' },
       { q: 'Does a 5 ml vial of a research chemical need a full CLP label?', a: 'The label elements may be omitted from inner packaging of no more than 10 ml when the substance or mixture is supplied to a distributor or downstream user for scientific research and development or quality control analysis and the vial sits in outer packaging that meets the labelling requirements (CLP, Annex I, section 1.5.2.4.1).' },
       { q: 'Which OSHA standard covers a laboratory?', a: '29 CFR 1910.1450, for employers engaged in the laboratory use of hazardous chemicals; it requires a written Chemical Hygiene Plan. The Hazard Communication Standard applies to laboratories only as its paragraph (b)(3) sets out.' },
+    ],
+  },
+
+  // ── s123: third wave, the sectors that use chemicals at work ─────────────────────────────────────────────────────────
+  {
+    slug: 'manufacturing',
+    intro:
+      'A manufacturer that buys chemicals to make something else is a downstream user under REACH and an employer under workplace law. The safety data sheet connects the two: its measures have to be applied, and it feeds the risk assessment, the training and the labels on containers on the shop floor. Sites that hold large quantities of dangerous substances come under major-accident rules.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'REACH: the downstream user',
+        rules: [EU_DOWNSTREAM_MEASURES, EU_DOWNSTREAM_CSR, EU_DOWNSTREAM_AUTHORISED, EU_DIISOCYANATES, EU_KEEP_INFORMATION],
+      },
+      {
+        region: 'EU',
+        regime: 'Workplace directives and Seveso III',
+        rules: [EU_WORK_HAZARDOUS_AGENT, EU_WORK_ASSESSMENT, EU_WORK_INFORMATION, EU_WORK_CONTAINERS, EU_WORK_UNMARKED, EU_STORAGE_SIGNS, EU_ATEX, EU_SEVESO_SCOPE, EU_SEVESO_DUTIES],
+      },
+      { region: 'UK', regime: 'COSHH, UK REACH and COMAH', rules: [UK_COSHH_ASSESSMENT, UK_COSHH_TRAINING, UK_SDS, UK_COMAH] },
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard, process safety and EPCRA',
+        rules: [US_WRITTEN_PROGRAM, US_WORKPLACE_LABELS, US_TRAINING, US_PSM, US_TIER2, US_HCS_DATES],
+      },
+    ],
+    sdsHeading: 'Safety data sheets on the shop floor',
+    sdsIntro:
+      'The supplier owes the sheet; the manufacturer that receives it has to use it: apply its measures, keep it within reach of the people who handle the product, and ask for a new one when the product changes.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_WORK_ACCESS, EU_SDS_LANGUAGE, EU_SDS_UPDATE, US_SDS_ACCESS],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'What does a manufacturer have to do with the safety data sheets it receives?', a: 'Under REACH any downstream user identifies and applies appropriate measures to control the risks identified in the safety data sheets supplied to him (Article 37(5)), and the employer gives workers access to them (Article 35). Under Directive 98/24/EC the sheet is one of the inputs to the workplace risk assessment (Article 4(1)).' },
+      { q: 'What if the way we use a chemical is not covered by the supplier’s exposure scenario?', a: 'A downstream user prepares a chemical safety report for any use outside the conditions described in an exposure scenario communicated in a safety data sheet, and for any use the supplier advises against; Article 37(4) of REACH lists the cases in which the report is not needed.' },
+      { q: 'Do containers filled on site need a hazard label?', a: 'In the EU, containers used at work for hazardous substances or mixtures carry the relevant CLP pictograms; containers used for brief periods or with frequently changing contents are excepted where information or training gives the same protection (Directive 92/58/EEC, Annex III). In the United States each workplace container is labeled, tagged or marked, except a portable container for the immediate use of the employee who filled it (29 CFR 1910.1200(f)(6) and (f)(8)).' },
+      { q: 'When does a US plant report its chemicals under EPCRA?', a: 'When a hazardous chemical for which the Hazard Communication Standard requires a safety data sheet is present at any one time at 10,000 pounds or more, or an Extremely Hazardous Substance at 500 pounds or its Threshold Planning Quantity, whichever is lower. Inventory information is due by March 1 every year (40 CFR 370.10 and 370.45).' },
+    ],
+  },
+
+  {
+    slug: 'transport-logistics',
+    intro:
+      'Chemicals law stops where carriage begins: REACH does not apply to the carriage of dangerous substances, and CLP reaches transport only through its rule on outer and inner packaging. On the road, on rail and on inland waterways the rules are ADR, RID and ADN, which the EU applies inside and between Member States. At sea a declaration goes to the master before loading. A warehouse is a workplace, with the duties of any employer whose people handle hazardous chemicals.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Dangerous goods rules, and where REACH and CLP stop',
+        rules: [
+          { title: 'ADR, RID and ADN inside the EU', text: 'Directive 2008/68/EC applies to the transport of dangerous goods by road, by rail or by inland waterway within or between Member States, including loading and unloading and the transfer to or from another mode of transport. Transport is authorised subject to the conditions of ADR, RID and ADN, which the annexes of the Directive apply in the version applicable from 1 January 2025.', src: { cite: 'Directive 2008/68/EC, Articles 1(1) and 3(2), Annexes I to III', url: DG_INLAND }, service: 'dg_classification' },
+          { title: 'Where REACH and CLP stop', text: 'REACH does not apply to the carriage of dangerous substances and mixtures by rail, road, inland waterway, sea or air. CLP does not apply to the transport of dangerous goods by those modes, save where its Article 33 applies.', src: { cite: 'REACH, Article 2(1)(d); CLP, Article 1(6)', url: REACH } },
+          { title: 'Outer and inner packaging', text: 'Where the outer packaging meets the labelling provisions of the transport rules, the inner and any intermediate packaging is labelled under CLP, and a CLP pictogram for the same hazard as a transport label need not appear on the outer packaging. Where the outer packaging needs no transport labelling, outer and inner packaging both carry the CLP label, unless the inner label can be clearly seen through the outer packaging.', src: { cite: 'CLP, Article 33(1) and (2)', url: CLP }, service: 'label_artwork' },
+          { title: 'Single packages', text: 'A single package that meets the labelling provisions of the transport rules is labelled under both sets of rules. A CLP pictogram that relates to the same hazard as a transport label need not appear.', src: { cite: 'CLP, Article 33(3)', url: CLP }, service: 'label_artwork' },
+          { title: 'Declaration before loading a ship', text: 'No dangerous or polluting goods may be offered for carriage or taken on board a ship in a port of a Member State unless a declaration has been delivered to the master or operator. For substances of Annex I to MARPOL it includes the safety data sheet with the physico-chemical characteristics of the product, and it gives the emergency numbers of the shipper or of another person who holds information on the product and on the action to take in an emergency. Delivering it is the duty of the shipper.', src: { cite: 'Directive 2002/59/EC, Article 12(1) and (3)', url: VESSEL_TRAFFIC }, service: 'emergency_telephone' },
+          { title: 'Transport is outside the major-accident rules', text: 'The Seveso III Directive does not apply to the transport of dangerous substances and directly related intermediate temporary storage by road, rail, internal waterways, sea or air outside the establishments it covers, including loading and unloading and transfer at docks, wharves or marshalling yards.', src: { cite: 'Directive 2012/18/EU, Article 2(2)(c)', url: SEVESO } },
+          EU_WORK_ASSESSMENT,
+          EU_WORK_INFORMATION,
+          EU_STORAGE_SIGNS,
+        ],
+      },
+      { region: 'UK', regime: 'Carriage of dangerous goods, COSHH and UK REACH', rules: [UK_CDG, UK_COSHH_ASSESSMENT, UK_SDS] },
+      {
+        region: 'US',
+        regime: 'Hazardous Materials Regulations (49 CFR) and OSHA Hazard Communication Standard',
+        rules: [
+          { title: 'Shipping papers', text: 'Each person who offers a hazardous material for transportation describes it on the shipping paper. The description includes the identification number, the proper shipping name, the hazard class or division number and the packing group.', src: { cite: '49 CFR 172.200(a) and 172.202(a)', url: cfr(49, '172.202') }, service: 'dg_classification' },
+          { title: 'Emergency response information', text: 'No person may offer, accept, transfer, store or otherwise handle a hazardous material during transportation unless emergency response information is immediately available at all times the material is present. At a minimum it gives the description of the material, immediate hazards to health, risks of fire or explosion, immediate precautions, methods for handling fires and spills, and preliminary first aid measures.', src: { cite: '49 CFR 172.600(c) and 172.602(a)', url: cfr(49, '172.602') } },
+          { title: 'Emergency response telephone number', text: 'A person who offers a hazardous material for transportation provides an emergency response telephone number on the shipping paper. The number is monitored at all times the material is in transportation, and is answered by a person who knows the material and has comprehensive emergency response information, or has immediate access to someone who does. A number that requires a call back does not meet the requirement.', src: { cite: '49 CFR 172.604(a)', url: cfr(49, '172.604') }, service: 'emergency_telephone' },
+          { title: 'Hazmat employee training', text: 'Hazmat employees receive general awareness, function-specific, safety and security awareness training. A new employee may work under the direct supervision of a trained employee if training is completed within 90 days, and training is repeated at least once every three years.', src: { cite: '49 CFR 172.704(a) and (c)', url: cfr(49, '172.704') }, service: 'training_delivery' },
+          { title: 'International rules accepted in the United States', text: 'With conditions and limitations, hazardous materials may be offered and transported in accordance with the ICAO Technical Instructions, the IMDG Code, Transport Canada’s Transportation of Dangerous Goods Regulations and the IAEA Regulations for radioactive material.', src: { cite: '49 CFR 171.22(a)', url: cfr(49, '171.22') } },
+          US_SEALED_CONTAINERS,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Safety data sheets in transport and warehousing',
+    sdsIntro:
+      'The safety data sheet follows the supply of a chemical, not its carriage. In a warehouse the employer keeps the sheets it receives where its people can reach them; at sea, for cargoes of Annex I to MARPOL, the sheet is part of the declaration to the master.',
+    sds: [EU_SDS_WHEN, EU_WORK_ACCESS, EU_SDS_LANGUAGE, EU_SDS_UPDATE],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does a package need both a CLP label and transport labels?', a: 'A single package that meets the transport labelling provisions is labelled under both sets of rules; a CLP pictogram for the same hazard as a transport label need not appear. Where there is outer and inner packaging and the outer one carries transport labelling, the inner packaging carries the CLP label (CLP, Article 33).' },
+      { q: 'Do REACH and CLP apply to the carriage of dangerous goods?', a: 'REACH does not apply to the carriage of dangerous substances and mixtures by rail, road, inland waterway, sea or air (Article 2(1)(d)). CLP does not apply to transport by those modes, save where its Article 33 on outer and inner packaging applies (Article 1(6)).' },
+      { q: 'Is a safety data sheet needed to load a ship?', a: 'For substances of Annex I to MARPOL, yes: the declaration delivered to the master or operator before the goods are taken on board includes the safety data sheet with the physico-chemical characteristics of the product, and the emergency numbers of the shipper (Directive 2002/59/EC, Article 12(1)).' },
+      { q: 'What does the US emergency response telephone number have to be?', a: 'A number monitored at all times the hazardous material is in transportation, answered by a person who knows the material and has comprehensive emergency response information or immediate access to someone who does. A number that requires a call back does not meet 49 CFR 172.604(a).' },
+    ],
+  },
+
+  {
+    slug: 'healthcare',
+    intro:
+      'A hospital works with disinfectants, laboratory reagents, cleaning chemicals and hazardous medicines. Finished medicines and many medical devices are outside CLP labelling and the safety data sheet duty; the chemicals around them are not. Worker-protection law covers both, and the EU directive on carcinogens, mutagens and reprotoxic substances names healthcare settings and hazardous medicinal products in its rule on training.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'CLP and REACH: what is exempt; the Biocidal Products Regulation',
+        rules: [
+          { title: 'Finished medicines and medical devices: outside CLP', text: 'CLP does not apply to medicinal products and veterinary medicinal products in the finished state, intended for the final user, nor in that state to medical devices that are invasive or used in direct physical contact with the human body.', src: { cite: 'CLP, Article 1(5)(a), (b) and (d)', url: CLP }, service: 'classification' },
+          { title: 'No safety data sheet for finished medicines', text: 'Title IV of REACH, which holds the safety data sheet duty, does not apply to medicinal products for human or veterinary use in the finished state, intended for the final user. The same holds, on the condition the point sets, for medical devices that are invasive or used in direct physical contact with the human body.', src: { cite: 'REACH, Article 2(6)(a) and (c)', url: REACH } },
+          EU_BIOCIDE_USE,
+        ],
+      },
+      {
+        region: 'EU',
+        regime: 'Worker protection: Directives 98/24/EC, 2004/37/EC and 92/58/EEC',
+        rules: [
+          EU_CMR_SCOPE,
+          { title: 'Training in healthcare settings', text: 'Training on carcinogens, mutagens and reprotoxic substances is adapted to new or changed risk, including substances contained in hazardous medicinal products. In healthcare settings it is provided periodically to all workers who are exposed, in particular where new hazardous medicinal products containing those substances are used.', src: { cite: 'Directive 2004/37/EC, Article 11(1)', url: CMRD }, service: 'training_delivery' },
+          EU_CMR_CONTAINERS,
+          EU_WORK_ASSESSMENT,
+          EU_WORK_INFORMATION,
+          EU_WORK_CONTAINERS,
+        ],
+      },
+      UK_GROUP_WORK,
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard and EPA hazardous waste rules',
+        rules: [
+          { title: 'Medicines in solid, final form', text: 'The Hazard Communication Standard does not apply to a drug in solid, final form for direct administration to the patient, such as tablets or pills, to drugs packaged for sale to consumers in a retail establishment, or to drugs intended for personal consumption by employees, such as first aid supplies.', src: { cite: '29 CFR 1910.1200(b)(6)(vii)', url: HCS } },
+          { title: 'Drugs dispensed by a pharmacy', text: 'Drugs dispensed by a pharmacy to a health care provider for direct administration to a patient are exempted from workplace labeling.', src: { cite: '29 CFR 1910.1200(f)(8)', url: HCS } },
+          US_WRITTEN_PROGRAM,
+          US_WORKPLACE_LABELS,
+          US_TRAINING,
+          { title: 'No hazardous waste pharmaceuticals down the drain', text: 'All healthcare facilities, including very small quantity generators, and reverse distributors are prohibited from discharging hazardous waste pharmaceuticals to a sewer system that passes through to a publicly-owned treatment works.', src: { cite: '40 CFR 266.505', url: cfr(40, '266.505') } },
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Safety data sheets in a hospital',
+    sdsIntro:
+      'A finished medicine arrives without a safety data sheet. A disinfectant, a reagent or a cleaning chemical that is classified as hazardous arrives with one, and the people who use it have to be able to reach it.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_WORK_ACCESS, EU_SDS_LANGUAGE, US_SDS_ACCESS],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Do medicines need a safety data sheet or a CLP label?', a: 'Not in the finished state, intended for the final user: CLP does not apply to them (Article 1(5)), and the REACH title that holds the safety data sheet duty does not either (Article 2(6)(a)). Substances and mixtures that are not finished medicines follow the general rules.' },
+      { q: 'Does the US Hazard Communication Standard cover drugs in a hospital?', a: 'Not a drug in solid, final form for direct administration to the patient, such as tablets or pills (29 CFR 1910.1200(b)(6)(vii)). Drugs dispensed by a pharmacy to a health care provider for direct administration to a patient are exempted from workplace labeling (paragraph (f)(8)).' },
+      { q: 'What does EU law say about hazardous medicinal products at work?', a: 'Directive 2004/37/EC requires training adapted to new or changed risk, including carcinogens, mutagens and reprotoxic substances contained in hazardous medicinal products, provided periodically in healthcare settings to all workers who are exposed (Article 11(1)).' },
+      { q: 'Can a US healthcare facility flush hazardous waste pharmaceuticals?', a: 'No. 40 CFR 266.505 prohibits all healthcare facilities, including very small quantity generators, and reverse distributors from discharging hazardous waste pharmaceuticals to a sewer system that passes through to a publicly-owned treatment works.' },
+    ],
+  },
+
+  {
+    slug: 'energy-utilities',
+    intro:
+      'Power stations, gas networks and water works hold chemicals in bulk, from fuels to water treatment chemicals. Quantity is what brings in the major-accident rules. The everyday duties are those of any employer that uses hazardous chemicals, and water utilities have a rule of their own for treatment chemicals.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Seveso III, workplace directives, REACH and the Drinking Water Directive',
+        rules: [
+          EU_SEVESO_SCOPE,
+          EU_SEVESO_DUTIES,
+          EU_ATEX,
+          { title: 'Treatment chemicals for drinking water', text: 'Member States ensure that treatment chemicals and filter media that come into contact with water intended for human consumption do not compromise the protection of human health, adversely affect the colour, odour or taste of the water, unintentionally enhance microbial growth, or contaminate the water more than the intended purpose requires. Their purity is assessed and their quality guaranteed, using the relevant European standards and without prejudice to the Biocidal Products Regulation.', src: { cite: 'Directive (EU) 2020/2184, Article 12(1) and (3)', url: DRINKING_WATER } },
+          { ...EU_ORES, title: 'Natural gas, crude oil and coal: no registration' },
+          EU_DOWNSTREAM_MEASURES,
+          EU_WORK_ASSESSMENT,
+          EU_WORK_INFORMATION,
+          EU_WORK_CONTAINERS,
+          EU_STORAGE_SIGNS,
+        ],
+      },
+      { region: 'UK', regime: 'COMAH, COSHH and UK REACH', rules: [UK_COMAH, UK_COSHH_ASSESSMENT, UK_SDS] },
+      {
+        region: 'US',
+        regime: 'OSHA process safety management, EPA risk management and EPCRA',
+        rules: [US_PSM, US_RMP, US_TIER2, US_WRITTEN_PROGRAM, US_WORKPLACE_LABELS, US_HCS_DATES],
+      },
+    ],
+    sdsHeading: 'Safety data sheets at a plant or a utility',
+    sdsIntro:
+      'The safety data sheet is where a site starts: it identifies the hazards that the major-accident notification, the process safety information and the inventory reports ask about.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_WORK_ACCESS, EU_SDS_UPDATE, US_SDS_ACCESS],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'When is a site a Seveso establishment?', a: 'When dangerous substances are present in quantities at or above those of Annex I to Directive 2012/18/EU: Column 2 for a lower-tier establishment, Column 3 for an upper-tier one (Article 3). The operator notifies the competent authority and draws up a major-accident prevention policy; an upper-tier operator also produces a safety report.' },
+      { q: 'Can safety data sheets be used for OSHA process safety information?', a: 'Yes, for the information on the hazards of the chemicals in the process, to the extent the sheets contain the information the paragraph requires (note to 29 CFR 1910.119(d)(1)).' },
+      { q: 'What does EU law require of chemicals used to treat drinking water?', a: 'Article 12 of Directive (EU) 2020/2184: they must not compromise the protection of human health, affect colour, odour or taste, unintentionally enhance microbial growth, or contaminate the water more than the intended purpose requires. Purity is assessed and quality guaranteed, without prejudice to the Biocidal Products Regulation.' },
+    ],
+  },
+
+  {
+    slug: 'government-public-sector',
+    intro:
+      'Public bodies are employers: depots, road and water services, laboratories and workshops use the same chemicals as private ones. EU workplace law covers the public sector by name, with a narrow carve-out for the armed forces, the police and civil protection. In the United States the OSH Act does not treat States and their subdivisions as employers; federal agencies follow OSHA standards under rules of their own, and State plans cover public employees.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Workplace directives, REACH and CLP',
+        rules: [
+          EU_OSH_SCOPE,
+          EU_WORK_HAZARDOUS_AGENT,
+          EU_WORK_ASSESSMENT,
+          EU_WORK_INFORMATION,
+          EU_WORK_CONTAINERS,
+          EU_DOWNSTREAM_MEASURES,
+          { title: 'Defence exemptions', text: 'Member States may allow exemptions from REACH and from CLP in specific cases for certain substances or mixtures, where necessary in the interests of defence.', src: { cite: 'REACH, Article 2(3); CLP, Article 1(4)', url: REACH } },
+          { title: 'Military sites and the major-accident rules', text: 'The Seveso III Directive does not apply to military establishments, installations or storage facilities.', src: { cite: 'Directive 2012/18/EU, Article 2(2)(a)', url: SEVESO } },
+        ],
+      },
+      UK_GROUP_WORK,
+      {
+        region: 'US',
+        regime: 'OSH Act coverage of public employers; Hazard Communication Standard',
+        rules: [US_FEDERAL_AGENCIES, US_PUBLIC_EMPLOYERS, US_WRITTEN_PROGRAM, US_WORKPLACE_LABELS, US_TRAINING, US_HCS_DATES],
+      },
+    ],
+    sdsHeading: 'Safety data sheets in a public body',
+    sdsIntro:
+      'A public body that buys a hazardous chemical is a recipient like any other: the supplier owes the sheet, and the employer makes it available to the people who use the product.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_WORK_ACCESS, EU_SDS_LANGUAGE, US_SDS_ACCESS],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does EU chemical safety law at work apply to public employers?', a: 'Yes. The Framework Directive 89/391/EEC applies to all sectors of activity, both public and private. It is not applicable only where characteristics peculiar to certain specific public service activities, such as the armed forces or the police, or to certain civil protection activities inevitably conflict with it (Article 2).' },
+      { q: 'Does OSHA cover state and local government workers?', a: 'The OSH Act’s definition of employer excludes the United States and any State or political subdivision of a State. A State plan approved under the Act has to contain assurances of an occupational safety and health program for all employees of public agencies of the State and its political subdivisions (29 CFR 1975.5(a)).' },
+      { q: 'Do US federal agencies follow OSHA standards?', a: 'Each agency head complies with all occupational safety and health standards issued under section 6 of the OSH Act, or with alternate standards issued under the federal employee program rules (29 CFR 1960.16).' },
+    ],
+  },
+
+  {
+    slug: 'education',
+    intro:
+      'A school or a university is a workplace for its staff, and its laboratories hold reagents that arrive with hazard labels and safety data sheets. Research has exemptions of its own in REACH and CLP, and young people in vocational training are protected by a separate directive. In the United States the Laboratory standard covers laboratory employers, and EPA has an alternative set of hazardous waste rules for academic laboratories.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Workplace directives, the Young Workers Directive, REACH and CLP',
+        rules: [
+          { ...EU_OSH_SCOPE, title: 'Schools and universities are workplaces' },
+          EU_WORK_ASSESSMENT,
+          EU_WORK_INFORMATION,
+          EU_WORK_CONTAINERS,
+          { title: 'Young people and harmful chemical agents', text: 'For persons under 18 in an employment relationship, Member States prohibit work involving harmful exposure to agents that are toxic, carcinogenic, cause heritable genetic damage or harm to the unborn child, or in any other way chronically affect human health. They may authorise derogations for adolescents where indispensable for their vocational training, provided the work is done under the supervision of a competent person.', src: { cite: 'Directive 94/33/EC, Articles 2(1) and 7(2) and (3)', url: YOUNG_WORKERS } },
+          EU_RESEARCH_CLP,
+          EU_RESEARCH_EXEMPT,
+        ],
+      },
+      UK_GROUP_WORK,
+      {
+        region: 'US',
+        regime: 'OSHA Laboratory standard, Hazard Communication Standard and EPA rules for academic laboratories',
+        rules: [
+          { title: 'The Laboratory standard', text: 'The standard applies to all employers engaged in the laboratory use of hazardous chemicals. Where hazardous chemicals are used in the workplace, the employer develops and carries out a written Chemical Hygiene Plan.', src: { cite: '29 CFR 1910.1450(a) and (e)(1)', url: cfr(29, '1910.1450') } },
+          { title: 'Labels and safety data sheets in the laboratory', text: 'Labels on incoming containers of hazardous chemicals are not removed or defaced. Safety data sheets received with incoming shipments are kept and are readily accessible to laboratory employees.', src: { cite: '29 CFR 1910.1450(h)(1)', url: cfr(29, '1910.1450') } },
+          { ...US_PUBLIC_EMPLOYERS, title: 'Public schools and the OSH Act' },
+          { title: 'Hazardous waste in academic laboratories', text: 'Subpart K of 40 CFR part 262 gives eligible academic entities that choose it, and notify, alternative requirements for determining and accumulating hazardous waste in their laboratories. Containers of unwanted material are labelled with the words “unwanted material”, or another term used consistently, and with enough information to alert emergency responders to the contents, such as the name of the chemical.', src: { cite: '40 CFR 262.201(a) and 262.206(a)(1)', url: cfr(40, '262.206') }, service: 'label_artwork' },
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Safety data sheets in a school or a university',
+    sdsIntro:
+      'A teaching laboratory is on the receiving end: the supplier owes the sheet, and the school keeps it where staff can reach it.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_WORK_ACCESS, EU_SDS_LANGUAGE],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does chemical safety law at work apply to schools?', a: 'In the EU the Framework Directive 89/391/EEC applies to all sectors of activity, public and private, and names educational activity (Article 2(1)); Directive 98/24/EC adds the risk assessment and the information duties for hazardous chemical agents.' },
+      { q: 'May apprentices under 18 work with hazardous chemicals?', a: 'Directive 94/33/EC has Member States prohibit work involving harmful exposure to toxic, carcinogenic or similarly harmful agents for young people. Derogations may be authorised for adolescents where indispensable for their vocational training, under the supervision of a competent person (Article 7(2) and (3)).' },
+      { q: 'How does a US university label waste chemicals in a teaching laboratory?', a: 'An eligible academic entity that has opted into Subpart K labels containers with the words “unwanted material”, or another term it uses consistently, and with enough information to alert emergency responders to the contents (40 CFR 262.206(a)(1)).' },
+      { q: 'Does CLP apply to chemicals made and used inside a university laboratory?', a: 'Not to substances and mixtures for scientific research and development that are not placed on the market, provided they are used under controlled conditions in accordance with workplace and environmental legislation (CLP, Article 1(2)(d)).' },
+    ],
+  },
+
+  {
+    slug: 'agriculture-farming',
+    intro:
+      'A farm is a professional user of plant protection products. EU law asks for training and a certificate, for use as the label says, for records of every application and for safe handling and storage. Other chemicals on the farm that are classified as hazardous arrive with labels and safety data sheets as anywhere else. In the United States the Worker Protection Standard puts the safety data sheet of each pesticide applied on display for workers.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Sustainable Use Directive 2009/128/EC and Regulation (EC) No 1107/2009',
+        rules: [
+          { title: 'Who is a professional user', text: 'Any person who uses pesticides in the course of their professional activities, including operators, technicians, employers and self-employed people, in farming and in other sectors.', src: { cite: 'Directive 2009/128/EC, Article 3(1)', url: SUD } },
+          { title: 'Training and certificates', text: 'Member States ensure that professional users, distributors and advisors have access to initial and additional training, and run certification systems. A certificate is evidence of sufficient knowledge of the subjects listed in Annex I to the Directive.', src: { cite: 'Directive 2009/128/EC, Article 5(1) and (2)', url: SUD }, service: 'training_delivery' },
+          { title: 'Buying products for professional use', text: 'Sales of pesticides authorised for professional use are restricted to persons who hold a certificate. Distributors have enough certified staff available at the time of sale to inform customers about use, health and environmental risks and safety instructions.', src: { cite: 'Directive 2009/128/EC, Article 6(1) and (2)', url: SUD } },
+          { title: 'Use as the label says', text: 'Plant protection products are used properly: in line with the principles of good plant protection practice and with the conditions specified on the labelling, and in compliance with the Sustainable Use Directive and the general principles of integrated pest management.', src: { cite: 'Regulation (EC) No 1107/2009, Article 55', url: PPP } },
+          { title: 'Records of use', text: 'Professional users keep, for at least 3 years, records of the plant protection products they use, with the name of the product, the time and the dose of application, and the area and the crop. They make the information available to the competent authority on request.', src: { cite: 'Regulation (EC) No 1107/2009, Article 67(1)', url: PPP } },
+          EU_PPP_ELECTRONIC_RECORDS,
+          { title: 'Handling and storage', text: 'Member States adopt measures so that storage, handling, dilution and mixing of pesticides before application, the handling of packaging and remnants, the disposal of tank mixtures and the cleaning of equipment by professional users do not endanger human health or the environment. Storage areas for pesticides for professional use are built so as to prevent unwanted releases.', src: { cite: 'Directive 2009/128/EC, Article 13(1) and (3)', url: SUD } },
+          EU_WORK_ASSESSMENT,
+          EU_WORK_INFORMATION,
+        ],
+      },
+      {
+        region: 'UK',
+        regime: 'Plant Protection Products (Sustainable Use) Regulations 2012 and COSHH',
+        rules: [
+          UK_PPP_CERTIFICATE,
+          UK_PPP_SALES,
+          UK_COSHH_ASSESSMENT,
+        ],
+      },
+      {
+        region: 'US',
+        regime: 'EPA Worker Protection Standard (40 CFR part 170), FIFRA and OSHA',
+        rules: [
+          { title: 'Worker Protection Standard', text: 'Agricultural employers and commercial pesticide handler employers provide specific information and protections to workers, handlers and other persons when pesticides are used on agricultural establishments in the production of agricultural plants.', src: { cite: '40 CFR 170.301', url: cfr(40, '170.301') } },
+          { title: 'The safety data sheet on display', text: 'For each pesticide product applied, the pesticide application and hazard information includes a copy of the safety data sheet, the product name, EPA registration number and active ingredients, the crop or site treated, the dates and times of application and the restricted-entry interval. It is displayed no later than 24 hours after the end of the application and until at least 30 days after the end of the last applicable restricted-entry interval, and the agricultural employer retains it for two years after that interval expires.', src: { cite: '40 CFR 170.311(b)(1), (5) and (6)', url: cfr(40, '170.311') } },
+          { title: 'Worker training', text: 'Before a worker performs any task in a treated area where, within the last 30 days, a pesticide product has been used or a restricted-entry interval has been in effect, the agricultural employer ensures that the worker has been trained within the last 12 months.', src: { cite: '40 CFR 170.401(a)', url: cfr(40, '170.401') }, service: 'training_delivery' },
+          { title: 'Restricted use pesticides', text: 'It is unlawful to make available for use, or to use, a pesticide classified for restricted use other than in accordance with the requirements of 40 CFR part 171. A person is a certified applicator only with a certification issued under an approved plan and currently valid in the jurisdiction.', src: { cite: '40 CFR 171.1(b)', url: cfr(40, '171.1') } },
+          { title: 'Hazard communication on farms', text: 'The Hazard Communication Standard is one of the standards of 29 CFR part 1910 that apply to agricultural operations.', src: { cite: '29 CFR 1928.21(a)(5)', url: cfr(29, '1928.21') } },
+          US_PESTICIDE_HCS_LABEL,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Safety data sheets on a farm',
+    sdsIntro:
+      'The label of a plant protection product is the document the user has to follow. The safety data sheet stands beside it: the supplier owes it for a hazardous product, and in the United States the employer displays it after each application.',
+    sds: [EU_SDS_WHEN, EU_SDS_ON_REQUEST, EU_WORK_ACCESS, EU_SDS_LANGUAGE],
+    dates: [...DATES_PPP_RECORDS, ...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Does a farmer need a certificate to buy or use pesticides?', a: 'Under Directive 2009/128/EC Member States restrict sales of pesticides authorised for professional use to persons who hold a certificate (Article 6(2)) and run the certification systems (Article 5(2)). In Great Britain no person may use a product authorised for professional use without a specified certificate, unless working under supervision (S.I. 2012/1657, regulation 8).' },
+      { q: 'What records of pesticide use does a farm keep in the EU?', a: 'For at least 3 years: the name of the plant protection product, the time and the dose of application, and the area and the crop (Regulation (EC) No 1107/2009, Article 67(1)). Since 1 January 2026 the records are kept electronically in a machine-readable format (Implementing Regulation (EU) 2023/564).' },
+      { q: 'Does a US farm have to keep safety data sheets for pesticides?', a: 'Under the Worker Protection Standard a copy of the safety data sheet is part of the pesticide application and hazard information displayed for each product applied, from no later than 24 hours after the application until at least 30 days after the restricted-entry interval ends, and retained for two years (40 CFR 170.311(b)).' },
+      { q: 'Does OSHA’s Hazard Communication Standard apply to agriculture?', a: 'Yes: 29 CFR 1928.21(a)(5) lists it among the part 1910 standards that apply to agricultural operations. A pesticide labelled under FIFRA does not need the OSHA label as well (29 CFR 1910.1200(b)(5)(i)).' },
+    ],
+  },
+
+  {
+    slug: 'hospitality-facility-services',
+    intro:
+      'Hotels, restaurants, cleaning contractors and facility managers work with professional cleaning products and disinfectants, often decanted into smaller containers. The duties are those of an employer that uses hazardous chemicals: assess the risk, train the staff, keep the safety data sheets within reach and keep containers identifiable. Biocidal products are used as their authorisation and label say.',
+    groups: [
+      {
+        region: 'EU',
+        regime: 'Workplace directives, REACH and the Biocidal Products Regulation',
+        rules: [EU_WORK_ASSESSMENT, EU_WORK_INFORMATION, EU_WORK_CONTAINERS, EU_WORK_UNMARKED, EU_STORAGE_SIGNS, EU_DOWNSTREAM_MEASURES, EU_BIOCIDE_USE],
+      },
+      UK_GROUP_WORK,
+      {
+        region: 'US',
+        regime: 'OSHA Hazard Communication Standard',
+        rules: [
+          US_CONSUMER_PRODUCTS,
+          { title: 'Food and drink served on the premises', text: 'The standard does not apply to food or alcoholic beverages that are sold, used or prepared in a retail establishment such as a grocery store, restaurant or drinking place, or to foods intended for personal consumption by employees at work.', src: { cite: '29 CFR 1910.1200(b)(6)(vi)', url: HCS } },
+          US_WRITTEN_PROGRAM,
+          US_WORKPLACE_LABELS,
+          US_TRAINING,
+          US_HCS_DATES,
+        ],
+      },
+    ],
+    sdsHeading: 'Safety data sheets for cleaning and facility chemicals',
+    sdsIntro:
+      'A professional cleaning product classified as hazardous comes with a safety data sheet. A product bought off the shelf may come without one, and a professional user can still ask for it.',
+    sds: [EU_SDS_WHEN, EU_SDS_PUBLIC, EU_SDS_ON_REQUEST, EU_WORK_ACCESS, EU_SDS_LANGUAGE, US_SDS_ACCESS],
+    dates: [...DATES_CLP, ...DATES_HCS],
+    faq: [
+      { q: 'Do spray bottles filled from a larger container need a label?', a: 'In the EU, containers used at work for hazardous substances or mixtures carry the relevant CLP pictograms, except containers used for brief periods or with frequently changing contents where information or training gives the same protection (Directive 92/58/EEC, Annex III). In the United States a portable container needs no label only when it is for the immediate use of the employee who filled it (29 CFR 1910.1200(f)(8)).' },
+      { q: 'Does a hotel need safety data sheets for household cleaning products?', a: 'In the United States the Hazard Communication Standard does not apply to a consumer product where the employer can show it is used as the manufacturer intended and with exposure no greater than consumers could reasonably experience (29 CFR 1910.1200(b)(6)(ix)). In the EU a hazardous product sold to the general public need not come with a sheet, but a downstream user can ask for one and then it has to be supplied (REACH, Article 31(4)).' },
+      { q: 'Do cleaning staff have a right to see the safety data sheet?', a: 'Yes. Under REACH workers and their representatives are granted access by their employer to the information in the safety data sheets for the products they use (Article 35), and Directive 98/24/EC requires access to any safety data sheet provided by the supplier (Article 8(1)).' },
     ],
   },
 ]
