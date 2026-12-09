@@ -22,7 +22,7 @@
  */
 import {
   DIRECTORY_BASE, JURISDICTION_SHORT, accreditationText, buildCard, categoryBySlug, countryName, effectiveTier, entryHref,
-  formatDate, jurisdictionsOf, outboundLink, ownerStated, printable, serviceScopeText,
+  formatDate, jurisdictionsOf, languageFacts, languageText, outboundLink, ownerStated, printable, serviceScopeText,
   type CardModel, type DirectoryEntry, type DirectoryFact, type FactKind,
 } from './directoryModel'
 
@@ -150,9 +150,9 @@ export function compareCells(card: CardModel, source: (url: string) => number): 
   const juris = jurisdictionsOf({ ...card, facts: { ...f, jurisdiction: jurisFacts } } as CardModel)
   put('covers', juris.map((j, i) => item(JURISDICTION_SHORT[j] ?? j, jurisFacts[0], i === 0)))
 
-  // Languages: the documents line of the card (v2 facts carry a role; old facts have none).
-  const lang = shown('language').find((x) => !x.label || x.label === 'documents') ?? null
-  if (lang) put('languages', [item(lang.value.replace(/\s*\(no count stated\)/i, ''), lang)])
+  // Languages: the same line as the card — documents, then interface (languageFacts, s128).
+  const langs = languageFacts(f.language)
+  if (langs.length) put('languages', langs.map((x) => item(languageText(x), x)))
 
   const model = one('pricing_model')
   if (model) put('pricing', [item(card.fromPrice ? `${model.value} · from ${card.fromPrice}` : model.value, model)])

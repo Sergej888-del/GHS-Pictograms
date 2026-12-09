@@ -27,7 +27,8 @@ import { industryNav } from '../lib/directoryIndustryNav'
 import {
   type CardModel, type FactKind, AFFILIATE_NOTE, ALSO_IN_NOTE, CLAIMED_NOTE, LISTED_NOTE, LOGO_BASE, SCREENSHOT_BASE, OWNER_FACT_NOTE,
   JURISDICTION_SHORT, REGULATION_LABEL, SOURCE_KIND_LABEL, TAG_LABEL, accentClassOfCategory, accreditationText, serviceScopeText, categoryBySlug, categoryHref, countryName, effectiveTier, entryHref,
-  first, formatDate, hqTokensOf, jurisdictionsOf, opsTokensOf, outboundLink, ownerProfileShown, ownerStated, printable, serviceTokensOf,
+  first, formatDate, hqTokensOf, jurisdictionsOf, languageFacts, languageText, opsTokensOf, outboundLink, ownerProfileShown, ownerStated,
+  printable, serviceTokensOf,
 } from '../lib/directoryModel'
 import { geoSearchWords } from '../lib/directoryGeo'
 
@@ -54,8 +55,8 @@ const contact = shown.contact && e.contact_url ? e.contact_url : null
 const ownerConfirmed = tier !== 'listed' ? formatDate(e.owner_confirmed_on ?? e.claimed_on) : ''
 const country = countryName(e.hq_country)
 const juris = jurisdictionsOf(card)
-// s112: v2 language facts carry a role; the card's Languages line is about documents (old facts have no role)
-const lang = (f.language ?? []).find((x) => !x.label || x.label === 'documents') ?? null
+// s112: v2 language facts carry a role. s128: the Languages line prints documents, then interface (languageFacts)
+const langs = languageFacts(f.language)
 const deployment = first(card, 'deployment')
 const pricingModel = first(card, 'pricing_model')
 const pricingStatement = first(card, 'pricing_statement')
@@ -127,7 +128,6 @@ function quoteText(q: string | null): string {
 // ⚠ Пометка о юрисдикциях — не всегда дословная цитата вендора (часто перечень стран со страницы),
 // поэтому без кавычек. «(no count stated)» — наша служебная оговорка, читателю она не нужна.
 const claimText = claim ? claim.value.replace(/^named:\s*/i, 'Countries named: ') : null
-const langText = lang ? lang.value.replace(/\s*\(no count stated\)/i, '') : null
 const closedBadge = e.closed_on ? 'Closed ' + formatDate(e.closed_on) : 'Closed'
 const jurisData = juris.map((j) => (JURISDICTION_SHORT[j] ?? j).toLowerCase().replace(/\s+/g, '-')).join(' ')
 // s108 (A1): токены для фильтров «Based in» (штаб-квартира) и «Operates in» (подтверждённые рынки) — см. directoryModel.
@@ -258,9 +258,10 @@ const hasDetails =
       <div>
         <dt>Languages</dt>
         <dd>
-          {lang ? langText : <span class="dir-none">not stated</span>}
-          {lang && <a class="dir-src" href={lang.source_url} rel={src} target="_blank">source</a>}
-          {lang && ownerStated(lang) && <Fragment set:html={STATED} />}
+          {langs.length === 0 && <span class="dir-none">not stated</span>}
+          {langs.map((x, i) => (
+            <Fragment>{i > 0 && ' · '}{languageText(x)}<a class="dir-src" href={x.source_url} rel={src} target="_blank">source</a>{ownerStated(x) && <Fragment set:html={STATED} />}</Fragment>
+          ))}
         </dd>
       </div>
       <div>

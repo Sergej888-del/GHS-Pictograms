@@ -743,6 +743,24 @@ export const RESPONSIBILITY_ORDER = [
   'data_disclaimer',
 ] as const
 
+/**
+ * s128: the Languages line of a card and of the comparison table — the documents fact (old facts have no role), then
+ * the interface fact, each with its own source and, if the owner gave it, «stated by the vendor». Until s128 the line
+ * printed the documents fact only: 22 listings that name only an interface or website language read «not stated»,
+ * and an owner's interface fact could not print at all (Kalium #388, fact 8509; lesson of SQL 137).
+ */
+export function languageFacts(rows: readonly DirectoryFact[] | undefined): DirectoryFact[] {
+  const shown = (rows ?? []).filter(printable)
+  const docs = shown.find((x) => !x.label || x.label === 'documents')
+  const ui = shown.find((x) => x.label === 'interface')
+  return [docs, ui].filter((x): x is DirectoryFact => x != null)
+}
+
+/** A language fact as the Languages line prints it: «(no count stated)» is our own note, the reader does not need it. */
+export function languageText(f: Pick<DirectoryFact, 'value'>): string {
+  return f.value.replace(/\s*\(no count stated\)/i, '')
+}
+
 /** «39+ languages (reports)» → «39+ languages»; без числа — «Multilingual». Для таблицы. */
 export function languageShort(value: string | null | undefined): string | null {
   if (!value) return null
