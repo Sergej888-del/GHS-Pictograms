@@ -169,9 +169,18 @@ export function initCompareBar(): void {
   // The cookie banner (GoogleAnalytics.astro, #cookie-consent-banner) is fixed to the same edge and lies above
   // everything until the visitor answers it: the bar stands on top of it, not under it. The banner is a direct child
   // of <body>, added and removed by script, so a childList observer on <body> is enough.
+  // The banner changes height after it is added (its text re-wraps when fonts load or the width changes), so its size
+  // is watched while it is on the page: measured once, the bar ended 9 px under it on production (s125c).
+  let watched: HTMLElement | null = null
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(() => lift()) : null
   function lift(): void {
     const banner = document.getElementById('cookie-consent-banner')
-    bar!.style.bottom = banner ? `${banner.offsetHeight}px` : ''
+    if (banner !== watched) {
+      if (sizes && watched) sizes.unobserve(watched)
+      if (sizes && banner) sizes.observe(banner)
+      watched = banner
+    }
+    bar!.style.bottom = banner ? `${Math.ceil(banner.getBoundingClientRect().height)}px` : ''
   }
   try { new MutationObserver(lift).observe(document.body, { childList: true }) } catch { /* the bar still works */ }
   window.addEventListener('resize', lift)
