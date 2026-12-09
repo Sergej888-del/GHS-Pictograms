@@ -98,9 +98,14 @@ function normWords(s: string): string {
     .trim()
 }
 
-/** Числа без разделителей тысяч: «1,499» / «1 499» / «1.499,00» → «1499». */
+/**
+ * Числа без разделителей тысяч: «1,499» / «1 499» / «1.499,00» → «1499».
+ * s128: a space-like separator joins digit groups only when the digits before it are not a decimal part. In a price
+ * table read as text («100–450 $6.50 500–950») the old rule glued «6.50» to the next range into «6.50500», so USD 6.50
+ * (Data Sheet Solutions #370, fact 8077) was never found from October to December.
+ */
 function normNumbers(s: string): string {
-  return s.replace(/(\d)[,\u00a0\u202f '](?=\d{3}(?!\d))/g, '$1')
+  return s.replace(/(\d)(?:,|(?<![.,]\d+)[\u00a0\u202f '])(?=\d{3}(?!\d))/g, '$1')
 }
 
 function priceFound(evidence: string, text: string): boolean {
