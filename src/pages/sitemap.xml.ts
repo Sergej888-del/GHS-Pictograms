@@ -19,6 +19,7 @@ import { CATEGORIES, SUBCATEGORIES, categoryHref, entryHref, entryIndexable, sub
 import { loadDirectory } from '../lib/directoryData';
 import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../lib/directoryIndustries';
 import { MAP_HREF } from '../lib/directoryMap';
+import { builtImports, importHref } from '../lib/directoryImport';
 import { emergencyPageExists } from '../lib/emergencyData';
 // s114: the report preview joins the sitemap only once it is public (same flag that drops its noindex) and built
 // (a snapshot with section G exists) — the same loadAiGapView that decides getStaticPaths of /reports/[issue].
@@ -353,6 +354,8 @@ async function fetchDirectorySitemapEntries() {
     ...industries.map((x) => ({ url: industryHref(x.industry.slug), changefreq: 'weekly', priority: '0.7' })),
     // s124: the market map stands on the industry pages, so it is listed while at least one of them is built
     ...(industries.length ? [{ url: MAP_HREF, changefreq: 'weekly', priority: '0.7' }] : []),
+    // s131: import pages - every market at or above the threshold (the same function the page uses)
+    ...builtImports(entries, facts).map((x) => ({ url: importHref(x.page.slug), changefreq: 'weekly', priority: '0.7' })),
     ...CATEGORIES.map((c) => ({ url: categoryHref(c.slug), changefreq: 'weekly', priority: '0.75' })),
     // s96: четыре подраздела услуг — свои страницы под «sds translation services», «sds authoring services»
     ...SUBCATEGORIES.map((s) => ({ url: subcategoryHref(s.slug), changefreq: 'weekly', priority: '0.7' })),

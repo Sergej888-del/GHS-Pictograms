@@ -1590,3 +1590,64 @@ html.dir-cmp-open body { padding-bottom: 76px; }
   .dir-cmp-table[data-cmp-cols='3'] { min-width: 790px; }
   .dir-cmp-table[data-cmp-cols='4'] { min-width: 1020px; }
 }
+
+/* s131: import pages (/directory/import-eu/). Cards, trays, dates and questions are those of the industry pages; only
+   what is new stands here: the table of duties, the role in front of a quoted line, the "Also states" chips, the fees. */
+.dir-imp-routes { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.dir-imp-h3 { margin: 34px 0 12px; font-family: var(--font-heading); font-size: 19px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); }
+.dir-table-duty { min-width: 820px; }
+.dir-table-duty td { vertical-align: top; }
+.dir-table-duty td.c-duty { max-width: 260px; font-weight: 600; color: var(--ink); }
+.dir-table-duty td:last-child { max-width: 270px; }
+.dir-table-duty td:last-child .dir-src { margin-left: 0; white-space: normal; }
+.dir-table-duty tr.is-moved td.c-duty { box-shadow: inset 3px 0 0 var(--teal-600); }
+.dir-table-duty tr.is-stays td.c-duty { box-shadow: inset 3px 0 0 var(--acc-pict); }
+.dir-imp-move {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.dir-table-duty tr.is-moved .dir-imp-move { border: 1px solid var(--teal-200); background: var(--verdict-ok-bg); color: var(--verdict-ok-ink); }
+.dir-table-duty tr.is-stays .dir-imp-move { border: 1px solid var(--acc-pict-border); background: var(--acc-pict-soft); color: var(--acc-pict-ink); }
+
+.dir-table-imp { min-width: 1000px; }
+.dir-table-imp td { vertical-align: top; }
+.dir-table-imp td.c-name { max-width: 250px; }
+.dir-table-imp td.c-said { min-width: 390px; max-width: 460px; }
+.dir-table-imp .dir-ind-said { margin-bottom: 7px; }
+.dir-imp-role {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 1px 8px;
+  border: 1px solid var(--line-b);
+  border-radius: 6px;
+  background: var(--bg-a);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.dir-imp-role.is-or { border-color: var(--teal-200); background: var(--teal-50); color: var(--teal-700); }
+.dir-imp-out { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.dir-imp-also { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 5px; max-width: 230px; }
+.dir-imp-also li { padding: 1px 7px; border: 1px solid var(--line-b); border-radius: 6px; background: #ffffff; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+
+.dir-imp-fees { max-width: 720px; }
+.dir-table-fees { min-width: 0; }
+.dir-table-fees .c-eur { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dir-table-fees td.c-eur { font-weight: 700; color: var(--ink); }
+.dir-imp-notes { list-style: disc; margin: 16px 0 0; padding: 0 0 0 20px; max-width: 860px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.dir-imp-notes li { margin: 0 0 8px; }
+.dir-imp-notes .dir-src, .dir-imp-fee-src .dir-src { margin-left: 0; white-space: normal; }
+/* the longest service name made the filter wider than a phone: on every list page with a Service filter, not only here */
+.dir-filters label { max-width: 100%; }
+.dir-filters select { max-width: 100%; }
+@media (max-width: 560px) {
+  .dir-table-fees th, .dir-table-fees td { padding-left: 8px; padding-right: 8px; }
+}

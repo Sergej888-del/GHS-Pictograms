@@ -9,9 +9,12 @@
 import { BRANCHES } from '../lib/labelMakerHub'
 import { AUTHOR_LINKEDIN } from '../lib/siteIdentity'
 import { industryNav } from '../lib/directoryIndustryNav'
+import { importNav } from '../lib/directoryImportNav'
 
 // s121: the industry pages in the footer of every page - their only inbound link was one line on the directory home.
 const indNav = await industryNav()
+// s131: import pages of the directory, only the built ones.
+const impNav = await importNav()
 // s122: with the second wave the list outgrew a footer column. The footer names the pages with the most providers and
 // links the hub; the header dropdown still names every page, on every page.
 const FOOTER_INDUSTRIES = 8
@@ -82,6 +85,7 @@ const indFooter = [...indNav.items].sort((x, y) => y.n - x.n).slice(0, FOOTER_IN
       <a href="/compliance/clp/">EU CLP</a>
       <a href="/compliance/reach/">REACH</a>
       <a href="/compliance/svhc/">SVHC</a>
+      {impNav.map((i) => <a href={i.href} data-sf-import={i.slug}>{i.short}</a>)}
       {/* s94: страница errata — главный исследовательский актив сайта (статья LinkedIn, письма,
           корриджендумы 09.2026), а вход в неё был только со столпа CLP и /about/. */}
       <a href="/compliance/clp-translation-errors/">Annex VI language errors</a>

@@ -93,6 +93,13 @@ import {
   INDUSTRIES as DIR_INDUSTRIES, INDUSTRY_MIN_ENTRIES as DIR_INDUSTRY_MIN, builtIndustries as dirBuiltIndustries, industryHref as dirIndustryHref,
 } from '../src/lib/directoryIndustries'
 import { INDUSTRY_RULES as DIR_INDUSTRY_RULES, RULES_CHECKED as DIR_RULES_CHECKED, ruleCount as dirRuleCount, rulesProblems as dirRulesProblems } from '../src/lib/directoryIndustryRules'
+// s131: import pages - the same functions and the same requirements the page is built with
+import {
+  IMPORT_MIN_ENTRIES as DIR_IMPORT_MIN, IMPORT_PAGES as DIR_IMPORT_PAGES, builtImports as dirBuiltImports, importHref as dirImportHref,
+} from '../src/lib/directoryImport'
+import {
+  IMPORT_RULES as DIR_IMPORT_RULES, IMPORT_RULES_CHECKED as DIR_IMPORT_CHECKED, importRuleCount as dirImportRuleCount, importRulesProblems as dirImportRulesProblems,
+} from '../src/lib/directoryImportRules'
 import { MAP_HREF as DIR_MAP_HREF, buildMap as dirBuildMap, cellKey as dirMapCellKey, mapProblems as dirMapProblems } from '../src/lib/directoryMap'
 import {
   COMPARE_DATA_HREF as DIR_COMPARE_DATA_HREF, COMPARE_EMPTY_NOTE as DIR_COMPARE_EMPTY_NOTE, COMPARE_HREF as DIR_COMPARE_HREF, COMPARE_MAX as DIR_COMPARE_MAX,
@@ -9241,6 +9248,116 @@ const CHECKS: Check[] = [
         headline: problems.length === 0
           ? `${built.length} industry pages (${built.map((x) => `${x.industry.slug} ${x.rows.length}`).join(' · ')}); ${quoted} quoted lines, each with its source; ${rulesStatements} regulatory statements, each with its source, read ${DIR_RULES_CHECKED}; hub, sitemap and directory home agree; header, footer and entry band name the industries on ${waysIn} pages`
           : `problems: ${problems.length}`,
+        detail: problems.slice(0, 30),
+      }
+    },
+  },
+
+  {
+    id: 'dir-import',
+    group: 'Directory',
+    title: 'Import pages (s131): one page per market at or above the threshold; rows = live entries with a printable EU REACH service, in directory order; every quoted line, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in agree',
+    run: async () => {
+      const rows = await selectAll<{
+        id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
+        claimed_on: string | null; owner_confirmed_on: string | null; featured_until: string | null
+      }>('directory_entries', 'id, slug, category, state, tier, title, hq_country, claimed_on, owner_confirmed_on, featured_until', (q) => q.order('id'))
+      const rawFacts = await selectAll<any>(
+        'directory_facts', 'id, entry_id, kind, label, value, detail, evidence, confirmed, source_kind, provided_by, status', (q) => q.eq('kind', 'service_scope').order('id'))
+      const problems: string[] = []
+      const SITE_URL = 'https://ghspictograms.com'
+      const ordered = dirOrderEntries(rows.filter((r) => r.state === 'live').map((r) => ({ ...r, tier: r.tier as any })))
+      const built = dirBuiltImports(ordered as any, rawFacts as any)
+      const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
+      for (const p of dirImportRulesProblems()) problems.push(`rules data: ${p}`)
+      for (const p of DIR_IMPORT_PAGES) {
+        if (DIR_CATEGORIES.some((c) => (c.slug as string) === p.slug)) problems.push(`a category is named "${p.slug}": it would collide with the import page`)
+        if (!DIR_IMPORT_RULES.some((r) => r.slug === p.slug)) problems.push(`${p.slug}: no requirements in directoryImportRules`)
+        if (built.some((x) => x.page.slug === p.slug)) continue
+        if (readPage(`directory/${p.slug}/index.html`)) problems.push(`${p.slug}: built below the threshold of ${DIR_IMPORT_MIN}`)
+        if (sitemap.includes(`<loc>${SITE_URL}${dirImportHref(p.slug)}</loc>`)) problems.push(`${p.slug}: below the threshold but in the sitemap`)
+      }
+
+      const summary: string[] = []
+      for (const { page, rows: want } of built) {
+        const rel = `directory/${page.slug}`
+        const html = readPage(`${rel}/index.html`)
+        if (!html) { problems.push(`no ${rel}/`); continue }
+        const href = dirImportHref(page.slug)
+        if (!html.includes(`rel="canonical" href="${SITE_URL}${href}"`)) problems.push(`${rel}: canonical is not its own address`)
+        if (/<meta[^>]+name="robots"[^>]+content="noindex/i.test(html)) problems.push(`${rel}: noindex`)
+        if (!sitemap.includes(`<loc>${SITE_URL}${href}</loc>`)) problems.push(`${rel}: not in the sitemap`)
+        if (!html.includes(DIR_ORDER_NOTE)) problems.push(`${rel}: ORDER_NOTE is not printed verbatim`)
+        if (!html.includes('data-dir-principle')) problems.push(`${rel}: no "Listed, not ranked"`)
+
+        // Rows: exactly the expected entries, each once, in directory order, with the facts that put them there.
+        const chunks = html.split('<tr').slice(1).filter((c) => c.slice(0, c.indexOf('>') + 1).includes('data-imp-row='))
+        const ids = chunks.map((c) => Number(c.match(/data-imp-row="(\d+)"/)?.[1]))
+        if (ids.join(',') !== want.map((r) => r.entry.id).join(',')) problems.push(`${rel}: rows ${ids.length}, database gives ${want.length} (or the order differs)`)
+        let quoted = 0
+        chunks.forEach((c, i) => {
+          const w = want[i]
+          if (!w) return
+          const row = c.slice(0, c.indexOf('</tr>'))
+          const said = [...row.matchAll(/data-imp-said="(\d+)"/g)].map((m) => Number(m[1]))
+          if (said.join(',') !== w.said.map((x) => x.fact.id).join(',')) problems.push(`${rel}: entry #${ids[i]} shows facts «${said.join(', ')}», database gives «${w.said.map((x) => x.fact.id).join(', ')}»`)
+          const sources = (row.match(/class="dir-src" href="https?:\/\/[^"]+" rel="nofollow noopener"/g) ?? []).length
+          if (sources !== said.length) problems.push(`${rel}: entry #${ids[i]} has ${said.length} lines and ${sources} source links`)
+          // Rule 3: only a provider that says it acts as representative is marked as one.
+          const marked = /dir-imp-role is-or/.test(row)
+          if (marked !== w.acts || !row.includes(`data-imp-acts="${w.acts ? 1 : 0}"`)) problems.push(`${rel}: entry #${ids[i]} ${marked ? 'is shown as a representative, the database does not say so' : 'acts as a representative, the page does not say so'}`)
+          // The filter tokens come from every service of the entry, not only from those of this page.
+          const cardFacts = { facts: { service_scope: rawFacts.filter((f) => f.entry_id === w.entry.id).map((f) => ({ ...f, value: vocabDisplayValue(f.kind, f.value) })) } }
+          const tokens = dirServiceTokens(cardFacts as any)
+          const have = (row.match(/data-svc="([^"]*)"/)?.[1] ?? '').split(' ').filter(Boolean)
+          if ([...tokens].sort().join(' ') !== [...have].sort().join(' ')) problems.push(`${rel}: entry #${ids[i]} has filter tokens that differ from the database`)
+          quoted += said.length
+        })
+        const market = new Set(page.market)
+        const outside = want.filter((r) => (r.entry as any).hq_country && !market.has((r.entry as any).hq_country)).length
+        const flags = (html.match(/data-imp-outside(?=[\s>])/g) ?? []).length
+        if (flags !== outside) problems.push(`${rel}: ${flags} rows marked as outside the market, database gives ${outside}`)
+        if (outside > 0 && !html.includes(`data-imp-outside-note="${outside}"`)) problems.push(`${rel}: the note on head offices outside the market is missing or has another number`)
+
+        // Requirements: every statement, duty, fee and date of the data is on the page, with its source.
+        const rules = DIR_IMPORT_RULES.find((r) => r.slug === page.slug)
+        if (rules) {
+          const n = dirImportRuleCount(rules)
+          const count = (re: RegExp) => (html.match(re) ?? []).length
+          const items = count(/<li\b[^>]*\sdata-imp-rule(?=[\s>])/g)
+          const srcs = count(/<a\b[^>]*\shref="https:\/\/[^"]+"[^>]*\sdata-ind-rule-src(?=[\s>])/g)
+          if (items !== n || !html.includes(`data-imp-rules="${n}"`)) problems.push(`${rel}: ${items} statements printed, the data has ${n}`)
+          if (srcs !== n + rules.routes.length) problems.push(`${rel}: ${n} statements and ${rules.routes.length} ways, ${srcs} source links`)
+          // The number on a card of a service of this page counts the regime of the page, not every regime.
+          for (const [code, k] of [['only_representative', want.filter((r) => r.acts).length], ['registration_dossiers', want.filter((r) => r.registers).length]] as const) {
+            for (const m of html.matchAll(new RegExp(`data-imp-svc="${code}"[^>]*><strong[^>]*>(\\d+)<`, 'g'))) if (Number(m[1]) !== k) problems.push(`${rel}: a card counts ${m[1]} providers for ${code}, the regime gives ${k}`)
+          }
+          if (count(/\sdata-imp-route(?=[\s>])/g) !== rules.routes.length) problems.push(`${rel}: the ways into the market differ from the data`)
+          if (count(/\sdata-imp-duty(?=[\s>])/g) !== rules.duties.length) problems.push(`${rel}: the table of duties differs from the data`)
+          if (count(/\sdata-imp-date="\d{4}-\d{2}-\d{2}"/g) !== rules.dates.length) problems.push(`${rel}: the dates differ from the data`)
+          for (const f of rules.fees.rows) for (const v of [f.individual, f.joint]) if (!html.includes(`EUR ${v.toLocaleString('en-US')}<`)) problems.push(`${rel}: fee EUR ${v} is not printed`)
+          if (!html.includes(`data-imp-rules-checked="${DIR_IMPORT_CHECKED}"`)) problems.push(`${rel}: the date of the reading (${DIR_IMPORT_CHECKED}) is not printed`)
+          if (Number(html.match(/data-imp-faq="(\d+)"/)?.[1] ?? 0) !== rules.faq.length || !html.includes('"@type":"FAQPage"')) problems.push(`${rel}: the questions differ from the data or have no FAQPage markup`)
+        }
+
+        // Ways in: header and footer of every page, the directory home and the subsection of representatives.
+        let missing = 0
+        let seen = 0
+        for (const { html: p } of allPages()) {
+          if (!p.includes('id="nav-mobile-panel"')) continue
+          seen++
+          if (!p.includes('data-dir-cta="header-import"') || !p.includes(`data-sf-import="${page.slug}"`)) missing++
+        }
+        if (missing) problems.push(`${missing} pages without a link to ${href} in the header or the footer`)
+        const home = readPage('directory/index.html') ?? ''
+        if (!home.includes(`data-dir-hub-import="${page.slug}"`)) problems.push(`directory home: no block of ${page.slug}`)
+        const sub = readPage(`directory/${DIR_SUB_PARENT}/registration-or-pcn/index.html`) ?? ''
+        if (!sub.includes(`data-dir-sub-import="${page.slug}"`)) problems.push(`registration-or-pcn: no link to ${page.slug}`)
+        summary.push(`${page.slug}: ${want.length} providers, ${want.filter((r) => r.acts).length} representatives, ${quoted} lines with their source, ${outside} head offices outside the market; linked from ${seen} pages`)
+      }
+      return {
+        id: 'dir-import', group: 'Directory', ok: problems.length === 0,
+        headline: problems.length === 0 ? `${summary.join(' · ')}; requirements read ${DIR_IMPORT_CHECKED}` : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }
     },

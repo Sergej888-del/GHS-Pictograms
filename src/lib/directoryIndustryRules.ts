@@ -41,15 +41,15 @@ export interface IndustryRules {
 }
 
 // ── sources ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-const lex = (celex: string) => `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${celex}`
+export const lex = (celex: string) => `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${celex}`
 const cfr = (title: number, section: string) => `https://www.ecfr.gov/current/title-${title}/section-${section}`
 
 // Consolidated versions in force on RULES_CHECKED (or the act itself where the page links its consolidated text).
 const COSM = lex('02009R1223-20260518')
-const REACH = lex('02006R1907-20260622')
-const CLP = lex('02008R1272-20260701')
-const CLP_REVISION = lex('02024R2865-20251223')
-const CLP_NEW_CLASSES = lex('32023R0707')
+export const REACH = lex('02006R1907-20260622')
+export const CLP = lex('02008R1272-20260701')
+export const CLP_REVISION = lex('02024R2865-20251223')
+export const CLP_NEW_CLASSES = lex('32023R0707')
 const PCN_ANNEX = lex('32017R0542')
 const SDS_FORMAT = lex('32020R0878')
 const BPR = lex('02012R0528-20261123')
@@ -78,7 +78,7 @@ const ROHS = lex('02011L0065-20260701')
 const BATTERIES = lex('02023R1542-20260813')
 const TOYS = lex('02009L0048-20260829')
 const TOYS_2025 = lex('32025R2509')
-const GPSR = lex('02023R0988-20260529')
+export const GPSR = lex('02023R0988-20260529')
 const TEXTILES = lex('02011R1007-20180215')
 // s123, third wave: the sectors that use chemicals at work
 const CAD = lex('01998L0024-20240408')

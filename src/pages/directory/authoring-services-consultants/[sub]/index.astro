@@ -19,6 +19,7 @@ import {
   entriesInCategory, formatDate, orderEntries, subcategoryHref, type Subcategory,
 } from '../../../../lib/directoryModel'
 import { loadDirectory } from '../../../../lib/directoryData'
+import { importNav } from '../../../../lib/directoryImportNav'
 import { LEGAL_QUOTES, LEGAL_SUMMARY, LEGAL_DISCLAIMER, LEGAL_CHECKED } from '../../../../lib/directoryLegal'
 
 export const prerender = true
@@ -39,6 +40,8 @@ const sponsoredCards = sponsored.map((e) => buildCard(e, facts))
 const n = inSub.length
 const lastVerified = inSub.map((e) => e.last_verified).sort().at(-1) ?? null
 const siblings = SUBCATEGORIES.filter((s) => s.slug !== sub.slug)
+// s131: the subsection of representatives points to the rules of market entry (only pages that are built)
+const imports = sub.slug === 'registration-or-pcn' ? await importNav() : []
 
 const title = sub.title
 const description = sub.description
@@ -94,6 +97,11 @@ const breadcrumb = {
         {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
       </div>
       <p class="dir-sub-rule" data-dir-sub-rule>What belongs here: {sub.rule}</p>
+      {imports.map((i) => (
+        <p class="dir-ind-jump" data-dir-sub-import={i.slug}>
+          Selling into the EU from outside? <a href={i.href} data-dir-cta="sub-import" data-dir-cta-cat={i.slug}>Who carries which duty, what ECHA charges, and all {i.acts} providers that act as Only Representative →</a>
+        </p>
+      ))}
       <nav class="dir-subnav" aria-label="Other sections" data-dir-subnav>
         <a href={categoryHref(parent.slug)}>All {parent.short.toLowerCase()} →</a>
         {siblings.map((s) => <a href={subcategoryHref(s.slug)}>{s.short}</a>)}

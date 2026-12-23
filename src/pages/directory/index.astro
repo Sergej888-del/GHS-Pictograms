@@ -22,6 +22,7 @@ import { accentClass, directoryAccentClass } from '../../lib/sectionAccent'
 import { loadEmergency } from '../../lib/emergencyData'
 import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../../lib/directoryIndustries'
 import { MAP_HREF } from '../../lib/directoryMap'
+import { importNav } from '../../lib/directoryImportNav'
 
 export const prerender = true
 
@@ -33,6 +34,8 @@ const emergencyBuilt = emergency.blocks.length > 0
 const listed = entries.filter((e) => e.state === 'live')
 // s119: industry pages - the block appears only while at least one industry page is built
 const industriesBuilt = builtIndustries(entries, facts)
+// s131: import pages - the block appears only while at least one of them is built
+const imports = await importNav()
 const closed = entries.filter((e) => e.state === 'closed')
 const notListed = entries
   .filter((e) => e.state === 'not-listed')
@@ -162,6 +165,19 @@ const jsonLd = {
         <button type="submit" class="dir-find-go">Show vendors</button>
         <a class="dir-find-all" href="/directory/all/" data-dir-find-all>Browse all {listed.length} listings →</a>
       </form>
+      {imports.map((i) => (
+        <div class:list={['dir-group', 'dir-imp-entry', accentClass('/compliance/')]} data-dir-hub-import={i.slug}>
+          <div class="dir-group-head">
+            <h3 class="hub-h2" id={`g-${i.slug}`}>{i.short} <span class="dir-cat-n">{i.n}</span></h3>
+            <p class="dir-group-rule">
+              For manufacturers outside the EU and for their first importers: who carries which duty under REACH and CLP, what
+              ECHA charges, the dates fixed in law, and {i.n} providers that state an EU REACH service — {i.acts} of them act as
+              Only Representative.
+              <a href={i.href} data-dir-cta="hub-import" data-dir-cta-cat={i.slug}>Open the rules and the providers →</a>
+            </p>
+          </div>
+        </div>
+      ))}
       {industriesBuilt.length > 0 && (
         <div class:list={['dir-group', accentClass('/compliance/')]} data-dir-hub-industries>
           <div class="dir-group-head">
