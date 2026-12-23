@@ -165,19 +165,27 @@ const jsonLd = {
         <button type="submit" class="dir-find-go">Show vendors</button>
         <a class="dir-find-all" href="/directory/all/" data-dir-find-all>Browse all {listed.length} listings →</a>
       </form>
-      {imports.map((i) => (
-        <div class:list={['dir-group', 'dir-imp-entry', accentClass('/compliance/')]} data-dir-hub-import={i.slug}>
+      {imports.length > 0 && (
+        <div class:list={['dir-group', accentClass('/compliance/')]} data-dir-hub-imports={imports.length}>
           <div class="dir-group-head">
-            <h3 class="hub-h2" id={`g-${i.slug}`}>{i.short} <span class="dir-cat-n">{i.n}</span></h3>
+            <h3 class="hub-h2" id="g-imports">By the market you sell into <span class="dir-cat-n">{imports.length}</span></h3>
             <p class="dir-group-rule">
-              For manufacturers outside the EU and for their first importers: who carries which duty under REACH and CLP, what
-              ECHA charges, the dates fixed in law, and {i.n} providers that state an EU REACH service — {i.acts} of them act as
-              Only Representative.
-              <a href={i.href} data-dir-cta="hub-import" data-dir-cta-cat={i.slug}>Open the rules and the providers →</a>
+              For manufacturers outside a market and for their first importers there: the rules at import, each with its article,
+              and the providers that can act for you, in their own words.
             </p>
           </div>
+          <div class="hub-cards">
+            {imports.map((i) => (
+              <a class="hub-card" href={i.href} data-dir-hub-import={i.slug} data-dir-cta="hub-import" data-dir-cta-cat={i.slug}>
+                <p class="tag">Market entry</p>
+                <h3>{i.short}</h3>
+                <p class="copy">{i.hubText}</p>
+                <p class="dir-cat-n">{i.n} providers · {i.acts} representatives</p>
+              </a>
+            ))}
+          </div>
         </div>
-      ))}
+      )}
       {industriesBuilt.length > 0 && (
         <div class:list={['dir-group', accentClass('/compliance/')]} data-dir-hub-industries>
           <div class="dir-group-head">

@@ -96,6 +96,7 @@ import { INDUSTRY_RULES as DIR_INDUSTRY_RULES, RULES_CHECKED as DIR_RULES_CHECKE
 // s131: import pages - the same functions and the same requirements the page is built with
 import {
   IMPORT_MIN_ENTRIES as DIR_IMPORT_MIN, IMPORT_PAGES as DIR_IMPORT_PAGES, builtImports as dirBuiltImports, importHref as dirImportHref,
+  importMoney as dirImportMoney, marketOffice as dirMarketOffice,
 } from '../src/lib/directoryImport'
 import {
   IMPORT_RULES as DIR_IMPORT_RULES, IMPORT_RULES_CHECKED as DIR_IMPORT_CHECKED, importRuleCount as dirImportRuleCount, importRulesProblems as dirImportRulesProblems,
@@ -9256,14 +9257,15 @@ const CHECKS: Check[] = [
   {
     id: 'dir-import',
     group: 'Directory',
-    title: 'Import pages (s131): one page per market at or above the threshold; rows = live entries with a printable EU REACH service, in directory order; every quoted line, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in agree',
+    title: 'Import pages (s131, s132): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
     run: async () => {
       const rows = await selectAll<{
         id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
         claimed_on: string | null; owner_confirmed_on: string | null; featured_until: string | null
       }>('directory_entries', 'id, slug, category, state, tier, title, hq_country, claimed_on, owner_confirmed_on, featured_until', (q) => q.order('id'))
       const rawFacts = await selectAll<any>(
-        'directory_facts', 'id, entry_id, kind, label, value, detail, evidence, confirmed, source_kind, provided_by, status', (q) => q.eq('kind', 'service_scope').order('id'))
+        'directory_facts', 'id, entry_id, kind, label, value, detail, evidence, confirmed, source_kind, provided_by, status', (q) => q.in('kind', ['service_scope', 'offices']).order('id'))
+      const serviceFacts = rawFacts.filter((f) => f.kind === 'service_scope')
       const problems: string[] = []
       const SITE_URL = 'https://ghspictograms.com'
       const ordered = dirOrderEntries(rows.filter((r) => r.state === 'live').map((r) => ({ ...r, tier: r.tier as any })))
@@ -9295,6 +9297,7 @@ const CHECKS: Check[] = [
         const ids = chunks.map((c) => Number(c.match(/data-imp-row="(\d+)"/)?.[1]))
         if (ids.join(',') !== want.map((r) => r.entry.id).join(',')) problems.push(`${rel}: rows ${ids.length}, database gives ${want.length} (or the order differs)`)
         let quoted = 0
+        let offices = 0
         chunks.forEach((c, i) => {
           const w = want[i]
           if (!w) return
@@ -9307,10 +9310,15 @@ const CHECKS: Check[] = [
           const marked = /dir-imp-role is-or/.test(row)
           if (marked !== w.acts || !row.includes(`data-imp-acts="${w.acts ? 1 : 0}"`)) problems.push(`${rel}: entry #${ids[i]} ${marked ? 'is shown as a representative, the database does not say so' : 'acts as a representative, the page does not say so'}`)
           // The filter tokens come from every service of the entry, not only from those of this page.
-          const cardFacts = { facts: { service_scope: rawFacts.filter((f) => f.entry_id === w.entry.id).map((f) => ({ ...f, value: vocabDisplayValue(f.kind, f.value) })) } }
+          const cardFacts = { facts: { service_scope: serviceFacts.filter((f) => f.entry_id === w.entry.id).map((f) => ({ ...f, value: vocabDisplayValue(f.kind, f.value) })) } }
           const tokens = dirServiceTokens(cardFacts as any)
           const have = (row.match(/data-svc="([^"]*)"/)?.[1] ?? '').split(' ').filter(Boolean)
           if ([...tokens].sort().join(' ') !== [...have].sort().join(' ')) problems.push(`${rel}: entry #${ids[i]} has filter tokens that differ from the database`)
+          // An office inside the market stands under a head office outside it, and only a confirmed one.
+          const office = dirMarketOffice(page, (w.entry as any).hq_country, rawFacts.filter((f) => f.entry_id === w.entry.id) as any)
+          const shown = row.match(/data-imp-office="(\d+)"/)?.[1] ?? ''
+          if (shown !== String((office?.fact as any)?.id ?? '')) problems.push(`${rel}: entry #${ids[i]} shows office fact «${shown}», database gives «${(office?.fact as any)?.id ?? ''}»`)
+          if (office) offices++
           quoted += said.length
         })
         const market = new Set(page.market)
@@ -9335,10 +9343,13 @@ const CHECKS: Check[] = [
           if (count(/\sdata-imp-route(?=[\s>])/g) !== rules.routes.length) problems.push(`${rel}: the ways into the market differ from the data`)
           if (count(/\sdata-imp-duty(?=[\s>])/g) !== rules.duties.length) problems.push(`${rel}: the table of duties differs from the data`)
           if (count(/\sdata-imp-date="\d{4}-\d{2}-\d{2}"/g) !== rules.dates.length) problems.push(`${rel}: the dates differ from the data`)
-          for (const f of rules.fees.rows) for (const v of [f.individual, f.joint]) if (!html.includes(`EUR ${v.toLocaleString('en-US')}<`)) problems.push(`${rel}: fee EUR ${v} is not printed`)
+          for (const f of rules.fees.rows) for (const v of f.amounts) if (!html.includes(`${dirImportMoney(page, v)}<`)) problems.push(`${rel}: the fee ${dirImportMoney(page, v)} is not printed`)
           if (!html.includes(`data-imp-rules-checked="${DIR_IMPORT_CHECKED}"`)) problems.push(`${rel}: the date of the reading (${DIR_IMPORT_CHECKED}) is not printed`)
           if (Number(html.match(/data-imp-faq="(\d+)"/)?.[1] ?? 0) !== rules.faq.length || !html.includes('"@type":"FAQPage"')) problems.push(`${rel}: the questions differ from the data or have no FAQPage markup`)
         }
+
+        // The other markets are linked from this one.
+        for (const o of built) if (o.page.slug !== page.slug && !html.includes(`href="${dirImportHref(o.page.slug)}" data-dir-cta="import-other"`)) problems.push(`${rel}: no link to ${o.page.slug}`)
 
         // Ways in: header and footer of every page, the directory home and the subsection of representatives.
         let missing = 0
@@ -9346,14 +9357,14 @@ const CHECKS: Check[] = [
         for (const { html: p } of allPages()) {
           if (!p.includes('id="nav-mobile-panel"')) continue
           seen++
-          if (!p.includes('data-dir-cta="header-import"') || !p.includes(`data-sf-import="${page.slug}"`)) missing++
+          if (!p.includes(`data-dir-cta="header-import" data-dir-cta-cat="${page.slug}"`) || !p.includes(`data-sf-import="${page.slug}"`)) missing++
         }
         if (missing) problems.push(`${missing} pages without a link to ${href} in the header or the footer`)
         const home = readPage('directory/index.html') ?? ''
-        if (!home.includes(`data-dir-hub-import="${page.slug}"`)) problems.push(`directory home: no block of ${page.slug}`)
+        if (!home.includes(`data-dir-hub-import="${page.slug}"`)) problems.push(`directory home: no card of ${page.slug}`)
         const sub = readPage(`directory/${DIR_SUB_PARENT}/registration-or-pcn/index.html`) ?? ''
         if (!sub.includes(`data-dir-sub-import="${page.slug}"`)) problems.push(`registration-or-pcn: no link to ${page.slug}`)
-        summary.push(`${page.slug}: ${want.length} providers, ${want.filter((r) => r.acts).length} representatives, ${quoted} lines with their source, ${outside} head offices outside the market; linked from ${seen} pages`)
+        summary.push(`${page.slug}: ${want.length} providers, ${want.filter((r) => r.acts).length} representatives, ${quoted} lines with their source, ${outside} head offices outside the market, ${offices} of them with an office inside; linked from ${seen} pages`)
       }
       return {
         id: 'dir-import', group: 'Directory', ok: problems.length === 0,

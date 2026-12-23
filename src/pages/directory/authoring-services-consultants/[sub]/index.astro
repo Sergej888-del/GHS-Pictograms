@@ -99,7 +99,7 @@ const breadcrumb = {
       <p class="dir-sub-rule" data-dir-sub-rule>What belongs here: {sub.rule}</p>
       {imports.map((i) => (
         <p class="dir-ind-jump" data-dir-sub-import={i.slug}>
-          Selling into the EU from outside? <a href={i.href} data-dir-cta="sub-import" data-dir-cta-cat={i.slug}>Who carries which duty, what ECHA charges, and all {i.acts} providers that act as Only Representative →</a>
+          {i.subAsk} <a href={i.href} data-dir-cta="sub-import" data-dir-cta-cat={i.slug}>{i.subText} →</a>
         </p>
       ))}
       <nav class="dir-subnav" aria-label="Other sections" data-dir-subnav>

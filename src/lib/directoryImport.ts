@@ -1,12 +1,15 @@
 /**
- * src/lib/directoryImport.ts — import pages of the directory (s131): /directory/import-eu/.
+ * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132).
  *
  * The reader is a company OUTSIDE the market (or its first importer inside it): "I make a chemical in Türkiye, India or
  * the United States - who can act for me in the EU, and what does the law ask for". One page per MARKET, not one per
  * country of origin: the same providers serve every origin, so country pages would repeat one list.
  *
  * ONE SOURCE for the page, the navigation, the sitemap and the dir-import guard of check-dist: all of them call the
- * functions below with the same rows.
+ * functions below with the same rows. One template prints every market: src/components/DirectoryImportPage.astro.
+ *
+ * A NEW MARKET takes three things: an entry in IMPORT_PAGES, an entry in IMPORT_RULES with every statement read in its
+ * primary source, and a two-line page src/pages/directory/<slug>/index.astro. Then quoteFits() has to know its regime.
  *
  * RULES
  *   1. A provider stands on a page ONLY because its own website states a service for the REACH regime of that market: a
@@ -20,7 +23,8 @@
  *   5. A quoted line that names only ANOTHER regime ("UK REACH registration" under a fact that covers three regimes) is
  *      true, but would mislead on this page: quoteFits() then drops the words and keeps the service and the source link.
  *   6. The country of the head office is printed as a fact. Outside the market it does not mean that the provider
- *      cannot act there: a group may act through another company. The page says so, and nothing is rated.
+ *      cannot act there: a group may act through another company. The page says so, and nothing is rated. Where the
+ *      provider's own website states an office inside the market (an `offices` fact), marketOffice() prints that too.
  *   7. The requirements live in directoryImportRules.ts: each statement was read in its primary source.
  */
 import { DIRECTORY_BASE, printable, type DirectoryEntry, type DirectoryFact } from './directoryModel'
@@ -31,6 +35,14 @@ export interface ImportPage {
   slug: string
   /** Regime code of directoryNumbers.SERVICE_REGIMES that makes the page. */
   regime: string
+  /** The regime, the place and the authority as the text names them. */
+  regimeName: string
+  place: string
+  authority: string
+  /** What stands in front of an amount of the authority's fees: «EUR 2,078», «£2,222». */
+  currency: string
+  /** Printed under a head office that is not in the market. */
+  outsideLabel: string
   /** Name in breadcrumbs, menus and links. */
   short: string
   h1: string
@@ -39,21 +51,60 @@ export interface ImportPage {
   description: string
   /** ISO codes of the countries where the regime applies: the head office counts of the page read it. */
   market: readonly string[]
+  /** Services that the rest of the import work needs in this market: the "Also states" column (codes of ALSO_SHORT). */
+  also: readonly string[]
+  /** The card on the directory home and the line on the subsection of representatives. */
+  hubText: string
+  subAsk: string
+  subText: (acts: number) => string
 }
 
 export const IMPORT_MIN_ENTRIES = 8
 export const importHref = (slug: string) => `${DIRECTORY_BASE}${slug}/`
+/** One spelling of an amount for the page and for the guard. */
+export const importMoney = (page: Pick<ImportPage, 'currency'>, v: number) => `${page.currency}${v.toLocaleString('en-US')}`
 
 export const IMPORT_PAGES: readonly ImportPage[] = [
   {
     slug: 'import-eu',
     regime: 'eu_reach',
+    regimeName: 'EU REACH',
+    place: 'the EU',
+    authority: 'ECHA',
+    currency: 'EUR ',
+    outsideLabel: 'outside the EEA',
     short: 'Importing into the EU',
     h1: 'Importing chemicals into the EU: the rules, and who can act for you',
     title: 'Importing Chemicals to the EU: Only Representatives & Rules',
     description:
       'What REACH and CLP ask for before a chemical enters the EU, who carries each duty, what ECHA charges, and the providers that act as Only Representative.',
     market: [...EU_MEMBERS, ...EEA_EXTRA],
+    also: ['classification', 'sds_authoring', 'sds_translation', 'label_artwork', 'cl_inventory_notification', 'pcn_notification', 'ufi_generation', 'scip_notification'],
+    hubText: 'Who carries which duty under REACH and CLP, the supplier in the EU that the label has to name, what ECHA charges, and the dates fixed in law.',
+    subAsk: 'Selling into the EU from outside?',
+    subText: (acts) => `Who carries which duty, what ECHA charges, and all ${acts} providers that act as Only Representative`,
+  },
+  {
+    // s132. Great Britain, not the United Kingdom: Northern Ireland applies the EU acts. The title says "UK" because
+    // that is the word people type; the page says at once what it covers.
+    slug: 'import-gb',
+    regime: 'uk_reach',
+    regimeName: 'UK REACH',
+    place: 'Great Britain',
+    authority: 'HSE',
+    currency: '£',
+    outsideLabel: 'outside Great Britain',
+    short: 'Importing into Great Britain',
+    h1: 'Importing chemicals into Great Britain: the rules, and who can act for you',
+    title: 'Importing Chemicals into the UK: UK REACH & Representatives',
+    description:
+      'What UK REACH and GB CLP ask for before a chemical enters Great Britain, who carries each duty, what HSE charges, and who acts as Only Representative.',
+    market: ['GB'],
+    // No C&L, PCN, UFI or SCIP: Great Britain has no such duty, and the vendors state those services for the EU.
+    also: ['classification', 'sds_authoring', 'sds_review', 'label_artwork', 'esds_exposure_scenarios', 'regulatory_monitoring'],
+    hubText: 'For suppliers in the EU too: what UK REACH and GB CLP ask for since the split, what HSE charges, and the transitional deadlines of 2029 to 2031.',
+    subAsk: 'Selling into Great Britain?',
+    subText: (acts) => `Who carries which duty, what HSE charges, and all ${acts} providers that act as Only Representative there`,
   },
 ]
 
@@ -61,17 +112,20 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
 export const IMPORT_SERVICES = ['only_representative', 'or_appointment_support', 'registration_dossiers'] as const
 export type ImportService = (typeof IMPORT_SERVICES)[number]
 
-/** Services that the rest of the import work needs: the "Also states" column. Short names; the full label is the title. */
-export const IMPORT_ALSO: readonly { code: string; short: string }[] = [
-  { code: 'classification', short: 'Classification' },
-  { code: 'sds_authoring', short: 'SDS' },
-  { code: 'sds_translation', short: 'SDS translation' },
-  { code: 'label_artwork', short: 'Labels' },
-  { code: 'cl_inventory_notification', short: 'C&L' },
-  { code: 'pcn_notification', short: 'PCN' },
-  { code: 'ufi_generation', short: 'UFI' },
-  { code: 'scip_notification', short: 'SCIP' },
-]
+/** Short names of the "Also states" column; the full label of the vocabulary is the title of the chip. */
+export const ALSO_SHORT: Readonly<Record<string, string>> = {
+  classification: 'Classification',
+  sds_authoring: 'SDS',
+  sds_review: 'SDS review',
+  sds_translation: 'SDS translation',
+  esds_exposure_scenarios: 'Exposure scenarios',
+  label_artwork: 'Labels',
+  cl_inventory_notification: 'C&L',
+  pcn_notification: 'PCN',
+  ufi_generation: 'UFI',
+  scip_notification: 'SCIP',
+  regulatory_monitoring: 'Monitoring',
+}
 
 type EntryRow = Pick<DirectoryEntry, 'id' | 'state'>
 type FactRow = Pick<DirectoryFact, 'id' | 'entry_id' | 'kind' | 'value' | 'detail' | 'confirmed' | 'source_kind'> & {
@@ -84,13 +138,40 @@ export const regimesOf = (f: Pick<DirectoryFact, 'detail'>): string[] => (f.deta
 
 const serviceOf = (value: string): ImportService | null => IMPORT_SERVICES.find((c) => serviceIs(value, c)) ?? null
 
-/** Rule 5. Another regime named, and neither the EU nor a bare "REACH" next to it. */
+/** Rule 5. `other` names a different regime; `own` names this one, its place or its authority, or a bare "REACH". */
+const QUOTE_RULES: Readonly<Record<string, { other: RegExp; own: RegExp }>> = {
+  eu_reach: {
+    other: /\b(?:UK|GB|K|Korea|Turkish|Turkey|Swiss|Ukraine)[ -]?REACH\b|\b(?:KKDIK|KKD[İI]K|AICIS|TSCA)\b/gi,
+    own: /\bREACH\b|\bEU\b|\bECHA\b|\bAB\b/i,
+  },
+  uk_reach: {
+    other: /\b(?:EU|K|Korea|Turkish|Turkey|Swiss|Ukraine)[ -]?REACH\b|\b(?:KKDIK|KKD[İI]K|AICIS|TSCA|ECHA)\b/gi,
+    own: /\bREACH\b|\bUK\b|\bGB\b|\bHSE\b|\bBritain\b/i,
+  },
+}
+/** False when the quoted words name only another regime. A page whose regime has no rule here does not build. */
 export function quoteFits(regime: string, evidence: string | null | undefined): boolean {
   if (!evidence) return false
-  if (regime !== 'eu_reach') return true
-  const rest = evidence.replace(/\b(?:UK|GB|K|Korea|Turkish|Turkey|Swiss|Ukraine)[ -]?REACH\b/gi, '').replace(/\b(?:KKDIK|KKD[İI]K|AICIS|TSCA)\b/gi, '')
-  if (rest === evidence) return true
-  return /\bREACH\b|\bEU\b|\bECHA\b|\bAB\b/i.test(rest)
+  const rule = QUOTE_RULES[regime]
+  if (!rule) throw new Error(`directoryImport: no quote rule for the regime ${regime}`)
+  const rest = evidence.replace(rule.other, '')
+  return rest === evidence || rule.own.test(rest)
+}
+
+/**
+ * Rule 6. The countries of the market where the provider's own website states an office, with the page it was read on.
+ * `detail` of an `offices` fact is the list of country codes. Only for a head office outside the market.
+ * ⚠ `offices` is one of UNPRINTED_KINDS (the card does not show it yet), so printable() refuses it. The gate here is the
+ *   same confirmation, applied to this one kind: a line that check:directory has not confirmed is never printed.
+ */
+export function marketOffice<F extends FactRow>(page: ImportPage, hq: string | null, facts: readonly F[]): { countries: string[]; fact: F } | null {
+  if (!hq || page.market.includes(hq)) return null
+  for (const fact of facts) {
+    if (fact.kind !== 'offices' || fact.confirmed !== true || (fact.status != null && fact.status !== 'yes')) continue
+    const countries = regimesOf(fact).filter((c) => page.market.includes(c))
+    if (countries.length) return { countries: [...new Set(countries)], fact }
+  }
+  return null
 }
 
 export interface ImportRow<E, F> {

@@ -1,0 +1,507 @@
+---
+// src/components/DirectoryImportPage.astro - one import page of the directory: what a market asks for before a chemical
+// enters it, and the providers that can act for a company outside it (s131 for the EU, s132 as a template for every
+// market). The pages src/pages/directory/import-<market>/index.astro only name their slug.
+//
+// Selection, names and navigation texts: src/lib/directoryImport.ts. Requirements and every sentence that names the law
+// of one market: src/lib/directoryImportRules.ts. Nothing about one market is written in this file.
+//
+// Who stands here: live entries whose own website states Only Representative, support with the appointment of one, or
+// registration dossiers FOR THE REGIME OF THE PAGE (a confirmed, printable `service_scope` fact with that regime). Each
+// row quotes the vendor's own words with a link to the page they were read on. Order is orderEntries; ORDER_NOTE is
+// printed verbatim. Nothing is rated, and the country of the head office is a fact, not a verdict.
+//
+// The static segments win over [category] in Astro routing, the same way `industries` and `emergency-numbers` do.
+// No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../layouts/Layout.astro'
+import DirectoryFilters from './DirectoryFilters.astro'
+import DirectoryCompareBar from './DirectoryCompareBar.astro'
+import '../styles/directory.css'
+import {
+  ORDER_NOTE, SITE, accentClassOfCategory, buildCard, categoryBySlug, countryName, effectiveTier, entryHref, formatDate, hqTokensOf,
+  opsTokensOf, orderEntries, outboundLink, printable, serviceFilterOptions, serviceSearchWords, serviceTokensOf, subcategoryHref,
+} from '../lib/directoryModel'
+import { geoFilterOptions, geoProblems, geoSearchWords } from '../lib/directoryGeo'
+import { loadDirectory } from '../lib/directoryData'
+import {
+  ALSO_SHORT, IMPORT_MIN_ENTRIES, IMPORT_SERVICES, builtImports, importHref, importMoney, marketOffice, quoteFits, serviceIs, type ImportService,
+} from '../lib/directoryImport'
+import { IMPORT_RULES_CHECKED, importRuleCount, importRulesBySlug } from '../lib/directoryImportRules'
+import { ruleKind, type Rule, type RuleKind } from '../lib/directoryIndustryRules'
+import { codeLabel } from '../lib/directoryVocab'
+import { accentClass } from '../lib/sectionAccent'
+
+interface Props { slug: string }
+const SLUG = Astro.props.slug
+const { entries, facts } = await loadDirectory()
+const built = builtImports(orderEntries(entries.filter((e) => e.state === 'live')), facts)
+const mine = built.find((x) => x.page.slug === SLUG)
+if (!mine) throw new Error(`directory: import page ${SLUG} has fewer than ${IMPORT_MIN_ENTRIES} entries`)
+const { page } = mine
+const aRegime = `${page.regimeName.startsWith('EU') ? 'an' : 'a'} ${page.regimeName}`
+const others = built.filter((x) => x.page.slug !== SLUG).map((x) => x.page)
+const rules = importRulesBySlug(SLUG)
+if (!rules) throw new Error(`directory: import page ${SLUG} has no requirements in directoryImportRules.ts`)
+
+const rows = mine.rows.map((r) => ({
+  ...r,
+  card: buildCard(r.entry, facts),
+  office: marketOffice(page, r.entry.hq_country, facts.filter((f) => f.entry_id === r.entry.id)),
+}))
+const n = rows.length
+const acting = rows.filter((r) => r.acts).length
+
+const geoBad = geoProblems(rows.map((r) => r.entry.hq_country), rows.flatMap((r) => r.card.facts.market ?? []).map((f) => f.detail))
+if (geoBad.length) throw new Error(`directory: ${geoBad.join('; ')}`)
+const hqOf = rows.map((r) => hqTokensOf(r.entry))
+const opsOf = rows.map((r) => opsTokensOf(r.card))
+const svcOf = rows.map((r) => serviceTokensOf(r.card))
+const hqOpts = geoFilterOptions(hqOf, false)
+const opsOpts = geoFilterOptions(opsOf, true)
+const svcOpts = serviceFilterOptions(svcOf)
+const opsStated = opsOf.filter((t) => t.length > 0).length
+
+// Every figure is counted from the rows of this page at build time.
+const services = (r: (typeof rows)[number]) => (r.card.facts.service_scope ?? []).filter(printable).map((f) => f.value)
+const states = (r: (typeof rows)[number], code: string) => services(r).some((v) => serviceIs(v, code))
+const inMarket = (r: (typeof rows)[number]) => !!r.entry.hq_country && page.market.includes(r.entry.hq_country)
+const marketCountries = new Set(rows.filter(inMarket).map((r) => r.entry.hq_country)).size
+const outside = rows.filter((r) => r.entry.hq_country && !inMarket(r))
+const outsideNames = [...new Set(outside.map((r) => countryName(r.entry.hq_country)))].sort((a, b) => String(a).localeCompare(String(b), 'en'))
+const outsideActing = outside.filter((r) => r.acts).length
+const outsideOffice = outside.filter((r) => r.office)
+const listOf = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+const ARTICLE = new Set(['GB', 'NL'])
+const officeIn = (countries: readonly string[]) => listOf(countries.map((c) => `${ARTICLE.has(c) ? 'the ' : ''}${countryName(c) ?? c}`))
+const ROLE: Record<ImportService, string> = {
+  only_representative: 'Only Representative',
+  or_appointment_support: 'Supports the appointment',
+  registration_dossiers: 'Registration dossiers',
+}
+
+const serviceCount = (code?: string) => {
+  if (!code) return null
+  const label = codeLabel('service_scope', code)
+  if (!label) throw new Error(`directory: import rules name the service code ${code}, which is not in the vocabulary`)
+  // The three services of the page are counted for its own regime only: a provider that represents under another regime
+  // alone states "Only Representative" too, and would inflate the number next to a rule of this market.
+  const forRegime = (IMPORT_SERVICES as readonly string[]).includes(code)
+  const k = rows.filter((r) => (forRegime ? r.said.some((x) => x.service === code) : states(r, code))).length
+  return k > 0 ? { k, label } : null
+}
+const numbers = [
+  { n, label: `providers state ${aRegime} service` },
+  { n: acting, label: 'act as Only Representative' },
+  { n: rules.hqNumber.count === 'countries' ? marketCountries : rows.filter(inMarket).length, label: rules.hqNumber.label },
+  ...rules.numbers.map((x) => ({ n: serviceCount(x.service)?.k ?? 0, label: x.label })),
+].filter((x) => x.n > 0)
+// A card takes the hue of the area of the site where that work is done and says the kind in words (as on the industry pages).
+const KINDS: Record<RuleKind, { tag: string; href: string; tool: string | null }> = {
+  duty: { tag: 'Regulatory duty', href: '/compliance/', tool: null },
+  label: { tag: 'Label', href: '/ghs-label-maker/', tool: 'GHS label maker' },
+  sds: { tag: 'Safety data sheet', href: '/sds-sections/', tool: 'SDS sections guide' },
+  class: { tag: 'Classification', href: '/tools/clp-mixture-classifier/', tool: rules.classifierFits ? 'CLP mixture classifier' : null },
+}
+const cardOf = (x: Rule, fallback: RuleKind) => {
+  const kind = KINDS[ruleKind(x, fallback)]
+  return { kind, acc: accentClass(kind.href), sc: serviceCount(x.service) }
+}
+const ACC_REG = accentClass('/compliance/')
+const ACC_SDS = accentClass('/sds-sections/')
+const today = new Date().toISOString().slice(0, 10)
+const ruleDates = [...rules.dates].sort((a, b) => a.date.localeCompare(b.date))
+const nextDate = ruleDates.find((d) => d.date >= today)?.date ?? null
+const dateState = (iso: string) => (iso < today ? 'past' : iso === nextDate ? 'next' : 'ahead')
+const DATE_STATE = { past: 'passed', next: 'next', ahead: 'ahead' } as const
+
+const lastVerified = rows.map((r) => r.entry.last_verified).sort().at(-1) ?? null
+const canonical = `${SITE}${importHref(SLUG)}`
+const lead = rules.lead(n, acting)
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: page.h1,
+  description: page.description,
+  url: canonical,
+  isPartOf: { '@type': 'CollectionPage', name: 'GHS Tools & Services Directory', url: `${SITE}/directory/` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: n,
+    itemListOrder: 'https://schema.org/ItemListUnordered',
+    itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.entry.title, url: `${SITE}${entryHref(r.entry)}` })),
+  },
+}
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'GHS Tools & Services Directory', item: `${SITE}/directory/` },
+    { '@type': 'ListItem', position: 2, name: page.short, item: canonical },
+  ],
+}
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: rules.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}
+---
+
+<Layout title={page.title} description={page.description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumb)} />
+    <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  </Fragment>
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>{page.short}</p>
+      <p class="hub-hero-eyebrow">Directory · Market entry</p>
+      <h1>{page.h1}</h1>
+      <p class="hub-hero-sub" data-imp-lead>{lead}</p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">{n} listed</span>
+        <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
+        <span class="hub-hero-chip">Law read {formatDate(IMPORT_RULES_CHECKED)}</span>
+        {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
+      </div>
+      <p class="dir-ind-jump" data-imp-jump>
+        On this page: <a href="#who">Who carries which duty</a> · <a href="#providers">Providers</a> · <a href="#rules">Rules</a> ·
+        <a href="#sds">SDS and labels</a> · <a href="#fees">{page.authority} fees</a> · <a href="#dates">Dates</a> · <a href="#questions">Questions</a>
+      </p>
+      {others.length > 0 && (
+        <p class="dir-ind-jump" data-imp-others={others.length}>
+          Other markets: {others.map((o, i) => <>{i > 0 && ' · '}<a href={importHref(o.slug)} data-dir-cta="import-other" data-dir-cta-cat={o.slug}>{o.short}</a></>)}
+        </p>
+      )}
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-white', ACC_REG]} id="who">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Who carries which duty</p>
+      <h2 class="hub-h2">{rules.routesHeading}</h2>
+      <p class="hub-sub">{rules.routesIntro}</p>
+      <ol class="dir-rules dir-imp-routes" data-imp-routes={rules.routes.length}>
+        {rules.routes.map((x, i) => {
+          const sc = serviceCount(x.service)
+          return (
+            <li class:list={['dir-rule', ACC_REG]} data-imp-route>
+              <p class="dir-rule-tag">Way {i + 1}</p>
+              <h3>{x.title}</h3>
+              <p class="dir-rule-text">{x.text}</p>
+              <div class="dir-rule-foot">
+                <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
+                {sc && <a class="dir-rule-tool" href="#providers">{x.service === 'only_representative' ? `${acting} providers say they act as one` : `${rows.filter((r) => r.registers).length} providers state registration dossiers`} →</a>}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+
+      <h3 class="dir-imp-h3">What an Only Representative takes over, and what stays with the importer</h3>
+      <div class="dir-table-wrap">
+        <table class="dir-table dir-table-duty" data-imp-duties={rules.duties.length}>
+          <thead><tr><th>Duty</th><th>Without a representative</th><th>With an Only Representative</th><th>Source</th></tr></thead>
+          <tbody>
+            {rules.duties.map((d) => (
+              <tr class={d.moves === null ? 'is-none' : d.moves ? 'is-moved' : 'is-stays'} data-imp-duty>
+                <td class="c-duty">{d.duty}</td>
+                <td>{d.without}</td>
+                <td class="c-or"><span class="dir-imp-move">{d.moves === null ? 'No duty' : d.moves ? 'Moves' : 'Stays'}</span>{d.withOr}</td>
+                <td><a class="dir-src" href={d.src.url} rel="noopener" target="_blank">{d.src.cite}</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="hub-fine">{rules.dutiesNote}</p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="providers">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · Providers</p>
+      <h2 class="hub-h2">{n} providers that state {aRegime} service</h2>
+      <ul class="dir-ind-nums" data-imp-numbers>
+        {numbers.map((x) => <li><strong>{x.n}</strong><span>{x.label}</span></li>)}
+      </ul>
+      <p class="hub-sub">
+        <span data-dir-order-note>{ORDER_NOTE}</span> The quoted words are the vendor’s own, with the page we read them on; open a
+        name for the full card with the source of every line. To see representatives only, choose the service “Only
+        Representative” and the regime “{page.regimeName}”.
+      </p>
+
+      <DirectoryFilters total={n} hq={hqOpts} ops={opsOpts} opsStated={opsStated} services={svcOpts.services} regimes={svcOpts.regimes} svcStated={n} />
+
+      <div class="dir-table-wrap">
+        <table class="dir-table dir-table-all dir-table-ind dir-table-imp" data-imp-table={SLUG}>
+          <thead>
+            <tr><th class="c-cmp">Compare</th><th>Name</th><th>Based in</th><th>For {page.regimeName}, in the vendor’s words</th><th>Also states</th><th>Website</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const e = r.entry
+              const tier = effectiveTier(e)
+              const out = outboundLink(e)
+              const also = page.also.filter((code) => states(r, code))
+              return (
+                <tr
+                  class={[tier !== 'listed' ? 'is-verified' : '', accentClassOfCategory(e.category)].filter(Boolean).join(' ') || undefined}
+                  data-imp-row={e.id}
+                  data-imp-acts={r.acts ? '1' : '0'}
+                  data-dir-row={e.id}
+                  data-dir-title={e.title}
+                  data-dir-tier={tier}
+                  data-section={e.category}
+                  data-geo={hqOf[i].join(' ')}
+                  data-ops={opsOf[i].join(' ')}
+                  data-svc={svcOf[i].join(' ')}
+                  data-search={[e.title, e.vendor, countryName(e.hq_country), ...geoSearchWords(e.hq_country), categoryBySlug(e.category)?.short, e.description, ...serviceSearchWords(r.card), ...r.said.map((x) => x.fact.evidence)].filter(Boolean).join(' | ').toLowerCase()}
+                >
+                  <td class="c-cmp">
+                    <input type="checkbox" class="dir-cmp-box" data-dir-compare={e.slug} data-dir-compare-title={e.title} data-dir-compare-place="table" aria-label={`Add ${e.title} to the comparison`} />
+                  </td>
+                  <td class="c-name">
+                    <a href={entryHref(e)}>{e.title}</a>
+                    {tier !== 'listed' && <span class="dir-all-ver">Verified by owner</span>}
+                    {e.vendor && <span class="v">{e.vendor}</span>}
+                  </td>
+                  <td>
+                    {countryName(e.hq_country) ?? <span class="no">—</span>}
+                    {e.hq_country && !inMarket(r) && <span class="dir-imp-out" data-imp-outside>{page.outsideLabel}</span>}
+                    {r.office && (
+                      <span class="dir-imp-office" data-imp-office={r.office.fact.id}>
+                        States an office in {officeIn(r.office.countries)} <a href={r.office.fact.source_url} rel="nofollow noopener" target="_blank">source</a>
+                      </span>
+                    )}
+                  </td>
+                  <td class="c-said">
+                    {r.said.map(({ fact, service }) => (
+                      <span class="dir-ind-said" data-imp-said={fact.id}>
+                        <span class={`dir-imp-role is-${service === 'only_representative' ? 'or' : 'other'}`}>{ROLE[service]}</span>
+                        {quoteFits(page.regime, fact.evidence) && <>“{fact.evidence}”</>}<a class="dir-src" href={fact.source_url} rel="nofollow noopener" target="_blank">source</a>
+                      </span>
+                    ))}
+                  </td>
+                  <td class="c-also">
+                    {also.length > 0
+                      ? <ul class="dir-imp-also">{also.map((code) => <li title={codeLabel('service_scope', code)}>{ALSO_SHORT[code]}</li>)}</ul>
+                      : <span class="no">—</span>}
+                  </td>
+                  <td>
+                    {out ? (
+                      <a class="dir-out-mini" href={out.href} rel={out.rel} target="_blank" data-dir-out={e.slug} data-dir-cat={e.category} data-dir-tier={tier} data-dir-place="table" title={`Open the ${e.title} website`}>Visit ↗</a>
+                    ) : (
+                      <span class="no">—</span>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p id="dir-empty" class="hub-note hub-hide">Nothing matches these filters. Use “Clear filters” to start again.</p>
+      <p class="hub-fine">
+        {rules.alsoNote} “—” means that its pages did not state one when we checked.
+      </p>
+      {outside.length > 0 && (
+        <p class="hub-note" data-imp-outside-note={outside.length}>
+          <strong>{outside.length} of the {n} have their head office {page.outsideLabel}</strong> ({outsideNames.join(', ')}),
+          and {outsideActing} of them say that they act as Only Representative. {rules.outsideNote}
+          {outsideOffice.length > 0
+            ? `Under the country of the head office the table prints an office in ${page.place} where the provider’s own website states one: ${outsideOffice.length} of the ${outside.length} do.`
+            : 'The table prints the country of the head office and nothing more.'}
+        </p>
+      )}
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-a', 'dir-band', ACC_REG]} id="rules" data-imp-rules={importRuleCount(rules)}>
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · Rules</p>
+      <h2 class="hub-h2">{rules.rulesHeading}</h2>
+      <p class="hub-sub">{rules.intro}</p>
+      <ul class="dir-rule-key" aria-label="Kinds of statement">
+        {(Object.keys(KINDS) as RuleKind[]).map((k) => <li class={accentClass(KINDS[k].href)}>{KINDS[k].tag}</li>)}
+      </ul>
+      {rules.groups.map((g) => (
+        <div class="dir-rules-group" data-imp-rules-group={g.tag}>
+          <div class="dir-rules-head">
+            <span class="dir-rules-region">{g.tag}</span>
+            <h3>{g.regime}</h3>
+            <span class="dir-rules-count">{g.rules.length} {g.rules.length === 1 ? 'statement' : 'statements'}</span>
+          </div>
+          <ol class="dir-rules">
+            {g.rules.map((x) => {
+              const c = cardOf(x, 'duty')
+              return (
+                <li data-imp-rule class:list={['dir-rule', c.acc]}>
+                  <p class="dir-rule-tag">{c.kind.tag}</p>
+                  <h4>{x.title}</h4>
+                  <p class="dir-rule-text">{x.text}</p>
+                  <div class="dir-rule-foot">
+                    <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
+                    {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} providers here state: {c.sc.label}</span>}
+                    {c.kind.tool && <a class="dir-rule-tool" href={c.kind.href}>Free tool: {c.kind.tool} →</a>}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      ))}
+      <p class="dir-rules-note" data-imp-rules-checked={IMPORT_RULES_CHECKED}>
+        <strong>Read in the linked sources on {formatDate(IMPORT_RULES_CHECKED)}.</strong> The source prevails over this summary.
+        The list is a reading guide to the main duties at import, not a complete account of the law and not legal advice.
+        Products with a law of their own, such as {rules.industries.map((x, i) => <>{i === 0 ? '' : i === rules.industries.length - 1 ? ' or ' : ', '}<a href={x.href}>{x.name}</a></>)},
+        have further duties: their industry pages list them.
+      </p>
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-b', 'dir-band', ACC_SDS]} id="sds">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">04 · SDS and labels</p>
+      <h2 class="hub-h2">{rules.sdsHeading}</h2>
+      <p class="hub-sub">{rules.sdsIntro}</p>
+      <ol class="dir-rules">
+        {rules.sds.map((x) => {
+          const c = cardOf(x, 'sds')
+          return (
+            <li data-imp-rule class:list={['dir-rule', c.acc]}>
+              <p class="dir-rule-tag">{c.kind.tag}</p>
+              <h3>{x.title}</h3>
+              <p class="dir-rule-text">{x.text}</p>
+              <div class="dir-rule-foot">
+                <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
+                {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} providers here state: {c.sc.label}</span>}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <div class="dir-rules-tools" data-imp-tools>
+        <p class="dir-rule-tag">Free on this site</p>
+        <p>
+          Tools for the same work:
+          {rules.tools.map((t, i) => <>{i > 0 ? ' · ' : ' '}<a href={t.href}>{t.name}</a></>)}.
+          For section 1.4: <a href="/directory/emergency-numbers/">official emergency numbers by country</a>.
+          Background reading:
+          {rules.reading.map((t, i) => <>{i > 0 ? ' · ' : ' '}<a href={t.href}>{t.name}</a></>)}.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-white', ACC_REG]} id="fees">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">05 · {page.authority} fees</p>
+      <h2 class="hub-h2">{rules.fees.heading}</h2>
+      <p class="hub-sub">{rules.fees.sub}</p>
+      <div class="dir-table-wrap dir-imp-fees">
+        <table class="dir-table dir-table-fees" data-imp-fees={rules.fees.rows.length}>
+          <thead><tr>{rules.fees.columns.map((c, i) => <th class={i > 0 ? 'c-eur' : undefined}>{c}</th>)}</tr></thead>
+          <tbody>
+            {rules.fees.rows.map((f) => (
+              <tr data-imp-fee>
+                <td>{f.band}</td>
+                {f.amounts.map((v) => <td class="c-eur">{importMoney(page, v)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="hub-fine dir-imp-fee-src">{rules.fees.srcNote} <a class="dir-src" href={rules.fees.src.url} rel="noopener" target="_blank">{rules.fees.src.cite}</a></p>
+      <ul class="dir-imp-notes">
+        {rules.fees.notes.map((x) => <li>{x.text} <a class="dir-src" href={x.src.url} rel="noopener" target="_blank">{x.src.cite}</a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-a', ACC_REG]} id="dates">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">06 · Dates</p>
+      <h2 class="hub-h2">Dates fixed in law</h2>
+      <p class="hub-sub">{rules.datesIntro}</p>
+      <div class="dir-table-wrap">
+        <table class="dir-table dir-table-dates" data-imp-dates={ruleDates.length}>
+          <thead><tr><th>Date</th><th>What changes</th><th>Source</th></tr></thead>
+          <tbody>
+            {ruleDates.map((d) => {
+              const st = dateState(d.date)
+              return (
+                <tr class={`is-${st}`} data-imp-date={d.date}>
+                  <td class="c-date">{formatDate(d.date)}<span class={`dir-date-state is-${st}`}>{DATE_STATE[st]}</span></td>
+                  <td>{d.text}</td>
+                  <td><a class="dir-src" href={d.src.url} rel="noopener" target="_blank">{d.src.cite}</a></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-white', ACC_REG]} id="questions">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">07 · Questions</p>
+      <h2 class="hub-h2">Short answers, with the article they come from</h2>
+      <div class="dir-ind-faq" data-imp-faq={rules.faq.length}>
+        {rules.faq.map((f) => (
+          <div class="dir-ind-faq-item">
+            <h3>{f.q}</h3>
+            <p>{f.a}</p>
+          </div>
+        ))}
+      </div>
+      <p class="hub-fine">
+        {rules.faqNote} {rules.faqSources.map((x, i) => <>{i > 0 && ' · '}<a href={x.url} rel="noopener" target="_blank">{x.cite}</a></>)}
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-b">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow navy">08 · How this list is built</p>
+      <h2 class="hub-h2">Only what the vendor’s own website says</h2>
+      <p class="hub-sub">
+        A provider stands on this page for one reason: its own website states Only Representative, support with the appointment of
+        one, or registration dossiers for {page.regimeName}, and we found those words on the page when we last checked. Advising on the
+        appointment is not counted as acting as a representative. We have not used these providers, and nothing here is a
+        recommendation. No position is paid for.
+      </p>
+      <p class="hub-sub">
+        Providers whose main business is this work have <a href={subcategoryHref('registration-or-pcn')}>a section of their own</a>,
+        which also covers {rules.otherRegimes}.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white">
+    <div class="hub-wrap">
+      <div class="hub-close-panel">
+        <div class="dots" aria-hidden="true"></div>
+        <h2>Is a listing wrong, or missing?</h2>
+        <p>
+          Owners can claim a listing for free and confirm or correct its facts, including the regimes they cover — open the listing
+          and use the form at the bottom. To suggest a provider we have not listed, use the form on the
+          <a href="/directory/#suggest">directory home page</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <DirectoryCompareBar />
+</Layout>
+
+<script>
+  import { initDirectoryFilters } from '../lib/directoryFilterClient'
+  initDirectoryFilters({ syncUrl: true })
+</script>

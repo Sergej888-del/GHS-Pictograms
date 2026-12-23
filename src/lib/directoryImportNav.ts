@@ -13,15 +13,24 @@ export interface ImportNavItem {
   /** Providers on the page, and how many of them state that they act as Only Representative. */
   n: number
   acts: number
+  /** Texts of the ways in, from IMPORT_PAGES. */
+  hubText: string
+  subAsk: string
+  subText: string
 }
 
 let cached: Promise<ImportNavItem[]> | null = null
 
 export function importNav(): Promise<ImportNavItem[]> {
   cached ??= loadDirectory().then(({ entries, facts }) =>
-    builtImports(entries, facts).map(({ page, rows }) => ({
-      slug: page.slug, short: page.short, href: importHref(page.slug), n: rows.length, acts: rows.filter((r) => r.acts).length,
-    })),
+    builtImports(entries, facts).map(({ page, rows }) => {
+      const n = rows.length
+      const acts = rows.filter((r) => r.acts).length
+      return {
+        slug: page.slug, short: page.short, href: importHref(page.slug), n, acts,
+        hubText: page.hubText, subAsk: page.subAsk, subText: page.subText(acts),
+      }
+    }),
   )
   return cached
 }
