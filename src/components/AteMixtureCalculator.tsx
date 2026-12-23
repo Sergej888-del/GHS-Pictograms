@@ -22,7 +22,7 @@ import { loadSubstancesIndex, sdsIndexes, type SubstancesIndex } from '../lib/su
 import { substanceNameFull, truncateName } from '../lib/substanceName'
 import { casShapeOk, casForDisplay } from '../lib/substanceIdentifiers'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, exactHits, withExactFirst, isWaterQuery } from '../lib/searchQuery'
 import {
   resolveRoute, computeRoute, rollUp, tableKey, UNITS, P_TEXT, RELEVANCE_CUTOFF_CAT1_3,
   type Route, type InhalForm, type Resolved, type RouteResult, type RouteWarning,
@@ -320,10 +320,12 @@ export default function AteMixtureCalculator() {
   const searchResults = useMemo(() => {
     if (!activeSearch) return []
     // №149 (s91): общая чистка (NFKC, тире, подпись «CAS») — ДО островной norm()
-    const q = norm(normalizeSearchQuery(searchTexts[activeSearch] ?? ''))
+    const typed = normalizeSearchQuery(searchTexts[activeSearch] ?? '')
+    const q = norm(typed)
     if (q.length < 2) return []
-    return fuse.search(q).slice(0, 8).map(r => r.item)
-  }, [activeSearch, searchTexts, fuse])
+    // s130: index numbers (no Fuse key here) and exact synonyms such as «NaOH» come first
+    return withExactFirst(exactHits(all, typed), fuse.search(q).map(r => r.item)).slice(0, 8)
+  }, [activeSearch, searchTexts, fuse, all])
 
   // «Искал и не нашёл» (s88, сигнал E): то же условие, что рисует «No Annex VI entry matches»
   useEffect(() => {
@@ -596,11 +598,23 @@ export default function AteMixtureCalculator() {
                   )}
                   {!c.unlisted && !loading && activeSearch === c.key && searchResults.length === 0 && norm(normalizeSearchQuery(searchTexts[c.key] ?? '')).length >= 2 && (
                     <div className="absolute z-20 top-full left-0 right-0 mt-1 rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-600 shadow-xl">
-                      No Annex VI entry matches «{searchTexts[c.key]}».{' '}
-                      <button type="button" onClick={() => addUnlisted(searchTexts[c.key] ?? '', c.key)} className="font-semibold text-teal-700 hover:underline">
-                        Add it as an unlisted ingredient
-                      </button>
-                      {' '}(water, carriers, supplier raw materials — treated as not classified unless you enter an ATE).
+                      {isWaterQuery(normalizeSearchQuery(searchTexts[c.key] ?? '')) ? (
+                        <>
+                          Water has no Annex VI entry: it is not classified.{' '}
+                          <button type="button" onClick={() => addUnlisted('water', c.key)} className="font-semibold text-teal-700 hover:underline">
+                            Add water as an unlisted ingredient
+                          </button>
+                          {' '}— it counts as known non-hazardous, so it does not trigger the &gt;10 % unknown-ingredient correction.
+                        </>
+                      ) : (
+                        <>
+                          No Annex VI entry matches «{searchTexts[c.key]}».{' '}
+                          <button type="button" onClick={() => addUnlisted(searchTexts[c.key] ?? '', c.key)} className="font-semibold text-teal-700 hover:underline">
+                            Add it as an unlisted ingredient
+                          </button>
+                          {' '}(water, carriers, supplier raw materials — treated as not classified unless you enter an ATE).
+                        </>
+                      )}
                     </div>
                   )}
                   {!c.unlisted && activeSearch === c.key && searchResults.length > 0 && (

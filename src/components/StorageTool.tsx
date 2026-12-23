@@ -50,7 +50,7 @@ import { substanceNameFull, truncateName } from '../lib/substanceName'
 import { ecForDisplay, casForDisplay, casShapeOk } from '../lib/substanceIdentifiers'
 import SaveResultButton from './SaveResultButton'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, exactHits, withExactFirst, isWaterQuery } from '../lib/searchQuery'
 
 // SDS Manager affiliate — the callout already tells the reader to verify against
 // the SDS; this link serves that exact moment. fp_sid is shared with ATE; since s89
@@ -67,6 +67,8 @@ interface SubstanceRow {
   synonyms: string[] | null
   ec_number: string | null
   ghs_pictogram_codes: string[] | null
+  /** s130: read by exactHits only — no Fuse key */
+  index_number: string | null
 }
 interface IndexedSubstance extends SubstanceRow {
   cas_nodash: string
@@ -248,7 +250,7 @@ export default function StorageTool() {
         const r: SubstanceRow = {
           id: x.id, cas_number: x.cas_number, iupac_name: x.iupac_name, common_name: x.common_name,
           display_name_short: x.display_name_short, synonyms: x.synonyms, ec_number: x.ec_number,
-          ghs_pictogram_codes: x.ghs_pictogram_codes,
+          ghs_pictogram_codes: x.ghs_pictogram_codes, index_number: x.index_number,
         }
         const cas = r.cas_number?.trim()
         if (!cas || cas === '-') continue
@@ -316,8 +318,10 @@ export default function StorageTool() {
 
   const filtered = useMemo(() => {
     // №149 (s91): общая чистка (NFKC, тире, подпись «CAS») — ДО островной norm()
-    const q = norm(normalizeSearchQuery(query))
-    let list = q.length >= 2 ? fuse.search(q).map(r => r.item) : all
+    const typed = normalizeSearchQuery(query)
+    const q = norm(typed)
+    // s130: index numbers (no Fuse key here) and exact synonyms such as «HNO3» come first
+    let list = q.length >= 2 ? withExactFirst(exactHits(all, typed), fuse.search(q).map(r => r.item)) : all
     const pic = HAZARD_CHIPS.find(c => c.label === chip)?.pic
     if (pic) list = list.filter(s => (s.ghs_pictogram_codes ?? []).includes(pic))
     return list
@@ -545,7 +549,11 @@ export default function StorageTool() {
           {!loading && (
             <ul className="tool-list">
               {shown.length === 0 ? (
-                <li className="tool-empty">No substances match.</li>
+                <li className="tool-empty">
+                  {isWaterQuery(normalizeSearchQuery(query))
+                    ? 'Water is not a hazardous substance under GHS or CLP, so it has no storage class here.'
+                    : 'No substances match.'}
+                </li>
               ) : (
                 shown.map(s => (
                   <li key={s.cas_number}>

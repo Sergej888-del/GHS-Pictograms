@@ -4,7 +4,7 @@ import { loadSubstancesIndex } from '../lib/substancesIndexData'
 import { substanceName, substanceNameFull } from '../lib/substanceName'
 import { casForDisplay, ecForDisplay, casShapeOk } from '../lib/substanceIdentifiers'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, exactHits, withExactFirst, isWaterQuery, pictogramQuery } from '../lib/searchQuery'
 import {
   LM_PARAM, LM_STICKY_PARAMS, LABEL_MAKER_BASE, labelMakerHref, parseLabelMakerParams,
   readReturnBase,
@@ -44,6 +44,9 @@ interface Row {
   ec_number: string | null
   ghs_pictogram_codes: string[] | null
   signal_word: string | null
+  /** s130: read by exactHits only (formulas and other synonyms, the index number) — not a Fuse key. */
+  synonyms: string[] | null
+  index_number: string | null
 }
 
 const PICTOGRAMS = [
@@ -135,6 +138,7 @@ export default function SubstancePicker({ branchPaths = [] }: Props) {
           cas_number: x.cas_number, iupac_name: x.iupac_name, common_name: x.common_name,
           display_name_short: x.display_name_short, ec_number: x.ec_number,
           ghs_pictogram_codes: x.ghs_pictogram_codes, signal_word: x.signal_word,
+          synonyms: x.synonyms, index_number: x.index_number,
         }))
       } catch (e) {
         // Same visible behaviour as the old silent `break` — an empty list.
@@ -161,15 +165,21 @@ export default function SubstancePicker({ branchPaths = [] }: Props) {
   const queryNorm = normalizeSearchQuery(query)
   const narrowed = queryNorm.length >= 2 || letter !== '' || picFilters.length > 0 || signalFilter !== ''
 
+  // s130: «GHS02» typed into the search is the pictogram filter; HCl, NaOH, EC and index numbers are exact hits first.
+  const typedPictogram = pictogramQuery(queryNorm)
   const results = useMemo(() => {
-    let list = queryNorm.length >= 2 ? fuse.search(queryNorm).map((r) => r.item) : all
+    let list = typedPictogram
+      ? all.filter((s) => (s.ghs_pictogram_codes ?? []).includes(typedPictogram))
+      : queryNorm.length >= 2
+        ? withExactFirst(exactHits(all, queryNorm), fuse.search(queryNorm).map((r) => r.item))
+        : all
     if (letter) list = list.filter((s) => firstLetter(substanceName(s)) === letter)
     if (picFilters.length > 0) {
       list = list.filter((s) => picFilters.every((c) => (s.ghs_pictogram_codes ?? []).includes(c)))
     }
     if (signalFilter) list = list.filter((s) => s.signal_word === signalFilter)
     return list
-  }, [queryNorm, letter, picFilters, signalFilter, all, fuse])
+  }, [queryNorm, typedPictogram, letter, picFilters, signalFilter, all, fuse])
 
   // «Искал и не нашёл» (s88, сигнал E): только по строке поиска, без фильтров — иначе
   // промахом считалась бы буква или пиктограмма, а не вещество.
@@ -309,11 +319,19 @@ export default function SubstancePicker({ branchPaths = [] }: Props) {
           shown.length === 0 ? (
             <div className="tool-blank">
               <p className="t">Nothing matches</p>
-              <p className="s">
-                Try the name instead of the number, or clear the filters. Mixtures and own products
-                are not in this list — they have no harmonised classification, and you set it
-                yourself inside the label maker.
-              </p>
+              {isWaterQuery(queryNorm) ? (
+                <p className="s">
+                  Water is not a hazardous substance under GHS or CLP, so it is not in this list and needs
+                  no hazard pictogram of its own. For a mixture that contains water, set the mixture's
+                  classification yourself inside the label maker.
+                </p>
+              ) : (
+                <p className="s">
+                  Try the name instead of the number, or clear the filters. Mixtures and own products
+                  are not in this list — they have no harmonised classification, and you set it
+                  yourself inside the label maker.
+                </p>
+              )}
               <a href={backHref} className="lm-link">← Back to the label maker</a>
             </div>
           ) : (

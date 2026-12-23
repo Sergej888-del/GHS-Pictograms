@@ -6,7 +6,7 @@ import { substanceName, substanceNameFull } from '../lib/substanceName'
 import { casForDisplay, ecForDisplay, casShapeOk } from '../lib/substanceIdentifiers'
 import { substanceHref } from '../lib/substanceSlug'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, exactHits, withExactFirst, isWaterQuery, pictogramQuery } from '../lib/searchQuery'
 // ⚠⚠ Ссылка в конструктор строится СБОРЩИКОМ, а не склейкой строк. Session 52:
 // ровно здесь и на девяти страницах пиктограмм стоял `?cas=${casEnc}` без
 // проверки формы, и у 156 записей Annex VI в адрес уезжала склейка
@@ -22,6 +22,9 @@ interface Substance {
   ec_number: string | null
   ghs_pictogram_codes: string[] | null
   signal_word: string | null
+  /** s130: read by exactHits only (formulas and other synonyms, the index number) — not a Fuse key. */
+  synonyms: string[] | null
+  index_number: string | null
 }
 
 const PICTOGRAMS = [
@@ -95,6 +98,7 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
           cas_number: x.cas_number, iupac_name: x.iupac_name, common_name: x.common_name,
           display_name_short: x.display_name_short, ec_number: x.ec_number,
           ghs_pictogram_codes: x.ghs_pictogram_codes, signal_word: x.signal_word,
+          synonyms: x.synonyms, index_number: x.index_number,
         }))
         for (const row of snap.sdsPages) if (row.cas_number) map.set(row.cas_number, row.slug)
       } catch (e) {
@@ -122,11 +126,15 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
   // №149 (s91): одна чистка строки на все острова — полноширинные цифры, тире, подпись «CAS»
   const queryNorm = normalizeSearchQuery(query)
 
-  // Фильтрация
-  const results = useMemo(() => {
-    let list = queryNorm.length >= 2
-      ? fuse.search(queryNorm).map(r => r.item)
-      : all
+  // Filtering. s130: one list for the rows and the counter (they were two copies of the same code);
+  // «GHS02» typed into the search is the pictogram filter; HCl, NaOH, EC and index numbers are exact hits first.
+  const typedPictogram = pictogramQuery(queryNorm)
+  const matched = useMemo(() => {
+    let list = typedPictogram
+      ? all.filter(s => (s.ghs_pictogram_codes ?? []).includes(typedPictogram))
+      : queryNorm.length >= 2
+        ? withExactFirst(exactHits(all, queryNorm), fuse.search(queryNorm).map(r => r.item))
+        : all
 
     if (picFilters.length > 0) {
       list = list.filter(s =>
@@ -138,8 +146,9 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
       list = list.filter(s => s.signal_word === signalFilter)
     }
 
-    return list.slice(0, 100)
-  }, [queryNorm, picFilters, signalFilter, all, fuse])
+    return list
+  }, [queryNorm, typedPictogram, picFilters, signalFilter, all, fuse])
+  const results = useMemo(() => matched.slice(0, 100), [matched])
 
   // «Искал и не нашёл» (s88, сигнал E): только по строке поиска, без фильтров
   useEffect(() => {
@@ -161,16 +170,7 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
     setSignalFilter('')
   }
 
-  const total = useMemo(() => {
-    let list = queryNorm.length >= 2 ? fuse.search(queryNorm).map(r => r.item) : all
-    if (picFilters.length > 0) {
-      list = list.filter(s => picFilters.every(code => (s.ghs_pictogram_codes ?? []).includes(code)))
-    }
-    if (signalFilter) {
-      list = list.filter(s => s.signal_word === signalFilter)
-    }
-    return list.length
-  }, [queryNorm, picFilters, signalFilter, all, fuse])
+  const total = matched.length
 
   if (loading) {
     return (
@@ -266,7 +266,9 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
       {/* Список */}
       {results.length === 0 ? (
         <div className="text-center py-12 text-gray-400 text-sm">
-          No substances found. Try different filters.
+          {isWaterQuery(queryNorm)
+            ? 'Water is not a hazardous substance under GHS or CLP, so it has no entry in this reference.'
+            : 'No substances found. Try different filters.'}
         </div>
       ) : (
         <ul className="divide-y divide-gray-200 border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">

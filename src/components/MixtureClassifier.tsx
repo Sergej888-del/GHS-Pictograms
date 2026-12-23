@@ -36,7 +36,7 @@ import { buildReport, resultFingerprint, stampTime } from '../lib/classifier/rep
 import MixtureReport, { Picto } from './MixtureReport'
 import { labelMakerHref } from '../lib/labelMakerLink'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, isWaterQuery } from '../lib/searchQuery'
 import { getTurnstileToken } from '../lib/turnstile'
 import SaveResultButton from './SaveResultButton'
 
@@ -1176,7 +1176,8 @@ export default function MixtureClassifier({ registry, pictograms }: Props) {
                     <button type="button" className="mx-btn" onClick={() => addSupplier(query.trim() || 'Supplier ingredient', true)}>
                       + From supplier SDS
                     </button>
-                    <button type="button" className="mx-btn" onClick={() => addSupplier(query.trim() || 'Unlisted ingredient', false)}>
+                    {/* s130: a search for water (7732-18-5, H2O) adds a row named «water», not «7732-18-5» */}
+                    <button type="button" className="mx-btn" onClick={() => addSupplier(isWaterQuery(normalizeSearchQuery(query)) ? 'water' : query.trim() || 'Unlisted ingredient', false)}>
                       + Unlisted ingredient
                     </button>
                   </div>
