@@ -3086,9 +3086,14 @@ const CHECKS: Check[] = [
       const BOT_FLAG = 'window.ghsAutomated = navigator.webdriver === true'
       const GA_OFF = "if (window.ghsAutomated) window['ga-disable-G-7T76LL8ZF3'] = true"
       const BEFORE_ATTR = 'data-before-send="ghsUmamiBeforeSend"'
-      const BEFORE_FN = 'window.ghsUmamiBeforeSend = function (type, payload) { return window.ghsAutomated ? null : payload; }'
+      const BEFORE_FN = 'window.ghsUmamiBeforeSend = function (type, payload) {'
+      // s130: the query string is cut in ghsUmamiBeforeSend, not by data-exclude-search (which dropped utm_ too)
+      const BOT_NULL = 'if (window.ghsAutomated) return null;'
+      const UTM_ONLY = 'if (/^utm_/i.test(k)) keep.append(k, v);'
+      const REF_CUT = "payload.referrer = payload.referrer.split('?')[0];"
+      const NO_EXCLUDE = 'data-exclude-search'
       const DIR_SKIP = '!e.isTrusted || window.ghsAutomated ||'
-      assertAscii('umami-tag', [GA, SRC, DOMAINS, TRACK_AFF, TRACK_DIR, BOT_FLAG, GA_OFF, BEFORE_ATTR, BEFORE_FN, DIR_SKIP])
+      assertAscii('umami-tag', [GA, SRC, DOMAINS, TRACK_AFF, TRACK_DIR, BOT_FLAG, GA_OFF, BEFORE_ATTR, BEFORE_FN, BOT_NULL, UTM_ONLY, REF_CUT, NO_EXCLUDE, DIR_SKIP])
       const problems: string[] = []
       const ids = new Set<string>()
       let withGa = 0
@@ -3107,7 +3112,8 @@ const CHECKS: Check[] = [
         if (!tag.includes(DOMAINS)) problems.push(`${rel}: у тега Umami нет ${DOMAINS}`)
         if (!html.includes(TRACK_AFF) || !html.includes(TRACK_DIR)) problems.push(`${rel}: слушатели не зовут umami.track`)
         if (!tag.includes(BEFORE_ATTR)) problems.push(`${rel}: у тега Umami нет ${BEFORE_ATTR}`)
-        for (const [label, needle] of [['флаг автоматического браузера', BOT_FLAG], ['отказ GA4 для него', GA_OFF], ['ghsUmamiBeforeSend', BEFORE_FN], ['пропуск маячка каталога', DIR_SKIP]] as const) {
+        if (tag.includes(NO_EXCLUDE)) problems.push(`${rel}: у тега Umami снова ${NO_EXCLUDE} - метки utm_ не доедут (s130)`)
+        for (const [label, needle] of [['флаг автоматического браузера', BOT_FLAG], ['отказ GA4 для него', GA_OFF], ['ghsUmamiBeforeSend', BEFORE_FN], ['null для автоматического браузера', BOT_NULL], ['в адресе остаются только utm_', UTM_ONLY], ['referrer без строки запроса', REF_CUT], ['пропуск маячка каталога', DIR_SKIP]] as const) {
           if (!html.includes(needle)) problems.push(`${rel}: нет «${label}» (s99)`)
         }
         const flagAt = html.indexOf(GA_OFF)
@@ -3122,7 +3128,7 @@ const CHECKS: Check[] = [
       return {
         id: 'umami-tag', group: 'Analytics', ok,
         headline: ok ? `тег Umami на ${tagged} страницах (с GA4 — ${withGa}), website-id ${[...ids][0] ?? '—'}` : `нарушений: ${problems.length}`,
-        detail: ok ? ['data-domains=ghspictograms.com, data-exclude-search; клики: affiliate_click и directory_outbound', 'navigator.webdriver: GA4 выключен, Umami — data-before-send, маячок каталога не уходит (s99)'] : problems.slice(0, 40),
+        detail: ok ? ['data-domains=ghspictograms.com; в адресе только utm_* (s130), referrer без строки запроса; клики: affiliate_click и directory_outbound', 'navigator.webdriver: GA4 выключен, Umami — data-before-send, маячок каталога не уходит (s99)'] : problems.slice(0, 40),
       }
     },
   },

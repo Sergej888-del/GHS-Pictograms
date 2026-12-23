@@ -41,15 +41,32 @@
   window.ghsAutomated = false;
   try { window.ghsAutomated = navigator.webdriver === true; } catch (e) {}
   if (window.ghsAutomated) window['ga-disable-G-7T76LL8ZF3'] = true;
-  window.ghsUmamiBeforeSend = function (type, payload) { return window.ghsAutomated ? null : payload; };
+  // s130: data-exclude-search cut the whole query string - and the utm_ tags with it, so Umami never saw a campaign
+  // (the LinkedIn article and post of December 2026 left no trace in its UTM report). Now the query is cut here:
+  // only utm_* parameters stay in the address that is sent; tool deep links and label-maker state still never leave.
+  // The referrer loses its query too (an internal one would carry the previous page's tool state).
+  window.ghsUmamiBeforeSend = function (type, payload) {
+    if (window.ghsAutomated) return null;
+    try {
+      if (payload && typeof payload.url === 'string') {
+        var u = new URL(payload.url, location.href), keep = new URLSearchParams();
+        u.searchParams.forEach(function (v, k) { if (/^utm_/i.test(k)) keep.append(k, v); });
+        var kept = keep.toString();
+        u.search = kept ? '?' + kept : '';
+        payload.url = u.toString();
+      }
+      if (payload && typeof payload.referrer === 'string') payload.referrer = payload.referrer.split('?')[0];
+    } catch (e) {}
+    return payload;
+  };
 </script>
 <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-7T76LL8ZF3"></script>
 {/* Umami Cloud (s92): cookieless statistics, no consent banner needed - counts the visitors GA4 does not see
     after they decline. data-domains: only ghspictograms.com is counted (not *.pages.dev previews, not localhost).
-    data-exclude-search: page reports by path; query strings (tool deep links, label-maker state) are not sent.
+    No data-exclude-search (s130): it dropped the utm_ tags too. ghsUmamiBeforeSend keeps only utm_* in the query.
     data-before-send (s99): ghsUmamiBeforeSend above returns null for an automated browser - nothing is sent.
     Free Hobby plan: 100K events / month, one website, 6 months retention. */}
-<script is:inline defer src="https://cloud.umami.is/script.js" data-website-id="825a9f36-85a7-416f-b44d-b5a0937db4b8" data-domains="ghspictograms.com" data-exclude-search="true" data-before-send="ghsUmamiBeforeSend"></script>
+<script is:inline defer src="https://cloud.umami.is/script.js" data-website-id="825a9f36-85a7-416f-b44d-b5a0937db4b8" data-domains="ghspictograms.com" data-before-send="ghsUmamiBeforeSend"></script>
 <script is:inline>
   gtag('js', new Date());
   gtag('config', 'G-7T76LL8ZF3');
