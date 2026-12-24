@@ -444,7 +444,7 @@ export const REGULATION_LABEL: Record<string, string> = {
   us_hcs: 'US HazCom',
   ca_whmis: 'Canada WHMIS',
   ghs_revision: 'UN GHS',
-  // v2.2: sector acts (not printed yet: directoryVocab.UNPRINTED_SINCE)
+  // v2.2: sector acts (directoryVocab.UNPRINTED_SINCE); of these only us_tsca prints, since s136 (PRINTED_CODES)
   eu_biocides: 'Biocidal products',
   eu_cosmetics: 'EU cosmetics',
   eu_detergents: 'EU detergents',

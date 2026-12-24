@@ -1,6 +1,7 @@
 /**
  * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132),
- * /directory/import-tr/ (s133), /directory/import-us/ and /directory/import-ca/ (s134), /directory/import-cn/ (s135).
+ * /directory/import-tr/ (s133), /directory/import-us/ and /directory/import-ca/ (s134), /directory/import-cn/ (s135),
+ * /directory/import-jp/ (s136).
  *
  * The reader is a company OUTSIDE the market (or its first importer inside it): "I make a chemical in Türkiye, India or
  * the United States - who can act for me in the EU, and what does the law ask for". One page per MARKET, not one per
@@ -27,7 +28,7 @@
  *      cannot act there: a group may act through another company. The page says so, and nothing is rated. Where the
  *      provider's own website states an office inside the market (an `offices` fact), marketOffice() prints that too.
  *   7. The requirements live in directoryImportRules.ts: each statement was read in its primary source.
- *   8. MARKETS WITHOUT A REPRESENTATIVE (s134: the United States, Canada; s135: China). Their law has no Only Representative, so there
+ *   8. MARKETS WITHOUT A REPRESENTATIVE (s134: the United States, Canada; s135: China; s136: Japan). Their law has no Only Representative, so there
  *      is nothing to select by rule 1. A page with `law` lists the providers whose own websites (a) sell one of
  *      DOCUMENT_SERVICES or a registration for the regime of the page, and (b) name the law of the market: a confirmed
  *      `regulation` fact, or a confirmed `jurisdiction` fact with the country in its codes. Both are facts about the
@@ -220,7 +221,7 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
   {
     // s135. Until August 2026 a company abroad could register a new substance through an agent in China. Order 40 ended
     // that: only a company registered in China that makes or imports the substance applies. So: rule 8, no representative.
-    // No vendor quotes a GB standard in a confirmed line yet, so every chip says "Names China".
+    // s136: five providers got a line of their own on China (SQL 152); GTS and CIRS name the GB standards in it.
     slug: 'import-cn',
     regime: null,
     law: {
@@ -247,6 +248,37 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     hubText: 'Since August 2026 only a company in China can register a new substance. The sheet and the label in Chinese, the registration before the first import, the fines, and who prepares the papers.',
     subAsk: 'Selling into China?',
     subText: (_acts, n) => `Who carries which duty, what the new law fines, and ${n} providers for the papers, in their own words`,
+  },
+  {
+    // s136. No Only Representative, but one door is open: Article 7 of the CSCL lets a manufacturer abroad notify a new
+    // substance itself. Nobody acts for it by law, so rule 8 holds. The chip "Names the JIS standards" waits for a
+    // confirmed line that quotes them; until then every chip says "Names Japan".
+    slug: 'import-jp',
+    regime: null,
+    law: {
+      country: 'JP',
+      workplace: { name: 'the JIS standards', regulation: /^JIS Z ?\d/, words: /\bJIS Z ?\d{4}/ },
+      market: 'Japan',
+      chemicals: null,
+      otherLaw: null,
+    },
+    sub: 'sds-translation',
+    subWho: 'Providers whose main business is the translation of data sheets',
+    regimeName: 'Japan’s rules',
+    place: 'Japan',
+    authority: 'Ministry',
+    currency: 'JPY ',
+    outsideLabel: 'outside Japan',
+    short: 'Importing into Japan',
+    h1: 'Importing chemicals into Japan: CSCL, ISHL, and who prepares the papers',
+    title: 'Importing Chemicals into Japan: CSCL, ISHL & Japanese SDS',
+    description:
+      'What Japan asks for before a chemical comes in: a CSCL number or notification, a Japanese SDS and label under the importer’s name, fines, and who can help.',
+    market: ['JP'],
+    also: ['sds_authoring', 'sds_review', 'sds_translation', 'classification', 'label_artwork', 'dg_classification', 'emergency_telephone', 'toxicology_assessment', 'regulatory_monitoring'],
+    hubText: 'A manufacturer abroad may notify a new substance itself. The rest falls to the importer: the number at customs, the sheet and the label in Japanese under its own name, and the list that grew to about 2,900 substances.',
+    subAsk: 'Selling into Japan?',
+    subText: (_acts, n) => `Who carries which duty, what the three acts fine, and ${n} providers for the papers, in their own words`,
   },
 ]
 
@@ -309,8 +341,9 @@ const LAW_WORDS: Readonly<Record<string, RegExp>> = {
   US: /\b(?:US|USA|U\.S\.A?\.?|United States|Verenigde Staten|North America|OSHA|Haz ?Com|HCS|Hazard Commun|TSCA|Toxic Substances|1910\.1200)/i,
   CA: /\b(?:Canad|Kanada|North America|WHMIS|WHIMIS|Hazardous Products|HPR)/i,
   CN: /\b(?:Chin(?:a|ese|esisch)|PRC\b|GB(?:\/T)? ?\d{4})/i,
+  JP: /\b(?:Japan|Japon|JIS Z\b|ISHL\b|CSCL\b)/i,
 }
-const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|China|(?:29 CFR )?1910\.1200)\W*$/i
+const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|China|Japan|(?:29 CFR )?1910\.1200)\W*$/i
 
 /** False when the quoted words name only another regime. A page whose regime has no rule here does not build. */
 export function quoteFits(page: Pick<ImportPage, 'regime' | 'law'>, evidence: string | null | undefined): boolean {
@@ -355,8 +388,8 @@ export interface ImportRow<E, F> {
 /**
  * Rule 8. One line on work for the market and one on the law on chemicals. Of several facts the line takes the one that
  * names the law of the workplace, then the one whose words can be printed and say most, then the lowest id.
- * ⚠ A `regulation` fact «TSCA» is a sector act of vocabulary v2.2, collected for the report only (Sergej, 2026-12-06), so
- *   printable() refuses it here too. If that changes, the lines and the counts of the page follow by themselves.
+ * A `regulation` fact «TSCA» is a sector act of vocabulary v2.2. It prints since 2026-12-24 (s136, PRINTED_CODES); the other
+ * sector acts do not, and printable() refuses them here too.
  */
 function lawLines<F extends FactRow>(page: ImportPage, law: ImportLaw, facts: readonly F[]): Map<number, { fact: F; service: ImportService }[]> {
   const sells = new Set<number>()

@@ -19,8 +19,8 @@
 
 export const RULES_CHECKED = '2026-12-06'
 
-export type RuleRegion = 'EU' | 'UK' | 'US' | 'TR' | 'CA' | 'CN'
-export const REGION_NAME: Record<RuleRegion, string> = { EU: 'European Union', UK: 'Great Britain', US: 'United States', TR: 'Türkiye', CA: 'Canada', CN: 'China' }
+export type RuleRegion = 'EU' | 'UK' | 'US' | 'TR' | 'CA' | 'CN' | 'JP'
+export const REGION_NAME: Record<RuleRegion, string> = { EU: 'European Union', UK: 'Great Britain', US: 'United States', TR: 'Türkiye', CA: 'Canada', CN: 'China', JP: 'Japan' }
 
 export interface RuleSource { cite: string; url: string }
 export interface Rule { title: string; text: string; src: RuleSource; service?: string }

@@ -9284,7 +9284,7 @@ const CHECKS: Check[] = [
   {
     id: 'dir-import',
     group: 'Directory',
-    title: 'Import pages (s131-s135): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
+    title: 'Import pages (s131-s136): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
     run: async () => {
       const rows = await selectAll<{
         id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null

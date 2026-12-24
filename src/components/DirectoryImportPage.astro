@@ -6,7 +6,7 @@
 // Selection, names and navigation texts: src/lib/directoryImport.ts. Requirements and every sentence that names the law
 // of one market: src/lib/directoryImportRules.ts. Nothing about one market is written in this file.
 //
-// Markets without an Only Representative (s134: the United States, Canada; s135: China) have `page.law`; the few sentences that differ
+// Markets without an Only Representative (s134: the United States, Canada; s135: China; s136: Japan) have `page.law`; the few sentences that differ
 // for them are chosen by `law` below. There a provider stands on the page because it does the paperwork of the import and
 // names the law of the market (rule 8 of directoryImport.ts), and nothing says that it represents anybody.
 //
@@ -455,7 +455,7 @@ const faqLd = {
       <p class="hub-eyebrow">05 · {rules.fees.menu ?? `${page.authority} fees`}</p>
       <h2 class="hub-h2">{rules.fees.heading}</h2>
       <p class="hub-sub">{rules.fees.sub}</p>
-      <div class:list={['dir-table-wrap', 'dir-imp-fees', rules.fees.columns.length > 3 && 'is-wide']}>
+      <div class:list={['dir-table-wrap', 'dir-imp-fees', rules.fees.columns.length > 3 && 'is-wide', (rules.fees.columns.length > 3 || rules.fees.menu) && 'is-cards']}>
         <table class="dir-table dir-table-fees" data-imp-fees={rules.fees.rows.length}>
           <thead><tr>{rules.fees.columns.map((c, i) => <th class={i > 0 ? 'c-eur' : undefined}>{c}</th>)}</tr></thead>
           <tbody>

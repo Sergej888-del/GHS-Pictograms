@@ -51,6 +51,18 @@
  *   ⚠ Order 53 rests on the regulations that were repealed in November 2026, and Article 86 of the law asks for new
  *   measures. The licence for trade was in consultation until 22 October 2026, GB 15258 is under revision. Look again in
  *   spring 2027. ⚠ Many websites, some of providers too, still describe the agent of Order 12: that ended in August 2026.
+ * READ ON 2026-12-24 (import-jp). The texts are in Japanese; the wording of the page is ours:
+ *   e-Gov, laws.e-gov.go.jp, the versions in force and, for the ISHL and its ordinance, those of 1 April 2027, 2028 and 2030:
+ *   CSCL (Law 117 of 1973), Articles 3 to 9, 14, 16, 18, 22, 24, 28 to 30, 41, 55, 57 to 63, and its Cabinet Order, whole ·
+ *   ISHL (Law 57 of 1972), Articles 55 to 57-5, 117, 119, 120, 122, Cabinet Order Articles 16 to 18-5, Ordinance Articles
+ *   24-14, 24-15, 30 to 34-11 and Annex 2 · PDSCL (Law 303 of 1950), Articles 2 to 14, 22, 24, 26, Cabinet Order 40-9,
+ *   Ordinance 11-5, 11-6, 13-10 to 13-12 · PRTR law (Law 86 of 1999), Articles 2, 14 to 16, its Cabinet Order and the
+ *   ordinance on SDS · Customs Act, Articles 70 and 95 · the ministry's questions and answers on labels and SDS (state of
+ *   28 February 2024) and its papers on the list · NITE and METI pages on new chemicals and on the JIS standards.
+ *   ⚠ METI's notice on import clearance has an edition of 2 October 2026 as a PDF that did not open from here. It was read in
+ *   the edition of 8 January 2025, a reprint by the Japan Tariff Association; the page says so. Compare when possible.
+ *   ⚠ The JIS standards themselves were not read. The last day of the 2019 editions comes from a reprint of the Gazette.
+ *   ⚠ The number of entries in Annex 2 (2,276, 2,427, 2,463) was counted in the e-Gov versions, two deleted ones included.
  * ⚠ GB CLP is not EU CLP with other names. It has no Article 4(11), no poison centre annex (Annex VIII was revoked on
  *   1 January 2024), no notification of the classification (removed on 21 May 2026) and none of the EU hazard classes of
  *   2023. Do not copy a CLP statement of the EU page to the page of Great Britain without reading the GB text.
@@ -193,6 +205,38 @@ const cnLaw = (part: string): RuleSource => ({ cite: `Hazardous Chemicals Safety
 const cnNew = (part: string): RuleSource => ({ cite: `Order 40, ${part}`, url: CN_NEW })
 const cnReg = (part: string): RuleSource => ({ cite: `Order 53, ${part}`, url: CN_REGISTRATION })
 const cnStd = (id: string) => `https://std.samr.gov.cn/gb/search/gbDetailed?id=${id}`
+
+const egov = (id: string, version = '') => `https://laws.e-gov.go.jp/law/${id}${version && `/${version}`}`
+const CSCL = egov('348AC0000000117')
+const CSCL_ORDER = egov('349CO0000000202')
+const ISHL = egov('347AC0000000057')
+const ISHL_2030 = egov('347AC0000000057', '20300401_507AC0000000033')
+const ISHL_ORDER = egov('347CO0000000318')
+const ISHL_ORDINANCE = egov('347M50002000032')
+const ISHL_ORDINANCE_2027 = egov('347M50002000032', '20270401_508M60000100112')
+const ISHL_ORDINANCE_2028 = egov('347M50002000032', '20280401_508M60000100068')
+const ISHL_ORDINANCE_2030 = egov('347M50002000032', '20300401_508M60000100158')
+const PDSCL = egov('325AC0000000303')
+const PDSCL_ORDINANCE = egov('326M50000100004')
+const PRTR_LAW = egov('411AC0000000086')
+const PRTR_ORDINANCE = egov('412M50000400401')
+const JP_CUSTOMS_ACT = egov('329AC0000000061')
+const JP_QA = 'https://www.mhlw.go.jp/stf/newpage_11237.html'
+const JP_LAW_2025 = 'https://www.mhlw.go.jp/content/11300000/001497667.pdf'
+const JP_LIST = 'https://www.mhlw.go.jp/content/11201250/001661208.pdf'
+const JP_CLASS1 = 'https://www.mhlw.go.jp/stf/newpage_72960.html'
+const JP_NITE = 'https://www.nite.go.jp/chem/kasinn/basic_information.html'
+const JP_METI_QA = 'https://www.meti.go.jp/policy/chemical_management/english/cscl/QA.html'
+const JP_JIS = 'https://www.meti.go.jp/policy/chemical_management/int/ghs_auto_classification_tool.html'
+const JP_JIS_END = 'https://phio.panasonic.co.jp/kagaku/kouhou-katsudou/pdf/2026/2026_2.pdf'
+const JP_ACP = 'https://www.customs.go.jp/english/c-answer_e/sonota/9601_e.htm'
+const JP_CLEARANCE: RuleSource = {
+  cite: 'METI, import clearance under the CSCL (the notice was read in the edition of January 2025)',
+  url: 'https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/import.html',
+}
+const jpCscl = (part: string): RuleSource => ({ cite: `CSCL, ${part}`, url: CSCL })
+const jpIshl = (part: string): RuleSource => ({ cite: `ISHL, ${part}`, url: ISHL })
+const jpPoison = (part: string): RuleSource => ({ cite: `PDSCL, ${part}`, url: PDSCL })
 
 export const IMPORT_RULES: readonly ImportRules[] = [
   {
@@ -1233,6 +1277,198 @@ export const IMPORT_RULES: readonly ImportRules[] = [
     ],
     reading: [
       { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with China' },
+      { href: '/compliance/un-ghs/', name: 'the UN GHS' },
+      { href: '/compliance/sds/', name: 'safety data sheets' },
+    ],
+    otherRegimes: '',
+  },
+  {
+    slug: 'import-jp',
+    checked: '2026-12-24',
+    lead: (n) =>
+      `Japan has no Only Representative, but it leaves one door open: a manufacturer abroad may notify a new substance itself. The rest falls to a company in Japan. The importer needs a number or a clearance for every substance before the goods arrive, and whoever first passes the product on in Japan provides the label and the safety data sheet in Japanese, under its own name. This page sets out who carries which duty, what the rules ask for, what a missing paper costs and the dates to 2030, and lists ${n} providers that prepare the papers, in their own words.`,
+    routesHeading: 'Two ways to bring a chemical into Japan, and one filing you can make yourself',
+    routesIntro:
+      'Japanese law speaks to the company that imports and to the company that passes a product on. Both can be the same one. The question is whose name stands on the label, and who holds the clearance for the substance.',
+    routes: [
+      {
+        title: 'Your customer in Japan imports',
+        text: 'The customer clears each substance and declares the goods. If it uses the product only in its own plant, the law asks for no label and no sheet in Japanese. As soon as it passes the product on, it has to provide both, translated, with its own name and address.',
+        src: { cite: 'Ministry of Health, Labour and Welfare, questions 9-3, 10-3 and 10-4 on labels and SDS', url: JP_QA },
+        service: 'sds_translation',
+      },
+      {
+        title: 'Your own company in Japan imports',
+        text: 'The clearances and the yearly reports are then yours, and they do not end when a customer or a distributor changes. Your Japanese company is the supplier on the label and the sheet from the first delivery on.',
+        src: jpCscl('Articles 3 and 8'),
+        service: 'label_artwork',
+      },
+      {
+        title: 'You notify the new substance from abroad',
+        text: 'Whoever makes a new substance abroad for export to Japan, or exports it there, may notify it to the three ministries itself. After a positive result anybody can import it from you without a notification of its own. The confirmations for small quantities and for polymers are not open to you: they need a company registered in Japan.',
+        src: { cite: 'CSCL, Articles 3(1)(i) and 7; NITE, basic information on new chemicals', url: JP_NITE },
+        service: 'toxicology_assessment',
+      },
+    ],
+    dutyWords: {
+      heading: 'Who does what, when your customer imports and when your own Japanese company does',
+      without: 'Your customer imports',
+      withOr: 'Your own Japanese company imports',
+      moves: 'Moves',
+      stays: 'Stays',
+    },
+    duties: [
+      { duty: 'Notification of a new substance before the import (CSCL)', without: 'The customer, unless you have notified it from abroad', withOr: 'Your Japanese company, unless you have notified it from abroad', moves: true, src: jpCscl('Articles 3(1) and 7') },
+      { duty: 'Study and notification of a new substance for the workers (ISHL)', without: 'The customer', withOr: 'Your Japanese company', moves: true, src: jpIshl('Article 57-4(1)') },
+      { duty: 'Report on the yearly quantity, from 1 tonne of a substance', without: 'The customer', withOr: 'Your Japanese company', moves: true, src: { cite: 'CSCL, Articles 8 and 9; Cabinet Order, Articles 5 and 6', url: CSCL_ORDER } },
+      { duty: 'Label and safety data sheet in Japanese', without: 'The customer, once it passes the product on', withOr: 'Your Japanese company, with the first delivery', moves: true, src: { cite: 'ISHL, Articles 57 and 57-2; the ministry’s questions 10-3 and 10-4', url: JP_QA } },
+      { duty: 'Registration as an importer of poisonous or deleterious substances', without: 'The customer, if it imports them to sell them or give them away', withOr: 'Your Japanese company', moves: true, src: jpPoison('Articles 3(2) and 4') },
+      { duty: 'Proof to customs that the permits and clearances are there', without: 'The customer', withOr: 'Your Japanese company', moves: true, src: { cite: 'Customs Act, Article 70', url: JP_CUSTOMS_ACT } },
+      { duty: 'Risk assessment at the workplace, and the protection of the workers', without: 'The customer, as the employer', withOr: 'Still the customer, as the employer', moves: false, src: jpIshl('Article 57-3') },
+    ],
+    dutiesNote:
+      'CSCL is the Chemical Substances Control Law, ISHL the Industrial Safety and Health Law. One new substance may need both notifications: they go to different ministries, ask for different tests and start at different quantities. A service company can prepare the papers; the duty stays with the importer.',
+    numbers: [
+      { service: 'sds_authoring', label: 'state SDS authoring' },
+      { service: 'sds_translation', label: 'state SDS translation' },
+      { service: 'label_artwork', label: 'state label content or artwork' },
+    ],
+    hqNumber: { count: 'providers', label: 'have their head office in Japan' },
+    alsoNote:
+      '“What it offers” shows services that the import needs, each stated on the vendor’s own website: safety data sheets (SDS), their review and translation, classification, labels, dangerous goods, an emergency telephone, toxicology and regulatory monitoring. A service may be stated for other markets too, so ask for Japan, and for the 2025 editions of the JIS standards, when you write.',
+    outsideNote:
+      'The law does not say where a sheet has to be written. It says that the company that passes the product on in Japan provides it, in Japanese and with its own name, address and telephone number.',
+    rulesHeading: 'What the rules ask for before the goods arrive',
+    intro:
+      'Four acts look at the same chemical, each with its own list: one for new and persistent substances, one for the workplace, one for poisons and one for releases to the environment. Customs then asks for the proof. The texts are in Japanese; the wording here is ours. Where a statement names a service, the card shows how many providers of the list above state it.',
+    groups: [
+      {
+        tag: 'Substances',
+        regime: 'Chemical Substances Control Law (CSCL), three ministries: health, economy and environment',
+        rules: [
+          { title: 'The Japanese number decides', text: 'A substance without a CSCL number is new in Japan, whatever other inventories list it. NITE, the national evaluation institute, keeps a free database, CHRIP, where the numbers can be looked up. The ministry does not search for you.', src: { cite: 'METI, questions and answers on the CSCL', url: JP_METI_QA } },
+          { title: 'Notify first, import after the result', text: 'Whoever wants to import a new substance notifies it to the three ministries beforehand, and may import it only after the notice that it can be placed on the market.', src: jpCscl('Articles 3(1) and 6') },
+          { title: 'Three months, or four from abroad', text: 'The ministries answer within three months of the notification, or four if a company abroad has filed it. If the data do not allow a decision, they ask for tests and decide on the results.', src: jpCscl('Articles 4 and 7(2)') },
+          { title: 'The tests behind a full notification', text: 'Degradation, accumulation in organisms, toxicity to people and toxicity in water, by OECD methods and in laboratories that follow good laboratory practice.', src: { cite: 'NITE, basic information on new chemicals', url: JP_NITE }, service: 'toxicology_assessment' },
+          { title: 'Up to 1 tonne a year', text: 'No test data. The ministries confirm the quantity for one fiscal year at a time, and they refuse once the releases of all companies together pass 1 tonne. The applicant is registered in Japan.', src: { cite: 'CSCL, Article 3(1)(v) and (2); Cabinet Order, Article 3(2) and (3)', url: CSCL_ORDER } },
+          { title: 'Up to 10 tonnes a year', text: 'Data on degradation and accumulation are enough. The quantity is again confirmed year by year, and the limit counts for the whole country.', src: { cite: 'CSCL, Article 5; Cabinet Order, Article 4', url: CSCL_ORDER } },
+          { title: 'Cases without a notification', text: 'Research and reagents are free. Intermediates, closed systems, goods for re-export and polymers of low concern need a confirmation by the ministries instead.', src: { cite: 'CSCL, Article 3(1)(ii) to (vi); Cabinet Order, Article 3(1)', url: CSCL_ORDER } },
+          { title: 'A report every year', text: 'An importer reports the quantity of the past fiscal year for each listed substance from 1 tonne on. This also holds for a substance that was notified from abroad.', src: { cite: 'CSCL, Articles 8 and 9; Cabinet Order, Articles 5 and 6', url: CSCL_ORDER }, service: 'regulatory_monitoring' },
+          { title: 'Class I: practically closed', text: 'Class I specified substances need a permission by the ministry, and listed products that contain them may not be imported at all. Long-chain PFCAs, chlorpyrifos and medium-chain chlorinated paraffins joined the list on 22 November 2026.', src: jpCscl('Articles 22 and 24; Cabinet Order, as amended on 22 May 2026') },
+          { title: 'What this law leaves out', text: 'Food and its additives, pesticides, ordinary fertilisers, feed, medicines and cosmetics follow laws of their own.', src: jpCscl('Article 55') },
+        ],
+      },
+      {
+        tag: 'Workplace',
+        regime: 'Industrial Safety and Health Law (ISHL), Ministry of Health, Labour and Welfare',
+        rules: [
+          { title: 'About 2,900 substances with a label and a sheet', text: 'Whoever passes on a listed substance, or a mixture above the limit for it, labels the package and gives the safety data sheet. Products made for private consumers are exempt.', src: { cite: 'ISHL, Articles 57 and 57-2; the ministry on the state of 1 April 2026', url: JP_LAW_2025 }, service: 'sds_authoring' },
+          { title: 'The list follows the state’s own classification', text: 'Japan classifies substances every year and adds the hazardous ones to the list by name. For a hazardous chemical outside the list, label and sheet are something the supplier is to strive for.', src: { cite: 'ISHL Cabinet Order, Articles 18 and 18-2; ISHL Ordinance, Articles 24-14 and 24-15', url: ISHL_ORDINANCE }, service: 'classification' },
+          { title: 'A new substance, a second time', text: 'The ISHL has its own list of existing substances. An employer that imports a new one first has a study made of its effect on workers, as a rule a mutagenicity test, and notifies the ministry.', src: { cite: 'ISHL, Article 57-4; ISHL Ordinance, Articles 34-3 and 34-4', url: ISHL }, service: 'toxicology_assessment' },
+          { title: 'Up to 100 kg a year', text: 'No study is needed for up to 100 kg a year at one workplace, if the ministry confirms it. The application goes in 30 days before the first import, and the confirmation holds for two years.', src: { cite: 'ISHL Cabinet Order, Article 18-4; ISHL Ordinance, Articles 34-10 and 34-11', url: ISHL_ORDINANCE } },
+          { title: 'Not allowed in', text: 'Asbestos, benzidine, beta-naphthylamine, yellow phosphorus matches and a few others may not be imported, except for research with a permission.', src: { cite: 'ISHL, Article 55; ISHL Cabinet Order, Article 16', url: ISHL_ORDER } },
+        ],
+      },
+      {
+        tag: 'Poisons',
+        regime: 'Poisonous and Deleterious Substances Control Law (PDSCL)',
+        rules: [
+          { title: 'Registered to import', text: 'Whoever imports a poisonous or deleterious substance to sell it or give it away is registered as an importer, for each sales office, with the prefecture. The registration runs for five years. A further substance is added to it before the first import.', src: jpPoison('Articles 3(2), 4 and 9') },
+          { title: 'A responsible person', text: 'Each office that handles the substances has a responsible person of its own, and reports the name to the prefecture within 30 days.', src: jpPoison('Article 7') },
+          { title: 'Fixed words on the container', text: 'The label says in Japanese “not for medicinal use”, with “poison” in white on red or “deleterious substance” in red on white, and gives the name, the components and their content, and the importer.', src: { cite: 'PDSCL, Article 12; PDSCL Ordinance, Article 11-6', url: PDSCL }, service: 'label_artwork' },
+          { title: 'Information in Japanese with the sale', text: 'The buyer gets the data on properties and handling by the time of the sale, in Japanese. A safety data sheet carries them.', src: { cite: 'PDSCL Cabinet Order, Article 40-9; PDSCL Ordinance, Article 13-11', url: PDSCL_ORDINANCE }, service: 'sds_translation' },
+        ],
+      },
+      {
+        tag: 'Environment',
+        regime: 'Law on releases of chemicals and their management (PRTR law), Ministry of Economy, Trade and Industry',
+        rules: [
+          { title: 'A sheet for 649 substances', text: 'Whoever supplies one of the 515 Class I or 134 Class II substances of this law, or a product with 1 % of it, gives the safety data sheet to the business that buys it. For the most dangerous of them the limit is 0.1 %.', src: { cite: 'PRTR law, Article 14; Cabinet Order, Articles 5 and 6; METI, seminar of 6 February 2026', url: PRTR_LAW }, service: 'sds_authoring' },
+          { title: 'In Japanese here too', text: 'The information is given in Japanese, and the supplier is to strive for the form of JIS Z 7253.', src: { cite: 'PRTR Ordinance on SDS, Article 4', url: PRTR_ORDINANCE }, service: 'sds_translation' },
+        ],
+      },
+      {
+        tag: 'Customs',
+        regime: 'Customs Act, and the notice of METI on import clearance under the CSCL',
+        rules: [
+          { title: 'No proof, no release', text: 'Where another law asks for a permission or a confirmation, the importer proves it with the declaration. Without the proof customs does not release the goods.', src: { cite: 'Customs Act, Article 70', url: JP_CUSTOMS_ACT } },
+          { title: 'The number on the invoice', text: 'The reference number of each listed substance stands on the import declaration or on the invoice. So give your customer the numbers together with the offer.', src: JP_CLEARANCE },
+          { title: 'A new substance comes with its paper', text: 'With the declaration goes a copy of the result, or of the confirmation. If the name in the paper cannot be matched with the invoice, the import may be refused. A sample for research or a reagent goes with a declaration on a form of the ministry.', src: JP_CLEARANCE },
+          { title: 'An importer without an office in Japan', text: 'A company abroad that makes the import declaration itself names a customs procedure agent with a seat in Japan and reports it to customs beforehand. Only a licensed customs broker may file declarations as a business.', src: { cite: 'Customs Act, Article 95; Japan Customs, answer 9601', url: JP_ACP } },
+        ],
+      },
+    ],
+    sdsHeading: 'The safety data sheet and the label for Japan',
+    sdsIntro:
+      'The sheet has the 16 sections that you know, and one sheet can serve the three laws that ask for it. What differs is the language, the name of the supplier, the national standards and, from 2030, the content.',
+    sds: [
+      { title: 'In Japanese', text: 'Whoever first passes an imported product on in Japan translates the label and the sheet. An English set is not enough, because the workers have to be able to read it.', src: { cite: 'Ministry of Health, Labour and Welfare, question 10-3', url: JP_QA }, service: 'sds_translation' },
+      { title: 'The importer’s name instead of yours', text: 'The supplier on the label and the sheet is the company that supplies in Japan, with name, address and telephone number. For imported goods that is the importer and not the manufacturer abroad.', src: { cite: 'Ministry of Health, Labour and Welfare, question 9-3; ISHL Ordinance, Articles 33 and 34-2-4', url: JP_QA }, service: 'label_artwork' },
+      { title: 'JIS Z 7252 and JIS Z 7253', text: 'The first is the standard for classification, the second the one for labels and sheets. Both were revised on 25 December 2025 and follow Revision 9 of the GHS. The editions of 2019, which follow Revision 6, may be used until 24 December 2030.', src: { cite: 'METI, tools for GHS classification; the last day stands with its source under Dates', url: JP_JIS }, service: 'classification' },
+      { title: 'The content of each component', text: 'The sheet gives the content of listed components in per cent by weight. Where that would give a trade secret away, a range of ten points may stand there, with a remark. For the most strictly regulated substances the exact figure stays.', src: { cite: 'ISHL Ordinance, Article 34-2-6', url: ISHL_ORDINANCE }, service: 'sds_authoring' },
+      { title: 'Trade secrets since April 2026', text: 'For components of lower hazard the supplier may give a substitute name, if it says so and keeps a record. A doctor who needs the real name for a treatment gets it.', src: jpIshl('Article 57-2(3) to (5)'), service: 'sds_review' },
+      { title: 'A look at it every five years', text: 'The supplier checks at least every five years whether the section on health effects is still right, corrects it within a year if not, and tells its customers.', src: { cite: 'ISHL Ordinance, Article 34-2-5(2) and (3)', url: ISHL_ORDINANCE }, service: 'sds_review' },
+      { title: 'More content from April 2030', text: 'The sheet will name the identification number of each component, the right respirator, glove materials that do not hold, and the regulated groups that a component belongs to. The ordinance was published on 24 November 2026.', src: { cite: 'ISHL Ordinance, Article 34-2-4 in the version of 1 April 2030', url: ISHL_ORDINANCE_2030 }, service: 'regulatory_monitoring' },
+    ],
+    fees: {
+      menu: 'Fines',
+      heading: 'What a missing paper costs',
+      sub: 'METI takes nothing for a notification or a confirmation under the CSCL; the tests, the translation and the provider’s own fee are what you pay for. These are the highest fines of the three acts for an importer.',
+      columns: ['Breach', 'For the person, up to', 'For the company, up to'],
+      byTonnage: false,
+      rows: [
+        { band: 'New substance imported without a notification, or before the result (CSCL)', amounts: [500000, 50000000] },
+        { band: 'Class I substance without a permission, or a product that may not come in (CSCL)', amounts: [1000000, 100000000] },
+        { band: 'No label, or a false one, on a listed substance (ISHL)', amounts: [500000, 500000] },
+        { band: 'New substance without the study and the notification for the workers (ISHL)', amounts: [500000, 500000] },
+        { band: 'Poisonous or deleterious substance imported for sale without registration, or sold without the fixed words (PDSCL)', amounts: [2000000, 2000000] },
+      ],
+      srcNote: 'Amounts in yen (JPY).',
+      src: { cite: 'CSCL, Articles 57, 58 and 61; ISHL, Articles 119, 120 and 122; PDSCL, Articles 24 and 26', url: CSCL },
+      notes: [
+        { text: 'Prison is possible as well: up to one year for a new substance and three years for a Class I substance under the CSCL, six months for a missing label under the ISHL, three years under the PDSCL.', src: { cite: 'CSCL, Articles 57 and 58; ISHL, Article 119; PDSCL, Article 24', url: ISHL } },
+        { text: 'A safety data sheet that was not given carries no fine yet. From 1 April 2030 it costs as much as a missing label.', src: { cite: 'ISHL, Article 119(iv) in the version of 1 April 2030', url: ISHL_2030 } },
+        { text: 'A yearly report that is missing or false costs up to JPY 200,000, and up to JPY 300,000 for a priority assessment substance.', src: jpCscl('Articles 60(ii) and 62(i)') },
+        { text: 'The one filing with a charge is the permission for a Class I substance: JPY 46,700 on paper, JPY 39,900 online.', src: { cite: 'CSCL Cabinet Order, Article 10', url: CSCL_ORDER } },
+      ],
+    },
+    datesIntro: 'Dates that the sources above set, oldest first. The ministry adds hazardous substances to its list every year; the next addition after 2028 was in consultation in October 2026.',
+    dates: [
+      { date: '2025-12-25', region: 'JP', text: 'JIS Z 7252:2025 and JIS Z 7253:2025 replace the editions of 2019 and follow Revision 9 of the GHS.', src: { cite: 'METI, tools for GHS classification', url: JP_JIS } },
+      { date: '2026-04-01', region: 'JP', text: '779 more substances need a label and a safety data sheet, about 2,900 in all. A substitute name may protect a trade secret.', src: { cite: 'Ministry of Health, Labour and Welfare, council paper on the list', url: JP_LIST } },
+      { date: '2026-11-22', region: 'JP', text: 'Long-chain PFCAs and related substances, chlorpyrifos and medium-chain chlorinated paraffins become Class I substances.', src: { cite: 'Ministry of Health, Labour and Welfare, 19 May 2026', url: JP_CLASS1 } },
+      { date: '2027-04-01', region: 'JP', text: 'The list in the ordinance grows from 2,276 to 2,427 entries. The year of grace for the label ends for packages of the 779 substances that existed on 1 April 2026.', src: { cite: 'ISHL Ordinance, Annex 2 in the version of 1 April 2027; Cabinet Order 265 of 2023, Article 2(3) of the supplement', url: ISHL_ORDINANCE_2027 } },
+      { date: '2028-04-01', region: 'JP', text: '36 more entries on the list.', src: { cite: 'ISHL Ordinance, Annex 2 in the version of 1 April 2028', url: ISHL_ORDINANCE_2028 } },
+      { date: '2030-04-01', region: 'JP', text: 'A missing safety data sheet carries a fine, a change has to be passed on to the customers, and the sheet needs more content.', src: { cite: 'ISHL, Articles 57-2(2) and 119(iv) in the version of 1 April 2030', url: ISHL_2030 } },
+      { date: '2030-12-24', region: 'JP', text: 'Last day on which the JIS editions of 2019 may be used.', src: { cite: 'Panasonic health insurance organisation, on the Official Gazette of 25 December 2025', url: JP_JIS_END } },
+    ],
+    faq: [
+      { q: 'Does Japan have an Only Representative?', a: 'No. A manufacturer abroad may notify a new substance under the CSCL itself, and its customers can then import it without a notification of their own. The duties on the workplace label, the data sheet and poisons stay with the companies in Japan.' },
+      { q: 'My substance is on the TSCA Inventory or in EINECS. Is it new in Japan?', a: 'That does not count. What counts is the CSCL number, and for the workplace the separate list under the ISHL. NITE lets you look up both in its CHRIP database.' },
+      { q: 'Does the safety data sheet have to be in Japanese?', a: 'Yes, as soon as the product is passed on in Japan. The company that supplies it there first translates the sheet and the label. For goods that the importer uses in its own plant the law does not ask for either.' },
+      { q: 'Can my company abroad stand as the supplier on the sheet?', a: 'No. The ministry says that the details of the importer belong there and not those of the manufacturer abroad, because the importer is the one who passes the product on.' },
+      { q: 'Is a translation of my EU or US sheet enough?', a: 'Usually not. The classification follows JIS Z 7252, the regulatory section names the Japanese laws, and the supplier changes. Since April 2026 far more components have to be named as well.' },
+      { q: 'How much of a new substance is free?', a: 'Research quantities and reagents need no notification under the CSCL, only a declaration at customs. For anything else there is no free quantity: up to 1 tonne a year needs a confirmation by the ministries, and up to 100 kg a year one under the ISHL.' },
+      { q: 'What does a notification cost?', a: 'The ministries charge nothing. A full notification needs a set of studies, and those cost money and time.' },
+      { q: 'Can a foreign company be the importer?', a: 'Before customs, yes, with a customs procedure agent in Japan. The confirmations for small quantities under the CSCL are open only to a company registered in Japan, so check first which clearance your substance needs.' },
+    ],
+    faqNote: 'For the answers:',
+    faqSources: [
+      { cite: 'Chemical Substances Control Law (e-Gov)', url: CSCL },
+      { cite: 'Ministry of Health, Labour and Welfare, questions and answers on labels and SDS', url: JP_QA },
+      { cite: 'NITE, basic information on new chemicals', url: JP_NITE },
+      { cite: 'METI, questions and answers on the CSCL', url: JP_METI_QA },
+      { cite: 'Japan Customs, answer 9601', url: JP_ACP },
+    ],
+    industries: [],
+    classifierFits: false,
+    tools: [
+      { href: '/pictogram-selector/', name: 'pictogram selector' },
+      { href: '/p-statements/selector/', name: 'P-statement selector' },
+      { href: '/tools/ate-mixture-calculator/', name: 'ATE mixture calculator' },
+    ],
+    reading: [
+      { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with Japan' },
       { href: '/compliance/un-ghs/', name: 'the UN GHS' },
       { href: '/compliance/sds/', name: 'safety data sheets' },
     ],
