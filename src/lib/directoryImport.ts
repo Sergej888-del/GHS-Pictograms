@@ -1,7 +1,7 @@
 /**
  * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132),
  * /directory/import-tr/ (s133), /directory/import-us/ and /directory/import-ca/ (s134), /directory/import-cn/ (s135),
- * /directory/import-jp/ (s136).
+ * /directory/import-jp/ (s136), /directory/import-au/ (s137).
  *
  * The reader is a company OUTSIDE the market (or its first importer inside it): "I make a chemical in Türkiye, India or
  * the United States - who can act for me in the EU, and what does the law ask for". One page per MARKET, not one per
@@ -28,7 +28,7 @@
  *      cannot act there: a group may act through another company. The page says so, and nothing is rated. Where the
  *      provider's own website states an office inside the market (an `offices` fact), marketOffice() prints that too.
  *   7. The requirements live in directoryImportRules.ts: each statement was read in its primary source.
- *   8. MARKETS WITHOUT A REPRESENTATIVE (s134: the United States, Canada; s135: China; s136: Japan). Their law has no Only Representative, so there
+ *   8. MARKETS WITHOUT A REPRESENTATIVE (s134: the United States, Canada; s135: China; s136: Japan; s137: Australia). Their law has no Only Representative, so there
  *      is nothing to select by rule 1. A page with `law` lists the providers whose own websites (a) sell one of
  *      DOCUMENT_SERVICES or a registration for the regime of the page, and (b) name the law of the market: a confirmed
  *      `regulation` fact, or a confirmed `jurisdiction` fact with the country in its codes. Both are facts about the
@@ -251,8 +251,8 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
   },
   {
     // s136. No Only Representative, but one door is open: Article 7 of the CSCL lets a manufacturer abroad notify a new
-    // substance itself. Nobody acts for it by law, so rule 8 holds. The chip "Names the JIS standards" waits for a
-    // confirmed line that quotes them; until then every chip says "Names Japan".
+    // substance itself. Nobody acts for it by law, so rule 8 holds. Since SQL 153 (s137) GTS and CIRS name the JIS
+    // standards in a confirmed line of their own.
     slug: 'import-jp',
     regime: null,
     law: {
@@ -279,6 +279,37 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     hubText: 'A manufacturer abroad may notify a new substance itself. The rest falls to the importer: the number at customs, the sheet and the label in Japanese under its own name, and the list that grew to about 2,900 substances.',
     subAsk: 'Selling into Japan?',
     subText: (_acts, n) => `Who carries which duty, what the three acts fine, and ${n} providers for the papers, in their own words`,
+  },
+  {
+    // s137. The importer registers with AICIS, and a company abroad that sells straight to Australian customers may be that
+    // importer itself (with a registered number from ASIC). The data sheet and the label ask for an Australian address all
+    // the same. So: rule 8, no representative. AICIS is a regime of the vocabulary, so a registration service counts.
+    slug: 'import-au',
+    regime: 'au_aicis',
+    law: {
+      country: 'AU',
+      workplace: { name: 'the WHS rules', regulation: /^(?:Model )?(?:WHS|Work Health and Safety)\b/, words: /\bWHS\b|Work Health and Safety/ },
+      market: 'Australia',
+      chemicals: { name: 'AICIS', code: 'au_aicis', value: /\bAICIS\b/ },
+      otherLaw: null,
+    },
+    sub: 'registration-or-pcn',
+    subWho: 'Providers whose main business is the registration of chemicals',
+    regimeName: 'Australia’s rules',
+    place: 'Australia',
+    authority: 'AICIS',
+    currency: 'A$',
+    outsideLabel: 'outside Australia',
+    short: 'Importing into Australia',
+    h1: 'Importing chemicals into Australia: AICIS, WHS, and who prepares the papers',
+    title: 'Importing Chemicals into Australia: AICIS, SDS & Labels',
+    description:
+      'What Australia asks for before a chemical comes in: AICIS registration, a category for each chemical, an SDS with an Australian address, fees, who can help.',
+    market: ['AU'],
+    also: ['sds_authoring', 'sds_review', 'sds_translation', 'classification', 'label_artwork', 'dg_classification', 'emergency_telephone', 'toxicology_assessment', 'regulatory_monitoring'],
+    hubText: 'Every importer registers with AICIS, from the first gram, and a company abroad may do it itself. The category of each chemical, the fees, the Australian address and telephone on the data sheet, and the dates to 2027.',
+    subAsk: 'Selling into Australia?',
+    subText: (_acts, n) => `Who registers with AICIS, what it charges, and ${n} providers for the papers, in their own words`,
   },
 ]
 
@@ -342,8 +373,9 @@ const LAW_WORDS: Readonly<Record<string, RegExp>> = {
   CA: /\b(?:Canad|Kanada|North America|WHMIS|WHIMIS|Hazardous Products|HPR)/i,
   CN: /\b(?:Chin(?:a|ese|esisch)|PRC\b|GB(?:\/T)? ?\d{4})/i,
   JP: /\b(?:Japan|Japon|JIS Z\b|ISHL\b|CSCL\b)/i,
+  AU: /\b(?:Austral|WHS\b|Work Health and Safety|AICIS\b)/i,
 }
-const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|China|Japan|(?:29 CFR )?1910\.1200)\W*$/i
+const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|China|Japan|Australia|AICIS|WHS|(?:29 CFR )?1910\.1200)\W*$/i
 
 /** False when the quoted words name only another regime. A page whose regime has no rule here does not build. */
 export function quoteFits(page: Pick<ImportPage, 'regime' | 'law'>, evidence: string | null | undefined): boolean {

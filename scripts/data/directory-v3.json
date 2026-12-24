@@ -311366,6 +311366,66 @@
    "checked_on": "2026-12-24",
    "provided_by": "editor",
    "basis_for": null
+  },
+  {
+   "id": 19736,
+   "entry_id": 148,
+   "kind": "jurisdiction",
+   "label": "sds_format",
+   "value": "SDS translation into Japanese to JIS Z 7253 and JIS Z 7252",
+   "detail": "JP",
+   "quote": null,
+   "source_url": "https://www.gts-translation.com/services/msds-translation-services/",
+   "evidence": "JIS Z 7253 & JIS Z 7252",
+   "sort": 5,
+   "checked_on": "2026-12-24",
+   "provided_by": "editor",
+   "basis_for": null
+  },
+  {
+   "id": 19737,
+   "entry_id": 139,
+   "kind": "jurisdiction",
+   "label": "sds_format",
+   "value": "SDS and labels for Japan to JIS Z 7252:2025 and JIS Z 7253:2025",
+   "detail": "JP",
+   "quote": null,
+   "source_url": "https://www.cirs-group.com/en/chemicals/global-ghs-sds-and-labelling-authoring",
+   "evidence": "Japan GHS- JIS Z 7252:2025/JIS Z 7253:2025",
+   "sort": 6,
+   "checked_on": "2026-12-24",
+   "provided_by": "editor",
+   "basis_for": null
+  },
+  {
+   "id": 19738,
+   "entry_id": 124,
+   "kind": "jurisdiction",
+   "label": "sds_format",
+   "value": "SDSs for Turkey, Japan, Korea, the USA, Canada and China",
+   "detail": "TR,JP,KR,US,CA,CN",
+   "quote": null,
+   "source_url": "https://tge-consult.de/en/services/safety-data-sheet",
+   "evidence": "Turkey · Japan · Korea · USA · Canada · China",
+   "sort": 6,
+   "checked_on": "2026-12-24",
+   "provided_by": "editor",
+   "basis_for": null
+  },
+  {
+   "id": 19739,
+   "entry_id": 167,
+   "kind": "jurisdiction",
+   "label": "sds_format",
+   "value": "Help with Turkish and Japanese SDSs",
+   "detail": "TR,JP",
+   "quote": null,
+   "source_url": "https://www.regartis.com/en/menu/services/sds-management/",
+   "evidence": "assist with Turkish or Japanese SDS",
+   "sort": 3,
+   "checked_on": "2026-12-24",
+   "provided_by": "editor",
+   "basis_for": null
   }
  ]
 }

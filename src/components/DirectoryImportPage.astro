@@ -6,7 +6,7 @@
 // Selection, names and navigation texts: src/lib/directoryImport.ts. Requirements and every sentence that names the law
 // of one market: src/lib/directoryImportRules.ts. Nothing about one market is written in this file.
 //
-// Markets without an Only Representative (s134: the United States, Canada; s135: China; s136: Japan) have `page.law`; the few sentences that differ
+// Markets without an Only Representative (s134: the United States, Canada; s135: China; s136: Japan; s137: Australia) have `page.law`; the few sentences that differ
 // for them are chosen by `law` below. There a provider stands on the page because it does the paperwork of the import and
 // names the law of the market (rule 8 of directoryImport.ts), and nothing says that it represents anybody.
 //
@@ -110,7 +110,8 @@ const serviceCount = (code?: string) => {
   const k = rows.filter((r) => (forRegime ? r.said.some((x) => x.service === code) : states(r, code))).length
   return k > 0 ? { k, label, names: false } : null
 }
-const svcWords = (sc: { label: string; names: boolean }) => (sc.names ? `providers here name ${sc.label} on their websites` : `providers here state: ${sc.label}`)
+const svcWords = (sc: { k: number; label: string; names: boolean }, noun = sc.k === 1 ? 'provider' : 'providers') =>
+  (sc.names ? `${noun} here ${sc.k === 1 ? 'names' : 'name'} ${sc.label} on ${sc.k === 1 ? 'its website' : 'their websites'}` : `${noun} here ${sc.k === 1 ? 'states' : 'state'}: ${sc.label}`)
 const numbers = [
   ...(law
     ? [
@@ -394,7 +395,7 @@ const faqLd = {
                   <p class="dir-rule-text">{x.text}</p>
                   <div class="dir-rule-foot">
                     <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
-                    {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} {svcWords(c.sc)}</span>}
+                    {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} {svcWords(c.sc, 'providers')}</span>}
                     {c.kind.tool && <a class="dir-rule-tool" href={c.kind.href}>Free tool: {c.kind.tool} →</a>}
                   </div>
                 </li>
@@ -431,7 +432,7 @@ const faqLd = {
               <p class="dir-rule-text">{x.text}</p>
               <div class="dir-rule-foot">
                 <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
-                {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} {svcWords(c.sc)}</span>}
+                {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} {svcWords(c.sc, 'providers')}</span>}
               </div>
             </li>
           )
@@ -455,7 +456,7 @@ const faqLd = {
       <p class="hub-eyebrow">05 · {rules.fees.menu ?? `${page.authority} fees`}</p>
       <h2 class="hub-h2">{rules.fees.heading}</h2>
       <p class="hub-sub">{rules.fees.sub}</p>
-      <div class:list={['dir-table-wrap', 'dir-imp-fees', rules.fees.columns.length > 3 && 'is-wide', (rules.fees.columns.length > 3 || rules.fees.menu) && 'is-cards']}>
+      <div class:list={['dir-table-wrap', 'dir-imp-fees', rules.fees.columns.length > 3 && 'is-wide']}>
         <table class="dir-table dir-table-fees" data-imp-fees={rules.fees.rows.length}>
           <thead><tr>{rules.fees.columns.map((c, i) => <th class={i > 0 ? 'c-eur' : undefined}>{c}</th>)}</tr></thead>
           <tbody>

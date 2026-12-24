@@ -63,6 +63,17 @@
  *   the edition of 8 January 2025, a reprint by the Japan Tariff Association; the page says so. Compare when possible.
  *   ⚠ The JIS standards themselves were not read. The last day of the 2019 editions comes from a reprint of the Gazette.
  *   ⚠ The number of entries in Annex 2 (2,276, 2,427, 2,463) was counted in the e-Gov versions, two deleted ones included.
+ * READ ON 2026-12-24 (import-au):
+ *   legislation.gov.au: Industrial Chemicals Act 2019 (compilation of 14 October 2024), sections 10 to 39, 82, 83, 96A to 104,
+ *   130, 159 to 164 · Work Health and Safety Regulations 2011 of the Commonwealth, in force since 1 December 2026, regulations 5,
+ *   328 to 346 and Schedules 6 to 10 · Work Health and Safety Act 2011, section 24 and Schedule 4 · Customs (Prohibited
+ *   Imports) Regulations 1956 (30 November 2026) · Regulatory Powers Act 2014, section 82 · IChEMS Register (19 June 2026).
+ *   AICIS pages on foreign companies, registration, fees, certificates, records and the annual declaration · DCCEEW, the IChEMS
+ *   Online Register and its guidance · Safe Work Australia on GHS 7 and on data sheets.
+ *   ⚠ The workplace text is the one of the Commonwealth. States adopt the model with changes, Victoria has its own regulations:
+ *   none of these was read; the page says so. ⚠ The Industrial Chemicals (General) Rules were not read either, only AICIS on them.
+ *   ⚠ A new edition of the IChEMS Register (long-chain PFCAs and others) follows the one of 16 December 2026: look again in
+ *   January 2027. AICIS sets its fees anew every 1 September. The page of the Border Force came through a search, not whole.
  * ⚠ GB CLP is not EU CLP with other names. It has no Article 4(11), no poison centre annex (Annex VIII was revoked on
  *   1 January 2024), no notification of the classification (removed on 21 May 2026) and none of the EU hazard classes of
  *   2023. Do not copy a CLP statement of the EU page to the page of Great Britain without reading the GB text.
@@ -237,6 +248,30 @@ const JP_CLEARANCE: RuleSource = {
 const jpCscl = (part: string): RuleSource => ({ cite: `CSCL, ${part}`, url: CSCL })
 const jpIshl = (part: string): RuleSource => ({ cite: `ISHL, ${part}`, url: ISHL })
 const jpPoison = (part: string): RuleSource => ({ cite: `PDSCL, ${part}`, url: PDSCL })
+
+const IC_ACT = 'https://www.legislation.gov.au/C2019A00012/latest/text'
+const WHS_REGS = 'https://www.legislation.gov.au/F2011L02664/latest/text'
+const WHS_ACT = 'https://www.legislation.gov.au/C2011A00137/latest/text'
+const AU_PROHIBITED = 'https://www.legislation.gov.au/F1996B03651/latest/text'
+const AU_PENALTY = 'https://www.asic.gov.au/about-asic/asic-investigations-and-enforcement/fines-and-penalties'
+const aicis = (path: string) => `https://www.industrialchemicals.gov.au/${path}`
+const AU_FEES = aicis('fees')
+const AU_FEES_NEWS = aicis('news-and-notices/fees-and-charges-2026-27')
+const AU_REGISTER = aicis('business/getting-started-registration-importing-and-manufacturing/what-registration-and-who-must-register')
+const AU_RECORDS = aicis('business/reporting-and-record-keeping-obligations/record-keeping-obligations-inventory-listed-chemicals')
+const AU_DECLARATION = aicis('business/reporting-and-record-keeping-obligations/annual-declaration-all-introducers')
+const AU_BANNED = aicis('chemical-information/banned-or-restricted-chemicals')
+const AU_ABF = 'https://www.abf.gov.au/importing-exporting-and-manufacturing/importing/how-to-import/import-declaration'
+const ICHEMS_BASE = 'https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/'
+const ICHEMS = `${ICHEMS_BASE}ichems-online-register`
+const ICHEMS_GUIDE = `${ICHEMS_BASE}compliance`
+const ICHEMS_PFOA = `${ICHEMS_BASE}perfluorooctanoic-acid-pfoa-and-related-substances`
+const SWA_WEL = 'https://www.safeworkaustralia.gov.au/media-centre/news/new-hazardous-chemical-information-system-hcis-now-available'
+const SWA_GHS7 = 'https://www.safeworkaustralia.gov.au/safety-topic/hazards/chemicals/classifying-chemicals/transition-ghs7'
+const AU_FOREIGN: RuleSource = { cite: 'AICIS, foreign companies and chemical data providers', url: aicis('business/foreign-companies-and-chemical-data-providers') }
+const AU_CERTIFICATE_URL = aicis('business/apply-assessment-certificate')
+const icAct = (part: string): RuleSource => ({ cite: `Industrial Chemicals Act 2019, ${part}`, url: IC_ACT })
+const whs = (part: string): RuleSource => ({ cite: `WHS Regulations, ${part}`, url: WHS_REGS })
 
 export const IMPORT_RULES: readonly ImportRules[] = [
   {
@@ -1469,6 +1504,188 @@ export const IMPORT_RULES: readonly ImportRules[] = [
     ],
     reading: [
       { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with Japan' },
+      { href: '/compliance/un-ghs/', name: 'the UN GHS' },
+      { href: '/compliance/sds/', name: 'safety data sheets' },
+    ],
+    otherRegimes: '',
+  },
+  {
+    slug: 'import-au',
+    checked: '2026-12-24',
+    lead: (n) =>
+      `Australia has no Only Representative. Whoever imports an industrial chemical, or a product that releases one, registers with AICIS before the goods arrive, and there is no free quantity. A company abroad that sells straight to Australian customers may register itself. The safety data sheet and the label are another matter: they name an importer or manufacturer with an Australian address and telephone. This page sets out who carries which duty, what the rules ask for, what AICIS charges and the dates to 2027, and lists ${n} providers that prepare the papers, in their own words.`,
+    routesHeading: 'Three ways to bring a chemical into Australia',
+    routesIntro:
+      'Australian law calls the importer the introducer. The introducer registers, sorts each chemical into a category and answers for it. The question is who that is, and whose Australian address stands on the label.',
+    routes: [
+      {
+        title: 'Your customer or distributor imports',
+        text: 'The Australian company is the introducer. It registers with AICIS, pays the fee and answers for the category of every chemical in your product. It needs their names from you, or you give them to AICIS directly so that your customer does not see them.',
+        src: AU_FOREIGN,
+        service: 'sds_authoring',
+      },
+      {
+        title: 'Your own company in Australia imports',
+        text: 'The registration is then yours, and it does not end when a distributor changes. Your Australian company also stands on the safety data sheet and the label with its address and telephone.',
+        src: { cite: 'Industrial Chemicals Act 2019, section 13; WHS Regulations, Schedule 7, clause 1', url: IC_ACT },
+        service: 'label_artwork',
+      },
+      {
+        title: 'You sell from abroad straight to the customer',
+        text: 'You may be the introducer yourself. AICIS then wants an Australian Registered Body Number (ARBN) from the companies regulator ASIC, and your registration before the first shipment. Without that number you need an Australian agent or distributor. This settles AICIS; the data sheet and the label still need an Australian address.',
+        src: AU_FOREIGN,
+        service: 'registration_dossiers',
+      },
+    ],
+    dutyWords: {
+      heading: 'Who does what, when your customer imports and when your own Australian company does',
+      without: 'Your customer imports',
+      withOr: 'Your own Australian company imports',
+      moves: 'Moves',
+      stays: 'Stays',
+    },
+    duties: [
+      { duty: 'Registration with AICIS, new every year from 1 September', without: 'The customer', withOr: 'Your Australian company', moves: true, src: icAct('sections 13 and 16') },
+      { duty: 'A category for each chemical in the product, with records for five years', without: 'The customer, with the names from you', withOr: 'Your Australian company', moves: true, src: icAct('sections 24 and 104') },
+      { duty: 'Assessment certificate for a chemical that needs one', without: 'The customer, or you: a company abroad can apply', withOr: 'Your Australian company, or you', moves: true, src: { cite: 'AICIS, apply for an assessment certificate', url: AU_CERTIFICATE_URL } },
+      { duty: 'Annual declaration by 30 November', without: 'The customer', withOr: 'Your Australian company', moves: true, src: icAct('section 99') },
+      { duty: 'Classification, and a safety data sheet in English', without: 'The customer, as the importer', withOr: 'Your Australian company', moves: true, src: whs('regulations 329 and 330') },
+      { duty: 'Name, Australian address and telephone on the label and the sheet', without: 'The customer’s', withOr: 'Those of your Australian company', moves: true, src: whs('Schedule 7, clause 1, and Schedule 9, clause 3') },
+      { duty: 'Register of hazardous chemicals, and sheets that the workers can reach', without: 'The customer, as the user', withOr: 'Still the customer, as the user', moves: false, src: whs('regulations 344 and 346') },
+    ],
+    dutiesNote:
+      'AICIS is the Australian Industrial Chemicals Introduction Scheme; its rules apply in the whole country. The WHS Regulations quoted here are those of the Commonwealth, in the text in force since 1 December 2026. States and territories have their own regulations on the same model. Victoria has kept regulations of its own (2017), which place classification and label on the importing supplier too.',
+    numbers: [
+      { service: 'sds_authoring', label: 'state SDS authoring' },
+      { service: 'label_artwork', label: 'state label content or artwork' },
+      { service: 'classification', label: 'state classification' },
+    ],
+    hqNumber: { count: 'providers', label: 'have their head office in Australia' },
+    alsoNote:
+      '“What it offers” shows services that the import needs, each stated on the vendor’s own website: safety data sheets (SDS), their review and translation, classification, labels, dangerous goods, an emergency telephone, toxicology and regulatory monitoring. A service may be stated for other markets too, so ask for Australia, and for the exposure limits of December 2026, when you write.',
+    outsideNote:
+      'The law does not say where a sheet has to be written. It says that the sheet is in English and names an importer or manufacturer with an Australian address, and an Australian telephone number for an emergency.',
+    rulesHeading: 'What the rules ask for before the goods arrive',
+    intro:
+      'Four sets of rules meet at the border: the registration of the importer and its chemicals, the rules for the workplace, a register of chemicals that harm the environment, and customs. Where a statement names a service, the card shows how many providers of the list above state it.',
+    groups: [
+      {
+        tag: 'Industrial chemicals',
+        regime: 'Industrial Chemicals Act 2019, administered by AICIS',
+        rules: [
+          { title: 'Registered from the first gram', text: 'Whoever imports industrial chemicals for a business registers first. There is no threshold, and it makes no difference that somebody else imports the same chemical already. The registration year runs from 1 September to 31 August.', src: { cite: 'Industrial Chemicals Act 2019, section 13; AICIS, who must register', url: AU_REGISTER }, service: 'registration_dossiers' },
+          { title: 'Finished products count', text: 'Paint, glue, engine oil, cleaning products and cosmetics release industrial chemicals, so their importer registers as well. The company is registered, and the product is not.', src: { cite: 'AICIS, who must register', url: AU_REGISTER } },
+          { title: 'A category for every chemical', text: 'Each ingredient of a mixture is sorted on its own: listed, exempted, reported, assessed, or in for a commercial trial. A chemical outside these categories may not come in.', src: icAct('section 24') },
+          { title: 'Listed: the Australian Inventory decides', text: 'A chemical on the Australian Inventory of Industrial Chemicals may be imported within the terms of its entry, which can limit the use, the place or the concentration. Other countries’ inventories do not count.', src: icAct('section 25') },
+          { title: 'Low risk: a report, or not even that', text: 'An introduction of very low risk is exempted; some kinds need one declaration afterwards. One of low risk is reported to AICIS before the first import. Both cost nothing.', src: icAct('sections 26, 27, 96A and 97') },
+          { title: 'Medium to high risk: a certificate first', text: 'AICIS assesses the chemical and decides, as a rule, within 70 working days, not counting the time it waits for an answer. A company abroad can apply and later have its Australian importer added to the certificate.', src: { cite: 'Industrial Chemicals Act 2019, sections 28, 31 and 32; AICIS, assessment certificates', url: AU_CERTIFICATE_URL }, service: 'toxicology_assessment' },
+          { title: 'On the Inventory after five years', text: 'Five years after its certificate a chemical goes onto the Inventory, and then any registered importer may bring it in. The holder can ask for that earlier.', src: icAct('sections 82 and 83') },
+          { title: 'The importer has to know the names', text: 'It keeps the CAS number and name of each listed chemical. If it does not know them, it keeps proof from you that the chemical is on the Inventory, and the name of the person who would tell AICIS.', src: { cite: 'AICIS, records for listed chemicals', url: AU_RECORDS } },
+          { title: 'Every year a declaration', text: 'After each registration year the importer declares by 30 November that its imports were authorised. It keeps the records for five years and hands them over within 20 working days if AICIS asks.', src: icAct('sections 99 and 104'), service: 'regulatory_monitoring' },
+          { title: 'What this law leaves out', text: 'It covers industrial use only. Pesticides and veterinary products go to the APVMA, medicines to the TGA, food has its own code.', src: { cite: 'AICIS, banned or restricted chemicals; Industrial Chemicals Act 2019, section 10', url: AU_BANNED } },
+        ],
+      },
+      {
+        tag: 'Workplace',
+        regime: 'Work Health and Safety Regulations, Part 7.1',
+        rules: [
+          { title: 'Classified before the first supply', text: 'The importer finds out whether the product is a hazardous chemical and classifies it by Revision 7 of the GHS, with Australian tables for mixtures.', src: whs('regulations 5 and 329, Schedules 6 and 9'), service: 'classification' },
+          { title: 'Hazards that do not count here', text: 'A product that is dangerous only to water or to the ozone layer is not a hazardous chemical at the workplace. The same goes for acute toxicity in category 5 and skin irritation in category 3.', src: whs('regulation 5'), service: 'classification' },
+          { title: 'The sheet before the import', text: 'The importer has the safety data sheet ready before it first imports the chemical, or, where that is not practicable, before it first supplies it to a workplace.', src: whs('regulation 330(1)'), service: 'sds_authoring' },
+          { title: 'The label as soon as possible', text: 'The importer labels the product as soon as practicable after the import. A supplier may not pass it on to a workplace while it knows that the label is wrong.', src: whs('regulations 335 and 338'), service: 'label_artwork' },
+          { title: 'With the first delivery', text: 'The sheet goes to a workplace with the first delivery, with the first one after a change, and again if there was none for five years.', src: whs('regulation 339') },
+          { title: 'Prohibited carcinogens', text: 'Benzidine, 2-naphthylamine and seven others may be supplied only for research or analysis, to a customer that the regulator has authorised.', src: whs('regulation 340 and Schedule 10, table 10.1') },
+        ],
+      },
+      {
+        tag: 'Environment',
+        regime: 'Industrial Chemicals Environmental Management Standard (IChEMS), Department of Climate Change, Energy, the Environment and Water',
+        rules: [
+          { title: 'A register with seven schedules', text: 'It sets a standard for each listed chemical. Under the strictest two, import, manufacture and use are prohibited apart from the exceptions in the entry. PFOS, PFOA and PFHxS have been there with effect from 1 July 2025, in products as well.', src: { cite: 'IChEMS Register, Schedules 6 and 7', url: ICHEMS } },
+          { title: 'The standard is ahead of the penalties', text: 'The government expects importers to comply. When we checked, its guidance still said that the Commonwealth was looking for the way to enforce the prohibitions, and that there were no penalties until new laws are made.', src: { cite: 'IChEMS, guidance for industry, 23 July 2025', url: ICHEMS_GUIDE }, service: 'regulatory_monitoring' },
+        ],
+      },
+      {
+        tag: 'Customs',
+        regime: 'Australian Border Force, and the Customs (Prohibited Imports) Regulations 1956',
+        rules: [
+          { title: 'An import declaration', text: 'Goods worth more than A$1,000 need an import declaration by their owner or by a licensed customs broker.', src: { cite: 'Australian Border Force, import declarations', url: AU_ABF } },
+          { title: 'Goods that need a permission', text: 'Asbestos, polychlorinated biphenyls, certain organochlorine pesticides, precursors of chemical weapons, and mercury from a country outside the Minamata Convention are stopped unless a permission is shown.', src: { cite: 'Customs (Prohibited Imports) Regulations 1956, regulations 4AB, 4AC, 4C, 5I and 5J', url: AU_PROHIBITED } },
+          { title: 'Chemicals of the Rotterdam Convention', text: 'For an industrial chemical on that list the importer applies to AICIS for an authorisation each year. The application costs A$5,095.', src: { cite: 'AICIS, fees and charges, and import authorisation', url: AU_FEES } },
+        ],
+      },
+    ],
+    sdsHeading: 'The safety data sheet and the label for Australia',
+    sdsIntro:
+      'The sheet has the 16 sections that you know, in English. What a European or American sheet lacks are the Australian contacts, the Australian exposure limits, and sometimes an ingredient.',
+    sds: [
+      { title: 'An Australian name, address and telephone', text: 'The sheet and the label name the importer or the manufacturer with an Australian address and a business telephone number. A manufacturer abroad has none, so the importer stands there.', src: whs('Schedule 7, clause 1(1)(c), and Schedule 9, clause 3(1)(b)'), service: 'label_artwork' },
+      { title: 'An emergency number in Australia', text: 'The sheet states an Australian business telephone number that gives information about the chemical in an emergency.', src: whs('Schedule 7, clause 1(1)(d)'), service: 'emergency_telephone' },
+      { title: 'Form and date', text: 'Sixteen fixed headings in their order, in English, with Australian legal units, and with the date of the last review.', src: whs('Schedule 7, clause 1'), service: 'sds_authoring' },
+      { title: 'Which ingredients are named', text: 'Each ingredient behind one of the listed health hazards stands on the sheet and the label with its share. If the exact share is confidential, a range does: below 10 %, 10 to 30 %, 30 to 60 %, above 60 %. A generic name is allowed for five milder hazards only.', src: whs('Schedule 8'), service: 'sds_review' },
+      { title: 'New exposure limits since December 2026', text: 'On 1 December 2026 the workplace exposure limits replaced the old exposure standards. Section 8 of the sheet needs a look, and an ingredient that has a limit may not hide behind a generic name.', src: { cite: 'WHS Regulations, regulation 5 and Schedule 8, clause 3; Safe Work Australia, 4 August 2026', url: SWA_WEL }, service: 'sds_review' },
+      { title: 'A review every five years', text: 'The importer reviews the sheet at least every five years and corrects it whenever that is necessary.', src: whs('regulation 330(3)'), service: 'regulatory_monitoring' },
+      { title: 'Household products', text: 'A consumer product with a label under the Poisons Standard needs no second label for the workplace, as long as it is used there the way a household would.', src: whs('regulation 335(3)'), service: 'label_artwork' },
+    ],
+    fees: {
+      heading: 'What the registration costs',
+      sub: 'The registration is a flat fee plus a levy that grows with the value of the industrial chemicals imported and made in the past financial year, July to June. For 2026–27 the levy was cut once; from 2027–28 it goes back to the old level, with indexation. The provider’s own fee comes on top.',
+      columns: ['Value in the past financial year', '2026–27', '2025–26'],
+      byTonnage: false,
+      rows: [
+        { band: 'Up to A$49,999', amounts: [85, 80] },
+        { band: 'A$50,000 to A$99,999', amounts: [95, 145] },
+        { band: 'A$100,000 to A$249,999', amounts: [105, 260] },
+        { band: 'A$250,000 to A$499,999', amounts: [120, 430] },
+        { band: 'A$500,000 to A$2,999,999', amounts: [295, 2180] },
+        { band: 'A$3,000,000 to A$4,999,999', amounts: [460, 3830] },
+        { band: 'A$5,000,000 to A$14,999,999', amounts: [2535, 24580] },
+        { band: 'A$15,000,000 and more', amounts: [3585, 35080] },
+      ],
+      srcNote: 'Fee and levy together, per registration year. A first registration without imports in the past year falls into the first row.',
+      src: { cite: 'AICIS, fees and charges, from 1 September 2026', url: AU_FEES },
+      notes: [
+        { text: 'An assessment certificate costs A$40,740 with a focus on health and environment, A$34,760 with a focus on one of them, and A$20,385 where AICIS can build on a comparable assessment from abroad.', src: { cite: 'AICIS, fees and charges, from 1 September 2026', url: AU_FEES } },
+        { text: 'Importing without a registration, or a chemical outside the categories: a civil penalty of up to 500 penalty units, which is A$182,000, and up to five times that for a company. A missing declaration or missing records: up to 300 units.', src: { cite: 'Industrial Chemicals Act 2019, sections 13, 24, 99 and 104; Regulatory Powers Act 2014, section 82(5); ASIC on the penalty unit of A$364', url: AU_PENALTY } },
+        { text: 'A missing data sheet or label under the Commonwealth WHS Regulations: up to A$42,000 for a company and A$8,400 for a person, before indexation. The states set their own amounts.', src: { cite: 'Work Health and Safety Act 2011, Schedule 4, clause 2 (tier E)', url: WHS_ACT } },
+      ],
+    },
+    datesIntro: 'Dates that the sources above set, oldest first. The government consulted on ten further groups of chemicals for the IChEMS Register in September 2026.',
+    dates: [
+      { date: '2023-01-01', region: 'AU', text: 'Classification, label and data sheet of an imported chemical follow Revision 7 of the GHS only.', src: { cite: 'Safe Work Australia, adoption of GHS 7', url: SWA_GHS7 } },
+      { date: '2025-07-01', region: 'AU', text: 'The IChEMS standards for PFOS, PFOA and PFHxS take effect.', src: { cite: 'IChEMS Register, PFOA', url: ICHEMS_PFOA } },
+      { date: '2026-12-01', region: 'AU', text: 'Workplace exposure limits replace the exposure standards.', src: whs('as amended by F2026L01508') },
+      { date: '2027-01-01', region: 'AU', text: 'IChEMS standards for the flame retardant DBDPE and for further PFAS (PFHpS, PFNS and PFDS) take effect.', src: { cite: 'IChEMS Register, DBDPE and PFHpS', url: ICHEMS } },
+      { date: '2027-07-01', region: 'AU', text: 'IChEMS standards for shorter-chain PFAS, such as PFBS and PFHxA, take effect. Firefighting foams that contain them need an authorisation at import.', src: { cite: 'IChEMS Register, PFBS and PFHxA', url: ICHEMS } },
+      { date: '2027-09-01', region: 'AU', text: 'The registration year 2027–28 begins, and the levy returns to its old level.', src: { cite: 'AICIS, fees and charges for 2026–27', url: AU_FEES_NEWS } },
+      { date: '2027-11-30', region: 'AU', text: 'Last day for the annual declaration on the year 2026–27.', src: { cite: 'AICIS, annual declaration', url: AU_DECLARATION } },
+    ],
+    faq: [
+      { q: 'Does Australia have an Only Representative?', a: 'No. The importer registers in its own name. A company abroad that sells straight to Australian customers may be that importer: it needs an ARBN from ASIC and then registers with AICIS like anybody else.' },
+      { q: 'Is there a small quantity that needs no registration?', a: 'No. AICIS says that every commercial importer registers, whatever the quantity. Small quantities make other things easier, such as the records for up to 10 kg a year.' },
+      { q: 'My substance is on the TSCA Inventory or in EINECS. Is that enough?', a: 'No. The Australian Inventory of Industrial Chemicals decides, and its entry may carry conditions. A chemical that is not there can still be exempted, reported or assessed.' },
+      { q: 'Can I keep my formula from the customer?', a: 'For AICIS, yes: you give the names to AICIS directly and your customer does not see them. The data sheet still has to name the ingredients behind the listed health hazards, with a range in place of the exact share.' },
+      { q: 'Can I use my European or American data sheet?', a: 'As a start. It needs the Australian importer with address and telephone, an Australian emergency number, the Australian exposure limits and a check of the classification against Revision 7.' },
+      { q: 'Does my name abroad help on the label?', a: 'It may stand there as further information. The name that the rules ask for is that of an importer or manufacturer with an Australian address.' },
+      { q: 'Do the same rules apply in every state?', a: 'AICIS and customs, yes. The rules for the workplace are made by each state and territory on one national model; Victoria has regulations of its own. The text quoted here is the one of the Commonwealth.' },
+      { q: 'What about the environmental hazards on my sheet?', a: 'They do not make a product a hazardous chemical at the workplace. They matter for the category at AICIS, and section 12 of the sheet describes them.' },
+    ],
+    faqNote: 'For the answers:',
+    faqSources: [
+      { cite: 'AICIS, foreign companies', url: 'https://www.industrialchemicals.gov.au/business/foreign-companies-and-chemical-data-providers' },
+      { cite: 'Industrial Chemicals Act 2019', url: IC_ACT },
+      { cite: 'Work Health and Safety Regulations 2011', url: WHS_REGS },
+      { cite: 'Safe Work Australia, safety data sheets', url: 'https://www.safeworkaustralia.gov.au/safety-topic/hazards/chemicals/safety-data-sheets/preparing-safety-data-sheets' },
+    ],
+    industries: [],
+    classifierFits: false,
+    tools: [
+      { href: '/pictogram-selector/', name: 'pictogram selector' },
+      { href: '/p-statements/selector/', name: 'P-statement selector' },
+      { href: '/un/', name: 'UN number reference' },
+    ],
+    reading: [
+      { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with Australia' },
       { href: '/compliance/un-ghs/', name: 'the UN GHS' },
       { href: '/compliance/sds/', name: 'safety data sheets' },
     ],

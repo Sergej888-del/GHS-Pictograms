@@ -1646,7 +1646,7 @@ html.dir-cmp-open body { padding-bottom: 76px; }
 
 .dir-imp-fees { max-width: 720px; }
 /* s134: four classes of company size (Canada). On a phone each row becomes a card: the band, then two amounts a line;
-   s136: so do the tables of fines (China, Japan), whose third column stood outside the screen. */
+   s137: so does every table of fees and fines, because the third column stood outside the screen on six of the pages. */
 .dir-imp-fees.is-wide { max-width: none; }
 .dir-table-fees { min-width: 0; }
 .dir-table-fees .c-eur { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1659,11 +1659,11 @@ html.dir-cmp-open body { padding-bottom: 76px; }
 .dir-filters select { max-width: 100%; }
 @media (max-width: 560px) {
   .dir-table-fees th, .dir-table-fees td { padding-left: 8px; padding-right: 8px; }
-  .dir-imp-fees.is-cards thead { display: none; }
-  .dir-imp-fees.is-cards tr { display: grid; grid-template-columns: 1fr 1fr; padding: 12px 6px; border-bottom: 1px solid var(--line); }
-  .dir-imp-fees.is-cards tr:last-child { border-bottom: 0; }
-  .dir-imp-fees.is-cards td { border: 0; padding-top: 4px; padding-bottom: 4px; }
-  .dir-imp-fees.is-cards td:first-child { grid-column: 1 / -1; font-weight: 700; color: var(--ink); }
-  .dir-imp-fees.is-cards td.c-eur { text-align: left; }
-  .dir-imp-fees.is-cards td.c-eur::before { content: attr(data-under); display: block; font-weight: 400; font-size: 12px; color: var(--ink-3); white-space: normal; }
+  .dir-imp-fees thead { display: none; }
+  .dir-imp-fees tr { display: grid; grid-template-columns: 1fr 1fr; padding: 12px 6px; border-bottom: 1px solid var(--line); }
+  .dir-imp-fees tr:last-child { border-bottom: 0; }
+  .dir-imp-fees td { border: 0; padding-top: 4px; padding-bottom: 4px; }
+  .dir-imp-fees td:first-child { grid-column: 1 / -1; font-weight: 700; color: var(--ink); }
+  .dir-imp-fees td.c-eur { text-align: left; }
+  .dir-imp-fees td.c-eur::before { content: attr(data-under); display: block; font-weight: 400; font-size: 12px; color: var(--ink-3); white-space: normal; }
 }
