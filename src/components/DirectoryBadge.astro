@@ -1,0 +1,63 @@
+---
+// The badge of a listing with ready-to-paste HTML, on every live entry page of the directory (s140).
+//
+// Which badge: "Verified listing" only when the owner has confirmed the facts, "Listed in" for all others.
+// The link is the canonical address of the entry, without utm_ marks: visits from a badge are visible by referrer.
+// Two static files, no per-vendor image and no Worker. Styles: .cite-* in hub.css, the teal tint in directory.css.
+// Guard: check:dist, dir-entry-pages.
+interface Props {
+  name: string
+  /** Canonical address of the entry, with the trailing slash. */
+  url: string
+  verified: boolean
+}
+const { name, url, verified } = Astro.props
+const file = verified ? 'directory-verified.svg' : 'directory-listed.svg'
+const src = `https://ghspictograms.com/badges/${file}`
+const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const alt = attr(verified
+  ? `${name}: verified listing in the GHS Tools & Services Directory`
+  : `${name}: listed in the GHS Tools & Services Directory`)
+const code = `<a href="${url}"><img src="${src}" alt="${alt}" width="256" height="44" loading="lazy"></a>`
+---
+
+<section class="cite-tool dir-badge-sec" id="badge" data-dir-badge={verified ? 'verified' : 'listed'} aria-labelledby="dir-badge-h">
+  <div class="hub-wrap">
+    <div class="cite-box">
+      <p class="hub-eyebrow navy">Badge for your website</p>
+      <h2 class="cite-h" id="dir-badge-h">Do you work for {name}? Show this listing on your site</h2>
+      <p class="cite-p">
+        <img src={`/badges/${file}`} alt={verified ? 'Badge: Verified listing' : 'Badge: Listed in'} width="256" height="44" loading="lazy" />
+      </p>
+      <p class="cite-p">
+        {verified
+          ? 'You have confirmed the facts on this page, so your badge says “Verified listing”. It links to this page.'
+          : <>This badge says “Listed in” and links to this page. Once you <a href="#claim">confirm the facts</a>, which is free, you can use the “Verified listing” badge.</>}
+      </p>
+      <div class="cite-row">
+        <pre class="cite-code" id="dir-badge-code"><code>{code}</code></pre>
+        <button type="button" class="cite-copy" data-dir-badge-copy>Copy</button>
+      </div>
+      <p class="cite-fine">
+        The badge is free and optional: it does not change the listing or its place in the directory. It is not a rating,
+        a certificate or an endorsement. See the <a href="/directory/terms/">listing terms</a>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelector<HTMLButtonElement>('[data-dir-badge-copy]')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement
+    const el = document.getElementById('dir-badge-code')
+    if (!el) return
+    try {
+      await navigator.clipboard.writeText(el.textContent ?? '')
+      btn.textContent = 'Copied'
+      setTimeout(() => { btn.textContent = 'Copy' }, 1500)
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(el)
+      const s = window.getSelection(); s?.removeAllRanges(); s?.addRange(r)
+    }
+  })
+</script>

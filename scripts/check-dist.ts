@@ -8278,6 +8278,15 @@ const CHECKS: Check[] = [
         if (closed !== should) problems.push(`${rel}: noindex=${closed}, правило требует ${should}`)
         if (closed) noindex++
         if (!html.includes('data-dir-form="entry"')) problems.push(`${rel}: нет формы «Claim or correct»`)
+        // s140: the badge block. Live entries only; "verified" only for a claimed entry; the code links to this very page.
+        const badge = html.match(/data-dir-badge="([^"]*)"/)?.[1] ?? null
+        const wantBadge = r.state !== 'live' ? null : r.tier === 'listed' ? 'listed' : 'verified'
+        if (badge !== wantBadge) problems.push(`${rel}: badge block ${badge ?? 'none'}, expected ${wantBadge ?? 'none'}`)
+        if (wantBadge) {
+          const code = (html.match(/id="dir-badge-code"[^>]*>([\s\S]*?)<\/pre>/)?.[1] ?? '').replace(/&#34;|&quot;/g, '"')
+          if (!code.includes(`href="https://ghspictograms.com/${rel}/"`)) problems.push(`${rel}: the badge code does not link to this page`)
+          if (!code.includes(`/badges/directory-${wantBadge}.svg"`)) problems.push(`${rel}: the badge code has the wrong image`)
+        }
         // GA4 directory_outbound: у живой записи с сайтом ссылка несёт слаг, и слушатель стоит на странице.
         if (r.state === 'live' && r.url) {
           if (!html.includes(`data-dir-out="${r.slug}"`)) problems.push(`${rel}: у ссылки на вендора нет data-dir-out`)
@@ -8358,7 +8367,7 @@ const CHECKS: Check[] = [
   {
     id: 'dir-images',
     group: 'Directory',
-    title: 'Картинки в каталоге — только логотип владельца (tier ≥ claimed) и скриншот (featured); у listed — ни одного <img> (правило 2, s96)',
+    title: 'Картинки в каталоге — только логотип владельца (tier ≥ claimed), скриншот (featured) и наш собственный бейдж в блоке с кодом, по уровню записи (правило 2, s96, s140)',
     run: async () => {
       const rows = await selectAll<{ id: number; slug: string; tier: string; featured_until: string | null; logo_path: string | null; screenshot_path: string | null }>(
         'directory_entries', 'id, slug, tier, featured_until, logo_path, screenshot_path', (q) => q.order('id'))
@@ -8367,6 +8376,7 @@ const CHECKS: Check[] = [
       let pages = 0
       let logos = 0
       let shots = 0
+      let badges = 0
       for (const { rel, html } of allPages()) {
         if (!rel.startsWith('directory/')) continue
         pages++
@@ -8382,6 +8392,19 @@ const CHECKS: Check[] = [
             else if (!existsSync(join(DIST, 'directory-logos', r.logo_path))) hits.push(`${rel}: файла dist/directory-logos/${r.logo_path} нет`)
             if (!/\bwidth="\d+"/.test(tag) || !/\bheight="\d+"/.test(tag)) hits.push(`${rel}: логотип ${logo} без width/height (CLS)`)
             logos++
+            continue
+          }
+          // s140: our own badge is not a vendor image. Allowed once, inside its block on the entry page, matching the tier.
+          const badge = tag.match(/\bsrc="\/badges\/directory-(listed|verified)\.svg"/)?.[1]
+          if (badge) {
+            const r = bySlug.get(rel.match(/^directory\/[^/]+\/([^/]+)\/index\.html$/)?.[1] ?? '')
+            const want = r ? (dirEffectiveTier(r as any) === 'listed' ? 'listed' : 'verified') : null
+            const from = main.lastIndexOf('<section', m.index)
+            if (badge !== want) hits.push(`${rel}: badge ${badge}, expected ${want ?? 'none'}`)
+            if (!main.slice(from, m.index).includes(`data-dir-badge="${badge}"`)) hits.push(`${rel}: badge outside its block`)
+            if ((main.match(/<img\b[^>]*src="\/badges\//gi) ?? []).length !== 1) hits.push(`${rel}: more than one badge image`)
+            if (!/\bwidth="256"/.test(tag) || !/\bheight="44"/.test(tag)) hits.push(`${rel}: badge without width/height (CLS)`)
+            badges++
             continue
           }
           // Скриншот стоит внутри <figure data-dir-screenshot>: проверяем, что тег лежит в таком блоке.
@@ -8400,7 +8423,7 @@ const CHECKS: Check[] = [
       }
       return {
         id: 'dir-images', group: 'Directory', ok: hits.length === 0 && pages > 0,
-        headline: hits.length === 0 ? `${pages} страниц каталога: логотипов ${logos}, скриншотов ${shots}, прочих <img>: 0` : `проблем: ${hits.length}`,
+        headline: hits.length === 0 ? `${pages} страниц каталога: логотипов ${logos}, скриншотов ${shots}, бейджей ${badges}, прочих <img>: 0` : `проблем: ${hits.length}`,
         detail: pages === 0 ? ['в dist нет страниц каталога'] : hits.slice(0, 20),
       }
     },

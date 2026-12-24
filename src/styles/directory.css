@@ -1708,3 +1708,10 @@ html.dir-cmp-open body { padding-bottom: 76px; }
   .dir-imp-many tr { padding: 12px 4px; border-bottom: 1px solid var(--line); }
   .dir-imp-many td { padding: 3px 10px; border: 0; max-width: none; }
 }
+
+/* s140: the badge block of an entry page (DirectoryBadge.astro). The teal of the badge itself, not white on white. */
+.dir-badge-sec { padding-top: clamp(28px, 4vw, 44px); }
+.dir-badge-sec .cite-box { border-color: #99f6e4; border-left: 4px solid #0d9488; background: linear-gradient(135deg, #f0fdfa, #e6f6fb); }
+.dir-badge-sec .cite-code { border-color: #99f6e4; }
+.dir-badge-sec .cite-copy { border-color: #0d9488; background: #0d9488; color: #ffffff; }
+.dir-badge-sec .cite-copy:hover { background: #0f766e; }
