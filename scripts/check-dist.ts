@@ -9284,7 +9284,7 @@ const CHECKS: Check[] = [
   {
     id: 'dir-import',
     group: 'Directory',
-    title: 'Import pages (s131-s137): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
+    title: 'Import pages (s131-s138): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative or few vendors state one, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
     run: async () => {
       const rows = await selectAll<{
         id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
@@ -9349,7 +9349,12 @@ const CHECKS: Check[] = [
           quoted += said.length
         })
         // s134: where the law has no Only Representative, nobody is shown as one and every row names a law of the market.
-        if (page.law) {
+        if (page.law?.representative) {
+          // s138: both kinds of provider in one list, counted apart; a provider of papers is never called a representative.
+          const k = want.filter((r) => r.acts).length
+          if (!html.includes(`${want.length} providers for ${page.place}: ${k} act as Only Representative, ${want.length - k} prepare the papers`)) problems.push(`${rel}: the heading does not count ${k} representatives and ${want.length - k} providers of papers`)
+          for (const w of want) if (!w.said.length) problems.push(`${rel}: entry #${w.entry.id} names no law and no role`)
+        } else if (page.law) {
           if (want.some((r) => r.acts)) problems.push(`${rel}: a representative on the page of a market without one`)
           for (const words of ['act as Only Representative', 'providers say they act as one', 'With an Only Representative']) if (html.includes(words)) problems.push(`${rel}: the page says «${words}», its law has no representative`)
           for (const w of want) if (!w.said.length) problems.push(`${rel}: entry #${w.entry.id} names no law`)
@@ -9402,7 +9407,7 @@ const CHECKS: Check[] = [
           const has = sub.includes(`data-dir-sub-import="${page.slug}"`)
           if (has !== (page.sub === at)) problems.push(`${at}: ${has ? 'a link to' : 'no link to'} ${page.slug}`)
         }
-        summary.push(`${page.slug}: ${want.length} providers, ${page.law ? 'no representative in its law' : `${want.filter((r) => r.acts).length} representatives`}, ${quoted} lines with their source, ${outside} head offices outside the market, ${offices} of them with an office inside, requirements read ${rules?.checked ?? '-'}; linked from ${seen} pages`)
+        summary.push(`${page.slug}: ${want.length} providers, ${page.law && !page.law.representative ? 'no representative in its law' : `${want.filter((r) => r.acts).length} representatives`}, ${quoted} lines with their source, ${outside} head offices outside the market, ${offices} of them with an office inside, requirements read ${rules?.checked ?? '-'}; linked from ${seen} pages`)
       }
       return {
         id: 'dir-import', group: 'Directory', ok: problems.length === 0,

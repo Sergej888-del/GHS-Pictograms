@@ -29,7 +29,7 @@ const profiles: CountryProfile[] = [
   // Asia-Pacific
   { country: 'China', region: 'Asia-Pacific', regulation: 'GB 30000.1-2024 + 30000.2-29', authority: 'MIIT / MEM / MEE / SAMR', ghsRevision: 'Rev 8 / 4', anchorId: 'china-gb-30000-series' },
   { country: 'Japan', region: 'Asia-Pacific', regulation: 'JIS Z 7252 / JIS Z 7253; ISHL', authority: 'MHLW / METI / MOE / NITE', ghsRevision: 'Rev 9', anchorId: 'japan-jis-z-7252-and-jis-z-7253' },
-  { country: 'South Korea', region: 'Asia-Pacific', regulation: 'K-OSHA Notice; K-REACH', authority: 'MoEL / Ministry of Environment', ghsRevision: 'Rev 7', anchorId: 'south-korea' },
+  { country: 'South Korea', region: 'Asia-Pacific', regulation: 'K-OSHA Notice 2026-26; K-REACH', authority: 'MoEL / Ministry of Climate, Energy and Environment', ghsRevision: 'Not named, before Rev 6', anchorId: 'south-korea' },
   { country: 'Indonesia', region: 'Asia-Pacific', regulation: 'KEMENAKER Reg 187/1999; Permenperin 23/2013', authority: 'KEMENAKER / Ministry of Industry', ghsRevision: 'Rev 4', anchorId: 'indonesia' },
   { country: 'Australia', region: 'Asia-Pacific', regulation: 'Model WHS Regulations', authority: 'Safe Work Australia', ghsRevision: 'Rev 7', anchorId: 'australia-and-new-zealand' },
   { country: 'New Zealand', region: 'Asia-Pacific', regulation: 'HSNO Act / Hazardous Substances Regs', authority: 'EPA NZ / WorkSafe NZ', ghsRevision: 'Rev 7', anchorId: 'australia-and-new-zealand' },

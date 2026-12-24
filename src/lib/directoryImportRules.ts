@@ -74,6 +74,20 @@
  *   none of these was read; the page says so. ⚠ The Industrial Chemicals (General) Rules were not read either, only AICIS on them.
  *   ⚠ A new edition of the IChEMS Register (long-chain PFCAs and others) follows the one of 16 December 2026: look again in
  *   January 2027. AICIS sets its fees anew every 1 September. The page of the Border Force came through a search, not whole.
+ * READ ON 2026-12-24 (import-kr). The texts are in Korean; the wording of the page is ours:
+ *   law.go.kr, the versions in force: K-REACH (Act 21132, in force 12 May 2026), whole, its Decree, Articles 10 to 11 and 21,
+ *   and its Rule, Articles 6 to 6-3, 35, 36, 49 and Annex 11 (fees) · Occupational Safety and Health Act (in force 8 December
+ *   2026), Articles 108 to 118 and 175, its Decree, Articles 85 to 87, its Rule, Articles 147 to 171 and the supplementary
+ *   Article 9 · Notice 2026-26 of the labour ministry on classification, labels and MSDS, with Annexes 1, 3 and 4 · Chemical
+ *   Substances Control Act (in force 8 October 2026), Articles 2, 9, 16 to 20, 48-4 and 57 to 64, its Rule, Articles 2, 12, 17
+ *   and 52-3 · Regulation 2026-17 of the National Institute of Chemical Safety on classification and labels · Consumer Chemical Products
+ *   and Biocides Safety Act (in force 1 July 2026), Articles 3, 10, 12, 18, 20 and 54-2, and Annex 1 of its Decree · the
+ *   customs list of goods checked at import (Notice 2026-46), Annex 2.
+ *   ⚠ The Ministry of Environment is the Ministry of Climate, Energy and Environment since 1 October 2025.
+ *   ⚠ Not read: the lists of hazardous substances themselves, the list of consumer products that need a safety check, the
+ *   Dangerous Substances Act (fire service). ⚠ The labour ministry's notice names no revision of the GHS. Annex 1 has 16
+ *   physical hazards and no desensitised explosives, the class that came with Revision 6: never write "Revision 7" for Korea.
+ *   ⚠ A draft of late 2026 adds 65 classifications with labels due by 1 January 2028: look for the notice in spring 2027.
  * ⚠ GB CLP is not EU CLP with other names. It has no Article 4(11), no poison centre annex (Annex VIII was revoked on
  *   1 January 2024), no notification of the classification (removed on 21 May 2026) and none of the EU hazard classes of
  *   2023. Do not copy a CLP statement of the EU page to the page of Great Britain without reading the GB text.
@@ -272,6 +286,25 @@ const AU_FOREIGN: RuleSource = { cite: 'AICIS, foreign companies and chemical da
 const AU_CERTIFICATE_URL = aicis('business/apply-assessment-certificate')
 const icAct = (part: string): RuleSource => ({ cite: `Industrial Chemicals Act 2019, ${part}`, url: IC_ACT })
 const whs = (part: string): RuleSource => ({ cite: `WHS Regulations, ${part}`, url: WHS_REGS })
+
+const krLaw = (name: string, kind = '법령') => encodeURI(`https://www.law.go.kr/${kind}/${name}`)
+const K_REACH = krLaw('화학물질의등록및평가등에관한법률')
+const K_REACH_DECREE = krLaw('화학물질의등록및평가등에관한법률시행령')
+const K_REACH_RULE = krLaw('화학물질의등록및평가등에관한법률시행규칙')
+const KR_OSHA = krLaw('산업안전보건법')
+const KR_OSHA_DECREE = krLaw('산업안전보건법시행령')
+const KR_OSHA_RULE = krLaw('산업안전보건법시행규칙')
+const KR_MSDS_NOTICE = krLaw('화학물질의분류ㆍ표시및물질안전보건자료에관한기준', '행정규칙')
+const KR_CCA = krLaw('화학물질관리법')
+const KR_CCA_RULE = krLaw('화학물질관리법시행규칙')
+const KR_CCA_LABELS = krLaw('화학물질의분류및표시등에관한규정', '행정규칙')
+const K_BPR = krLaw('생활화학제품및살생물제의안전관리에관한법률')
+const K_BPR_DECREE = krLaw('생활화학제품및살생물제의안전관리에관한법률시행령')
+const KR_CUSTOMS = krLaw('관세법제226조에따른세관장확인물품및확인방법지정고시', '행정규칙')
+const kReach = (part: string): RuleSource => ({ cite: `K-REACH, ${part}`, url: K_REACH })
+const krOsha = (part: string): RuleSource => ({ cite: `Occupational Safety and Health Act, ${part}`, url: KR_OSHA })
+const krCca = (part: string): RuleSource => ({ cite: `CCA, ${part}`, url: KR_CCA })
+const krNotice = (part: string): RuleSource => ({ cite: `Labour ministry, Notice 2026-26, ${part}`, url: KR_MSDS_NOTICE })
 
 export const IMPORT_RULES: readonly ImportRules[] = [
   {
@@ -1686,6 +1719,198 @@ export const IMPORT_RULES: readonly ImportRules[] = [
     ],
     reading: [
       { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with Australia' },
+      { href: '/compliance/un-ghs/', name: 'the UN GHS' },
+      { href: '/compliance/sds/', name: 'safety data sheets' },
+    ],
+    otherRegimes: '',
+  },
+  {
+    slug: 'import-kr',
+    checked: '2026-12-24',
+    lead: (n, acts) =>
+      `South Korea lets a manufacturer abroad appoint one person in the country who files in place of the importers: the registration under K-REACH, the safety data sheet (MSDS) and, since August 2025, the chemical confirmation. Other duties stay with the importer, such as the declaration of a hazardous substance. This page sets out who carries which duty, what the acts ask for, the deadlines to 2030 and the fees, and lists ${n} providers: ${acts} say that they act as Only Representative, the others prepare the papers.`,
+    routesHeading: 'Three ways to bring a chemical into South Korea',
+    routesIntro:
+      'The duties fall on the company in Korea that brings the goods in. The acts let the manufacturer abroad appoint somebody in Korea for most of the filings.',
+    routes: [
+      {
+        title: 'Each customer imports and files',
+        text: 'Every importer registers its own substances from one tonne a year, sends in a data sheet for each product and confirms what is in it. For that it needs your full composition, or documents from you that stand in for it.',
+        src: { cite: 'K-REACH, Article 10; Occupational Safety and Health Act, Article 110; CCA, Article 9', url: K_REACH },
+        service: 'sds_authoring',
+      },
+      {
+        title: 'You appoint an Only Representative',
+        text: 'A person in Korea registers in place of your importers, sends in the data sheets and applies for trade secrets. The representative reports its appointment to the authorities and tells the importers what it has filed.',
+        src: { cite: 'K-REACH, Article 38; Occupational Safety and Health Act, Article 113', url: K_REACH },
+        service: 'only_representative',
+      },
+      {
+        title: 'Your own company in Korea imports',
+        text: 'It is then the importer and files in its own name. The registrations depend neither on a distributor nor on an appointed person, and it can also do what no representative may take over.',
+        src: kReach('Article 10'),
+        service: 'label_artwork',
+      },
+    ],
+    dutyWords: {
+      heading: 'What the representative takes over, and what stays with the importer',
+      without: 'Without a representative',
+      withOr: 'With an Only Representative',
+      moves: 'Moves',
+      stays: 'Stays',
+    },
+    duties: [
+      { duty: 'Registration from one tonne a year, and notification of a new substance below that', without: 'Each importer', withOr: 'The representative, in place of the importers', moves: true, src: kReach('Articles 10 and 38(1)') },
+      { duty: 'Notification of an existing substance that is registered later', without: 'Each importer', withOr: 'The representative', moves: true, src: kReach('Articles 10(3) and 38(1)') },
+      { duty: 'MSDS sent to KOSHA before the import', without: 'Each importer', withOr: 'The representative, which gives the sheet to the importers', moves: true, src: krOsha('Articles 110 and 113') },
+      { duty: 'Approval to keep an ingredient secret', without: 'Each importer', withOr: 'The representative', moves: true, src: krOsha('Articles 112 and 113(1)') },
+      { duty: 'Chemical confirmation: which official lists name an ingredient', without: 'Each importer', withOr: 'The representative, possible since 7 August 2025', moves: true, src: krCca('Articles 9 and 48-4') },
+      { duty: 'Hazard report on a new substance from 100 kg a year', without: 'Each importer', withOr: 'Still the importer, unless the substance is registered under K-REACH', moves: false, src: { cite: 'Occupational Safety and Health Act, Articles 108 and 113; its Rule, Article 147', url: KR_OSHA_RULE } },
+      { duty: 'Import declaration for a hazardous substance', without: 'The importer', withOr: 'Still the importer', moves: false, src: krCca('Articles 20(2) and 48-4') },
+      { duty: 'Label in Korean on the container', without: 'Whoever passes the product on', withOr: 'Still whoever passes the product on', moves: false, src: { cite: 'Occupational Safety and Health Act, Article 115; CCA, Article 16', url: KR_OSHA } },
+    ],
+    dutiesNote:
+      'The acts do not say Only Representative. They speak of a person appointed by the manufacturer abroad. KOSHA is the Korea Occupational Safety and Health Agency, CCA the Chemical Substances Control Act. The appointment is reported under each act on its own: under K-REACH to the Korea Environment Corporation, for the data sheet to the local labour office. The Ministry of Environment has been the Ministry of Climate, Energy and Environment since 1 October 2025.',
+    numbers: [
+      { service: 'sds_authoring', label: 'state SDS authoring' },
+      { service: 'sds_translation', label: 'state SDS translation' },
+      { service: 'label_artwork', label: 'state label content or artwork' },
+    ],
+    hqNumber: { count: 'providers', label: 'have their head office in South Korea' },
+    alsoNote:
+      '“What it offers” shows services that the import needs, each stated on the vendor’s own website: safety data sheets (SDS), their review and translation, classification, labels, dangerous goods, an emergency telephone, toxicology and regulatory monitoring. A service may be stated for other markets too, so ask for Korea, and for the MSDS form in use since July 2026, when you write.',
+    outsideNote:
+      'The representative has to be a Korean national, or a person or company with an address in Korea. So ask which company would sign there. A data sheet may be written anywhere, but it is in Korean and names a supplier in Korea.',
+    rulesHeading: 'What the rules ask for before the goods arrive',
+    intro:
+      'Four acts and customs meet at the border: the registration of substances, the data sheet for the workplace, the control of hazardous chemicals, and the rules for consumer products and biocides. Where a statement names a service, the card shows how many providers of the list above state it.',
+    groups: [
+      {
+        tag: 'Registration',
+        regime: 'Act on Registration and Evaluation of Chemicals (K-REACH), Ministry of Climate, Energy and Environment',
+        rules: [
+          { title: 'Registered from one tonne a year', text: 'New and existing substances are registered before the import, each importer for its own quantity. An unregistered substance may not be imported, used or sold.', src: kReach('Articles 10(1) and 13(1)'), service: 'only_representative' },
+          { title: 'New and below one tonne: notified', text: 'Since 2025 a new substance below one tonne a year needs a notification and no registration. The answer comes within 14 days, or within 28 if the papers need a closer look.', src: { cite: 'K-REACH, Article 10(4); its Rule, Article 6-3', url: K_REACH_RULE }, service: 'only_representative' },
+          { title: 'Existing substances: a deadline by tonnage', text: 'An existing substance that was notified may come in before it is registered: from 10 to below 100 tonnes a year until 31 December 2027, from 1 to below 10 tonnes until 31 December 2030. From 100 tonnes, and for substances named as carcinogenic, mutagenic or toxic to reproduction, the time is over.', src: { cite: 'K-REACH, Article 10(2) and (3); its Decree, Article 10', url: K_REACH_DECREE }, service: 'regulatory_monitoring' },
+          { title: 'No notification, no later deadline', text: 'Whoever imports an existing substance without the notification can be ordered to stop. After that only a registration opens the border again.', src: kReach('Article 13(3) and (4)') },
+          { title: 'The dossier', text: 'It holds the identity, the uses, the classification and the studies, and from ten tonnes a year a risk assessment with exposure scenarios. Registrants of one existing substance hand in the studies together.', src: kReach('Articles 14(1) and 15(1)') },
+          { title: 'A number in 30 days, or 90', text: 'The registration number comes within 30 days. The authority can extend that twice by 30 days.', src: { cite: 'K-REACH Rule, Article 6(1)', url: K_REACH_RULE } },
+          { title: 'What needs neither', text: 'Chemicals inside a machine, or in a solid product that does not release them, are exempt. For research chemicals, certain polymers and goods meant for export the exemption has to be confirmed first.', src: { cite: 'K-REACH, Article 11(1); its Decree, Article 11', url: K_REACH_DECREE } },
+          { title: 'A new representative keeps the registrations', text: 'Since 12 May 2026 the new representative takes over what the old one filed, if it agrees to that. It reports the change within a month.', src: kReach('Article 45-2(2) and (4)'), service: 'only_representative' },
+          { title: 'Priority substances in products', text: 'A consumer product with more than 0.1 % of a priority substance is notified before the import, once the products hold more than one tonne of it a year.', src: kReach('Articles 2(15) and 32(1)') },
+        ],
+      },
+      {
+        tag: 'Workplace',
+        regime: 'Occupational Safety and Health Act, Ministry of Employment and Labor and its agency KOSHA',
+        rules: [
+          { title: 'The MSDS goes to KOSHA first', text: 'It is sent in online before the product is imported and gets a number there. For products that were on the market when this duty began in January 2021, the last time limit ended on 16 January 2026.', src: { cite: 'Occupational Safety and Health Act, Article 110(1); its Rule, Article 157 and supplementary Article 9', url: KR_OSHA_RULE }, service: 'sds_authoring' },
+          { title: 'Every ingredient, also the harmless ones', text: 'The names and shares of ingredients that are not classified are sent in separately. A statement of the manufacturer abroad that the product holds no other classified ingredient replaces that list.', src: krOsha('Article 110(2)') },
+          { title: 'Trade secrets need an approval', text: 'Another name and a wider range may stand on the sheet only if KOSHA approves it. The application comes before the import, the answer within a month, and the approval lasts five years. Substances under special workplace rules are excluded.', src: { cite: 'Occupational Safety and Health Act, Article 112; its Rule, Articles 161 and 162', url: KR_OSHA_RULE }, service: 'sds_review' },
+          { title: 'A hazard report on a new substance', text: 'The labour ministry wants its own report, 14 days before the import from 100 kg a year and 30 days before it from one tonne. A registration under K-REACH replaces the report. Below 100 kg a confirmation is enough.', src: { cite: 'Occupational Safety and Health Act, Article 108(1); its Rule, Articles 147 and 149', url: KR_OSHA_RULE }, service: 'toxicology_assessment' },
+          { title: 'Products without an MSDS', text: 'Cosmetics, food, medicines, pesticides and products for private consumers need none.', src: { cite: 'Decree of the Occupational Safety and Health Act, Article 86', url: KR_OSHA_DECREE } },
+          { title: 'Prohibited at work', text: 'Asbestos, paint with white lead, polychlorinated terphenyls and a few more come in only for tests or research, with an approval.', src: { cite: 'Occupational Safety and Health Act, Article 117; its Decree, Article 87', url: KR_OSHA_DECREE } },
+        ],
+      },
+      {
+        tag: 'Hazardous chemicals',
+        regime: 'Chemical Substances Control Act (CCA), Ministry of Climate, Energy and Environment',
+        rules: [
+          { title: 'Confirm what is in the product', text: 'The importer checks each ingredient against the official lists, such as existing, new, hazardous, restricted or prohibited, and submits the result. A document of the manufacturer or exporter may stand in for the full composition.', src: { cite: 'CCA, Article 9; its Rule, Article 2', url: KR_CCA_RULE } },
+          { title: 'Hazardous substances are declared', text: 'Substances named as acutely hazardous, chronically hazardous or hazardous to the environment need an import declaration to the regional environment office. These three groups replaced the old toxic substances on 7 August 2025.', src: { cite: 'CCA, Article 20(2); its Rule, Article 17', url: KR_CCA_RULE }, service: 'regulatory_monitoring' },
+          { title: 'Prohibited, restricted, on permit', text: 'A prohibited substance does not come in, apart from reagents and goods for export with a permit. A restricted one is reported for the uses that remain. A substance on the authorisation list needs a permit.', src: krCca('Articles 18 and 19') },
+        ],
+      },
+      {
+        tag: 'Consumer products and biocides',
+        regime: 'Consumer Chemical Products and Biocides Safety Act (K-BPR)',
+        rules: [
+          { title: 'Consumer products are tested first', text: 'A product that the ministry has named for a safety check is tested by a designated laboratory. The result holds for three years and is reported, and the label is in Korean.', src: { cite: 'K-BPR, Article 10', url: K_BPR }, service: 'label_artwork' },
+          { title: 'Biocides need two approvals', text: 'The active substance and the product are approved one by one, and the manufacturer abroad may appoint a person in Korea for that. Notified older actives in preservatives for products, surfaces, textiles and leather have time until 31 December 2027.', src: { cite: 'K-BPR, Articles 12, 18, 20 and 54-2; its Decree, Annex 1', url: K_BPR_DECREE } },
+        ],
+      },
+      {
+        tag: 'Customs',
+        regime: 'Korea Customs Service, list of goods checked at import, 16 July 2026',
+        rules: [
+          { title: 'What customs wants to see', text: 'For a hazardous substance the certificate of the import declaration, for a prohibited or restricted one the permit or the report, for a consumer product named for a safety check the proof of that check.', src: { cite: 'Customs Notice 2026-46, Annex 2, items 14 and 43', url: KR_CUSTOMS } },
+          { title: 'What it does not ask for', text: 'K-REACH registrations and the MSDS are not on that list. That is no free pass: the ministry can ask customs for the import data to check who registered.', src: { cite: 'Customs Notice 2026-46, Annex 2; K-REACH, Article 43-2', url: KR_CUSTOMS } },
+        ],
+      },
+    ],
+    sdsHeading: 'The MSDS and the label for South Korea',
+    sdsIntro:
+      'The sheet is called MSDS and has the 16 sections that you know. What a European or American sheet lacks are the language, the number from KOSHA, a supplier in Korea and the Korean laws in section 15.',
+    sds: [
+      { title: 'In Korean', text: 'The sheet and the label are in Korean. Names of substances and of foreign bodies may stay in English. Only reagents for tests and research in a laboratory may keep a foreign sheet and label.', src: krNotice('Articles 5 and 11'), service: 'sds_translation' },
+      { title: 'The number from KOSHA', text: 'The number given on submission stands at the top of the first page and goes with the sheet to every customer.', src: { cite: 'Rule of the Occupational Safety and Health Act, Article 160(1); Notice 2026-26, Annex 4', url: KR_OSHA_RULE }, service: 'sds_authoring' },
+      { title: 'A supplier in Korea', text: 'For imported goods section 1 names a supplier in Korea that can be reached with questions and in an emergency.', src: krNotice('Annex 4'), service: 'emergency_telephone' },
+      { title: 'K-REACH has its own line in section 15', text: 'The form changed in August 2025. A sheet written until 30 June 2026 could still use the old form. A sheet written or revised since then follows the new one.', src: krNotice('Annex 4, and Notice 2025-50, supplementary Article 3'), service: 'sds_review' },
+      { title: 'What K-REACH adds to the sheet', text: 'For a substance registered with a risk assessment, a form with the risk information is attached. For one registered without it, and for one that waits for its deadline, the sheet says whether it is registered or notified.', src: { cite: 'K-REACH, Article 29(1); its Rule, Article 36(1)', url: K_REACH_RULE } },
+      { title: 'How exact the shares are', text: 'A share may be given as a range of up to five percentage points either way. With an approved trade secret it is ten points, or twenty for a share of 25 % and more.', src: krNotice('Articles 11(10) and 17(5)'), service: 'sds_review' },
+      { title: 'Label size by volume', text: 'At least 90 cm² from 5 litres, 180 from 50, 300 from 200 and 450 from 500 litres. Below 5 litres it is 5 % of the surface without top and bottom. Each pictogram takes at least one fortieth of the label, and 0.5 cm² at the very least.', src: krNotice('Annex 3'), service: 'label_artwork' },
+      { title: 'The label for hazardous chemicals', text: 'A substance on the CCA lists also carries its UN number and the supplier’s address. That label counts at the workplace too. The National Institute of Chemical Safety publishes the classification to use.', src: { cite: 'CCA, Article 16; Regulation 2026-17 on classification and labels, Article 13', url: KR_CCA_LABELS }, service: 'label_artwork' },
+    ],
+    fees: {
+      heading: 'What the filings under K-REACH cost',
+      sub: 'Government fees in the version of 12 May 2026. A medium-sized company pays half, a small one a fifth. The studies and the provider’s own fee come on top.',
+      columns: ['Filing', 'Full fee', 'Medium-sized', 'Small'],
+      byTonnage: false,
+      rows: [
+        { band: 'Registration', amounts: [200000, 100000, 40000] },
+        { band: 'Notification of a new substance', amounts: [100000, 50000, 20000] },
+        { band: 'Exemption from registration, confirmed', amounts: [50000, 25000, 10000] },
+        { band: 'Exemption from notification, confirmed', amounts: [30000, 15000, 6000] },
+        { band: 'Change of a registration', amounts: [50000, 25000, 10000] },
+        { band: 'Priority substance in a product, notified', amounts: [20000, 10000, 4000] },
+      ],
+      srcNote: 'Small and medium-sized as in the Korean Framework Act on Small and Medium Enterprises. The reduced amounts are worked out from the discounts of 50 and 80 % in the annex.',
+      src: { cite: 'K-REACH Rule, Article 56 and Annex 11', url: K_REACH_RULE },
+      notes: [
+        { text: 'Importing without a registration or a notification: up to five years in prison or a fine of up to KRW 100 million. For a missing registration the ministry may add a charge of up to 5 % of sales. Where a representative was appointed for the filing, the criminal penalty is for the representative alone.', src: kReach('Articles 17-2 and 50') },
+        { text: 'A hazardous substance without the import declaration: up to one year or KRW 30 million. A missing label under the CCA: up to three years or KRW 50 million. No chemical confirmation: up to KRW 10 million.', src: krCca('Articles 59, 61 and 64') },
+        { text: 'An MSDS that was not sent in or not passed on: up to KRW 5 million. A missing label at the workplace: up to KRW 3 million.', src: krOsha('Article 175(5) and (6)') },
+      ],
+    },
+    datesIntro: 'Dates that the acts and notices above set, oldest first. The next large one is the registration deadline of 31 December 2027.',
+    dates: [
+      { date: '2025-01-01', region: 'KR', text: 'A new substance is registered from one tonne a year. Below that a notification is enough.', src: kReach('Article 10(1) and (4), Act 20232') },
+      { date: '2025-08-07', region: 'KR', text: 'Three groups of hazardous substances replace the toxic substances, and a representative may do the chemical confirmation.', src: krCca('Articles 2, 20 and 48-4, Act 20231') },
+      { date: '2026-01-16', region: 'KR', text: 'The last time limit for sending in the MSDS of older products ends.', src: { cite: 'Rule of the Occupational Safety and Health Act, supplementary Article 9', url: KR_OSHA_RULE } },
+      { date: '2026-05-12', region: 'KR', text: 'A new representative takes over the filings of the old one.', src: kReach('Article 45-2, Act 21132') },
+      { date: '2026-07-01', region: 'KR', text: 'Every new MSDS uses the form with a line for K-REACH in section 15.', src: { cite: 'Notice 2025-50, supplementary Article 3', url: KR_MSDS_NOTICE } },
+      { date: '2027-01-01', region: 'KR', text: 'Labels under the CCA follow the classifications published on 27 March 2026. Sodium hypochlorite has until 1 July 2028.', src: { cite: 'Regulation 2026-6 on classification and labels, supplementary Article 2', url: KR_CCA_LABELS } },
+      { date: '2027-07-01', region: 'KR', text: 'Labels under the CCA follow the classifications published on 18 September 2026.', src: { cite: 'Regulation 2026-17 on classification and labels, supplementary Article 2', url: KR_CCA_LABELS } },
+      { date: '2027-12-31', region: 'KR', text: 'Registration deadline for existing substances from 10 to below 100 tonnes a year. On the same day the time ends for older actives in preservatives for products, surfaces, textiles and leather.', src: { cite: 'K-REACH Decree, Article 10; K-BPR Decree, Annex 1', url: K_REACH_DECREE } },
+      { date: '2030-12-31', region: 'KR', text: 'Registration deadline for existing substances from 1 to below 10 tonnes a year.', src: { cite: 'K-REACH Decree, Article 10', url: K_REACH_DECREE } },
+    ],
+    faq: [
+      { q: 'Does South Korea have an Only Representative?', a: 'Yes, though the acts call it a person appointed by the manufacturer abroad. It has to be a Korean national, or a person or company with an address in Korea. K-REACH asks for no proof of expertise, so ask for it yourself.' },
+      { q: 'Can one representative do everything?', a: 'It can file under K-REACH, send in the MSDS, apply for trade secrets, do the chemical confirmation and apply for the approval of a biocide. Each act wants its own report of the appointment. The import declaration, the labour ministry’s hazard report and the label are not among its tasks.' },
+      { q: 'My substance is registered under EU REACH. Does that count?', a: 'No, K-REACH has its own registration. Studies done abroad count if the laboratory follows the OECD principles of good laboratory practice.' },
+      { q: 'I sell 500 kg a year of a new substance. What applies?', a: 'A notification under K-REACH before the import, and a hazard report to the labour ministry 14 days before it.' },
+      { q: 'I sell 20 tonnes a year of an existing substance. How long do I have?', a: 'Until 31 December 2027 for the registration. Until then the importer or your representative needs the notification of an existing substance, and it has to be made before the import.' },
+      { q: 'Can I use my European or American data sheet?', a: 'As a start. It has to be in Korean, name a supplier in Korea, follow the Korean classification, carry the number from KOSHA and state the Korean laws in section 15.' },
+      { q: 'Which revision of the GHS does Korea follow?', a: 'The labour ministry’s notice does not name one. Its list has 16 physical hazards and no desensitised explosives, a class that the GHS has had since Revision 6. So check a sheet that was made for Revision 7.' },
+      { q: 'Can I keep the formula from my customer?', a: 'Only with an approval from KOSHA, and not for every substance. An appointed representative can apply for it, send in the composition itself and give your customer the approved sheet.' },
+      { q: 'Will customs stop goods without a K-REACH registration?', a: 'The registration is not on the list of papers that customs checks. The import is unlawful all the same, and the ministry can compare the customs data with its register.' },
+    ],
+    faqNote: 'For the answers:',
+    faqSources: [
+      { cite: 'K-REACH', url: K_REACH },
+      { cite: 'Occupational Safety and Health Act', url: KR_OSHA },
+      { cite: 'CCA', url: KR_CCA },
+      { cite: 'Labour ministry, Notice 2026-26 on classification, labels and MSDS', url: KR_MSDS_NOTICE },
+    ],
+    industries: [],
+    classifierFits: false,
+    tools: [
+      { href: '/pictogram-selector/', name: 'pictogram selector' },
+      { href: '/p-statements/selector/', name: 'P-statement selector' },
+      { href: '/un/', name: 'UN number reference' },
+    ],
+    reading: [
+      { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with South Korea' },
       { href: '/compliance/un-ghs/', name: 'the UN GHS' },
       { href: '/compliance/sds/', name: 'safety data sheets' },
     ],

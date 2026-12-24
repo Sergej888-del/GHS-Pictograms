@@ -1,7 +1,7 @@
 /**
  * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132),
  * /directory/import-tr/ (s133), /directory/import-us/ and /directory/import-ca/ (s134), /directory/import-cn/ (s135),
- * /directory/import-jp/ (s136), /directory/import-au/ (s137).
+ * /directory/import-jp/ (s136), /directory/import-au/ (s137), /directory/import-kr/ (s138).
  *
  * The reader is a company OUTSIDE the market (or its first importer inside it): "I make a chemical in Türkiye, India or
  * the United States - who can act for me in the EU, and what does the law ask for". One page per MARKET, not one per
@@ -33,6 +33,10 @@
  *      DOCUMENT_SERVICES or a registration for the regime of the page, and (b) name the law of the market: a confirmed
  *      `regulation` fact, or a confirmed `jurisdiction` fact with the country in its codes. Both are facts about the
  *      vendor's words. The page never says that such a provider represents anybody, and `acts` is false for all of them.
+ *   9. A MARKET WITH A REPRESENTATIVE THAT FEW VENDORS STATE (s138: South Korea). K-REACH, Article 38, lets a manufacturer
+ *      abroad appoint a person in Korea, but only two listed vendors state that service for K-REACH. `law.representative`
+ *      joins the two selections: the vendors of rule 1 (a stated service for the regime) and those of rule 8 (paperwork, and
+ *      a line that names the market or its law). `acts` is true for the first kind only, and the page counts the two apart.
  */
 import { DIRECTORY_BASE, printable, type DirectoryEntry, type DirectoryFact } from './directoryModel'
 import { EEA_EXTRA, EU_MEMBERS } from './directoryGeo'
@@ -52,6 +56,8 @@ export interface ImportLaw {
   chemicals: { name: string; code: string; value: RegExp } | null
   /** Jurisdiction values that name the country for another law, such as consumer product labels. */
   otherLaw: RegExp | null
+  /** Rule 9: the law on chemicals knows a representative, so the services of rule 1 for `regime` count too. */
+  representative?: true
 }
 
 export interface ImportPage {
@@ -59,7 +65,7 @@ export interface ImportPage {
   /** Regime code of directoryNumbers.SERVICE_REGIMES: it makes the page, or counts registrations on a page with `law`.
    *  Null where the vocabulary has no regime for the market. */
   regime: string | null
-  /** Set for a market whose law has no Only Representative (rule 8). */
+  /** Set for a market whose law has no Only Representative (rule 8), or one that few vendors state (rule 9). */
   law?: ImportLaw
   /** The subsection of services that links to the page. */
   sub: 'registration-or-pcn' | 'sds-authoring-north-america' | 'sds-translation'
@@ -311,6 +317,37 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     subAsk: 'Selling into Australia?',
     subText: (_acts, n) => `Who registers with AICIS, what it charges, and ${n} providers for the papers, in their own words`,
   },
+  {
+    // s138. Four acts let a manufacturer abroad appoint a person in Korea (K-REACH 38, OSHA 113, CCA 48-4, K-BPR 54-2). Two
+    // listed vendors state that service for K-REACH, nine more name Korea and prepare the papers: rule 9.
+    slug: 'import-kr',
+    regime: 'kr_kreach',
+    law: {
+      country: 'KR',
+      workplace: { name: 'the Korean MSDS rules', regulation: /^(?:K-?OSHA|KOSHA|MoEL)\b/i, words: /\b(?:K-?OSHA|GHS-MOEL|MoEL)\b/i },
+      market: 'Korea',
+      chemicals: { name: 'K-REACH', code: 'kr_kreach', value: /\bK(?:orean?)?-REACH\b/i },
+      otherLaw: null,
+      representative: true,
+    },
+    sub: 'registration-or-pcn',
+    subWho: 'Providers whose main business is the registration of chemicals',
+    regimeName: 'K-REACH',
+    place: 'South Korea',
+    authority: 'Ministry',
+    currency: 'KRW ',
+    outsideLabel: 'outside South Korea',
+    short: 'Importing into South Korea',
+    h1: 'Importing chemicals into South Korea: K-REACH, MSDS, and who can act for you',
+    title: 'Importing Chemicals into South Korea: K-REACH & MSDS Rules',
+    description:
+      'What South Korea asks for before a chemical comes in: K-REACH registration, the MSDS sent to KOSHA, deadlines to 2030, and who acts as Only Representative.',
+    market: ['KR'],
+    also: ['sds_authoring', 'sds_review', 'sds_translation', 'classification', 'label_artwork', 'dg_classification', 'emergency_telephone', 'toxicology_assessment', 'regulatory_monitoring'],
+    hubText: 'A manufacturer abroad may appoint one person in Korea for K-REACH, the data sheet and more. What stays with the importer, the registration deadlines of 2027 and 2030, the fees, and the MSDS that goes to KOSHA before the import.',
+    subAsk: 'Selling into South Korea?',
+    subText: (acts, n) => `Who carries which duty, the deadlines of 2027 and 2030, and ${n} providers, ${acts} of which act as Only Representative there`,
+  },
 ]
 
 /** The services that put a provider on an import page, in the order the page prints them. */
@@ -374,8 +411,9 @@ const LAW_WORDS: Readonly<Record<string, RegExp>> = {
   CN: /\b(?:Chin(?:a|ese|esisch)|PRC\b|GB(?:\/T)? ?\d{4})/i,
   JP: /\b(?:Japan|Japon|JIS Z\b|ISHL\b|CSCL\b)/i,
   AU: /\b(?:Austral|WHS\b|Work Health and Safety|AICIS\b)/i,
+  KR: /\b(?:Korea|Südkorea|K-?REACH\b|K-?OSHA\b|GHS-MOEL\b)/i,
 }
-const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|China|Japan|Australia|AICIS|WHS|(?:29 CFR )?1910\.1200)\W*$/i
+const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|China|Japan|Australia|AICIS|WHS|(?:South )?Korea|K-?REACH|K-?OSHA|(?:29 CFR )?1910\.1200)\W*$/i
 
 /** False when the quoted words name only another regime. A page whose regime has no rule here does not build. */
 export function quoteFits(page: Pick<ImportPage, 'regime' | 'law'>, evidence: string | null | undefined): boolean {
@@ -445,6 +483,12 @@ function lawLines<F extends FactRow>(page: ImportPage, law: ImportLaw, facts: re
         sells.add(fact.entry_id)
         take(fact, 'registration_dossiers')
       }
+      // Rule 9. Acting as a representative and supporting its appointment stay two different services (rule 3).
+      const role = serviceOf(fact.value)
+      if (law.representative && page.regime && role && role !== 'registration_dossiers' && regimesOf(fact).includes(page.regime)) {
+        sells.add(fact.entry_id)
+        take(fact, role)
+      }
     } else if (fact.kind === 'regulation') {
       if (law.workplace.regulation.test(fact.value)) take(fact, 'law_workplace')
       else if (law.chemicals?.value.test(fact.value)) take(fact, 'law_chemicals')
@@ -456,8 +500,8 @@ function lawLines<F extends FactRow>(page: ImportPage, law: ImportLaw, facts: re
   const out = new Map<number, { fact: F; service: ImportService }[]>()
   for (const { entry, fact, service: kept } of best.values()) {
     if (!sells.has(entry)) continue
-    // A registration under the law on chemicals names that law already.
-    if (kept === 'law_chemicals' && best.has(`${entry}|registration_dossiers`)) continue
+    // A service under the law on chemicals names that law already.
+    if (kept === 'law_chemicals' && IMPORT_SERVICES.some((c) => best.has(`${entry}|${c}`))) continue
     const service = kept === 'law_workplace' && !law.workplace.words.test(fact.evidence ?? '') ? 'law_market' : kept
     const list = out.get(entry)
     if (list) list.push({ fact, service })

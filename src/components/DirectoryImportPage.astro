@@ -9,6 +9,8 @@
 // Markets without an Only Representative (s134: the United States, Canada; s135: China; s136: Japan; s137: Australia) have `page.law`; the few sentences that differ
 // for them are chosen by `law` below. There a provider stands on the page because it does the paperwork of the import and
 // names the law of the market (rule 8 of directoryImport.ts), and nothing says that it represents anybody.
+// South Korea (s138) has `page.law` with `representative` (rule 9): both kinds of provider stand in one list, and `both`
+// below chooses the sentences that count them apart.
 //
 // Who stands here otherwise: live entries whose own website states Only Representative, support with the appointment of one, or
 // registration dossiers FOR THE REGIME OF THE PAGE (a confirmed, printable `service_scope` fact with that regime). Each
@@ -45,6 +47,7 @@ const mine = built.find((x) => x.page.slug === SLUG)
 if (!mine) throw new Error(`directory: import page ${SLUG} has fewer than ${IMPORT_MIN_ENTRIES} entries`)
 const { page } = mine
 const law = page.law ?? null
+const both = !!law?.representative
 const aRegime = `${page.regimeName.startsWith('EU') ? 'an' : 'a'} ${page.regimeName}`
 const others = built.filter((x) => x.page.slug !== SLUG).map((x) => x.page)
 const rules = importRulesBySlug(SLUG)
@@ -115,7 +118,8 @@ const svcWords = (sc: { k: number; label: string; names: boolean }, noun = sc.k 
 const numbers = [
   ...(law
     ? [
-        { n, label: `providers for the papers of an import into ${page.place}` },
+        { n, label: `providers for ${both ? '' : 'the papers of '}an import into ${page.place}` },
+        ...(both ? [{ n: acting, label: `act as Only Representative under ${page.regimeName}` }] : []),
         { n: naming('law_workplace'), label: `name ${law.workplace.name} in their own words` },
         { n: chemicalsPrinted ? naming('law_chemicals') : 0, label: `name ${law.chemicals?.name ?? ''}` },
       ]
@@ -272,13 +276,13 @@ const faqLd = {
   <section class="hub-sec-a" id="providers">
     <div class="hub-wrap">
       <p class="hub-eyebrow">02 · Providers</p>
-      <h2 class="hub-h2">{law ? `${n} providers that name ${page.place} or its law, and prepare SDS, labels or classifications` : `${n} providers that state ${aRegime} service`}</h2>
+      <h2 class="hub-h2">{both ? `${n} providers for ${page.place}: ${acting} act as Only Representative, ${n - acting} prepare the papers` : law ? `${n} providers that name ${page.place} or its law, and prepare SDS, labels or classifications` : `${n} providers that state ${aRegime} service`}</h2>
       <ul class="dir-ind-nums" data-imp-numbers>
         {numbers.map((x) => <li><strong>{x.n}</strong><span>{x.label}</span></li>)}
       </ul>
       <p class="hub-sub">
         <span data-dir-order-note>{ORDER_NOTE}</span> The quoted words are the vendor’s own, with the page we read them on; open a
-        name for the full card with the source of every line. {law
+        name for the full card with the source of every line. {law && !both
           ? 'To narrow the list, choose a service, for example “SDS translation”, or a country where the provider is based.'
           : `To see representatives only, choose the service “Only Representative” and the regime “${SERVICE_REGIMES[page.regime ?? '']}”.`}
       </p>
@@ -288,7 +292,7 @@ const faqLd = {
       <div class="dir-table-wrap">
         <table class="dir-table dir-table-all dir-table-ind dir-table-imp" data-imp-table={SLUG}>
           <thead>
-            <tr><th class="c-cmp">Compare</th><th>Name</th><th>Based in</th><th>{law ? 'The law or market it names' : `For ${page.regimeName}`}, in the vendor’s words</th><th>{law ? 'What it offers' : 'Also states'}</th><th>Website</th></tr>
+            <tr><th class="c-cmp">Compare</th><th>Name</th><th>Based in</th><th>{both ? 'Its role, or the law or market it names' : law ? 'The law or market it names' : `For ${page.regimeName}`}, in the vendor’s words</th><th>{law ? 'What it offers' : 'Also states'}</th><th>Website</th></tr>
           </thead>
           <tbody>
             {rows.map((r, i) => {
@@ -359,7 +363,7 @@ const faqLd = {
       </p>
       {outside.length > 0 && (
         <p class="hub-note" data-imp-outside-note={outside.length}>
-          <strong>{outside.length} of the {n} have their head office {page.outsideLabel}</strong> ({outsideNames.join(', ')}){law
+          <strong>{outside.length} of the {n} have their head office {page.outsideLabel}</strong> ({outsideNames.join(', ')}){law && !both
             ? '. '
             : `, and ${outsideActing} of them say that they act as Only Representative. `}{rules.outsideNote}{' '}
           {outsideOffice.length > 0
@@ -523,7 +527,15 @@ const faqLd = {
     <div class="hub-wrap">
       <p class="hub-eyebrow navy">08 · How this list is built</p>
       <h2 class="hub-h2">Only what the vendor’s own website says</h2>
-      {law ? (
+      {both ? (
+        <p class="hub-sub">
+          A provider stands on this page in one of two ways. Either its own website states a service for {page.regimeName}: Only
+          Representative, support with the appointment of one, or registration dossiers. Or it offers to write, review or translate
+          safety data sheets, to classify or to prepare labels, and names {page.place} or its law. Only the first kind is counted as
+          a representative, and only where the website says that it acts as one. We found those words when we last checked. We have
+          not used these providers, and nothing here is a recommendation. No position is paid for.
+        </p>
+      ) : law ? (
         <p class="hub-sub">
           A provider stands on this page for two reasons: its own website offers to write, review or translate safety data sheets, to
           classify, or to prepare labels{law.chemicals && `, or registrations under ${law.chemicals.name}`}; and it names {law.workplace.name}{law.chemicals && ` or ${law.chemicals.name}`}, or {page.place} as a market it works for.

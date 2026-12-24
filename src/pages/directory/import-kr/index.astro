@@ -1,0 +1,10 @@
+---
+// /directory/import-kr/ - importing chemicals into South Korea: registration under K-REACH, the MSDS that goes to KOSHA, the
+// chemical confirmation, and the person in Korea whom a manufacturer abroad may appoint for them. The page is the shared
+// template; its texts, requirements and selection stand in src/lib/directoryImport.ts and src/lib/directoryImportRules.ts.
+import DirectoryImportPage from '../../../components/DirectoryImportPage.astro'
+
+export const prerender = true
+---
+
+<DirectoryImportPage slug="import-kr" />
