@@ -16,6 +16,7 @@
 import Layout from '../layouts/Layout.astro'
 import DirectoryFilters from './DirectoryFilters.astro'
 import DirectoryCompareBar from './DirectoryCompareBar.astro'
+import SectionNav from './SectionNav.astro'
 import '../styles/directory.css'
 import {
   ORDER_NOTE, SITE, accentClassOfCategory, buildCard, categoryBySlug, countryName, effectiveTier, entryHref, formatDate, hqTokensOf,
@@ -26,10 +27,11 @@ import { loadDirectory } from '../lib/directoryData'
 import {
   ALSO_SHORT, IMPORT_MIN_ENTRIES, IMPORT_SERVICES, builtImports, importHref, importMoney, marketOffice, quoteFits, serviceIs, type ImportService,
 } from '../lib/directoryImport'
-import { IMPORT_RULES_CHECKED, importRuleCount, importRulesBySlug } from '../lib/directoryImportRules'
+import { importRuleCount, importRulesBySlug } from '../lib/directoryImportRules'
 import { ruleKind, type Rule, type RuleKind } from '../lib/directoryIndustryRules'
 import { codeLabel } from '../lib/directoryVocab'
 import { accentClass } from '../lib/sectionAccent'
+import { SERVICE_REGIMES } from '../lib/directoryNumbers'
 
 interface Props { slug: string }
 const SLUG = Astro.props.slug
@@ -114,6 +116,16 @@ const nextDate = ruleDates.find((d) => d.date >= today)?.date ?? null
 const dateState = (iso: string) => (iso < today ? 'past' : iso === nextDate ? 'next' : 'ahead')
 const DATE_STATE = { past: 'passed', next: 'next', ahead: 'ahead' } as const
 
+const menu = [
+  { id: 'who', label: 'Who carries which duty' },
+  { id: 'providers', label: 'Providers', n },
+  { id: 'rules', label: 'Rules', n: rules.groups.reduce((k, g) => k + g.rules.length, 0) },
+  { id: 'sds', label: 'SDS and labels', n: rules.sds.length },
+  { id: 'fees', label: `${page.authority} fees` },
+  { id: 'dates', label: 'Dates', n: ruleDates.length },
+  { id: 'questions', label: 'Questions', n: rules.faq.length },
+]
+
 const lastVerified = rows.map((r) => r.entry.last_verified).sort().at(-1) ?? null
 const canonical = `${SITE}${importHref(SLUG)}`
 const lead = rules.lead(n, acting)
@@ -154,6 +166,8 @@ const faqLd = {
     <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
   </Fragment>
 
+  <SectionNav items={menu} />
+
   <section class="hub-hero tint-teal">
     <div class="dots-a" aria-hidden="true"></div>
     <div class="dots-b" aria-hidden="true"></div>
@@ -166,13 +180,9 @@ const faqLd = {
       <div class="hub-hero-chips">
         <span class="hub-hero-chip">{n} listed</span>
         <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
-        <span class="hub-hero-chip">Law read {formatDate(IMPORT_RULES_CHECKED)}</span>
+        <span class="hub-hero-chip">Law read {formatDate(rules.checked)}</span>
         {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
       </div>
-      <p class="dir-ind-jump" data-imp-jump>
-        On this page: <a href="#who">Who carries which duty</a> · <a href="#providers">Providers</a> · <a href="#rules">Rules</a> ·
-        <a href="#sds">SDS and labels</a> · <a href="#fees">{page.authority} fees</a> · <a href="#dates">Dates</a> · <a href="#questions">Questions</a>
-      </p>
       {others.length > 0 && (
         <p class="dir-ind-jump" data-imp-others={others.length}>
           Other markets: {others.map((o, i) => <>{i > 0 && ' · '}<a href={importHref(o.slug)} data-dir-cta="import-other" data-dir-cta-cat={o.slug}>{o.short}</a></>)}
@@ -233,7 +243,7 @@ const faqLd = {
       <p class="hub-sub">
         <span data-dir-order-note>{ORDER_NOTE}</span> The quoted words are the vendor’s own, with the page we read them on; open a
         name for the full card with the source of every line. To see representatives only, choose the service “Only
-        Representative” and the regime “{page.regimeName}”.
+        Representative” and the regime “{SERVICE_REGIMES[page.regime]}”.
       </p>
 
       <DirectoryFilters total={n} hq={hqOpts} ops={opsOpts} opsStated={opsStated} services={svcOpts.services} regimes={svcOpts.regimes} svcStated={n} />
@@ -356,11 +366,15 @@ const faqLd = {
           </ol>
         </div>
       ))}
-      <p class="dir-rules-note" data-imp-rules-checked={IMPORT_RULES_CHECKED}>
-        <strong>Read in the linked sources on {formatDate(IMPORT_RULES_CHECKED)}.</strong> The source prevails over this summary.
+      <p class="dir-rules-note" data-imp-rules-checked={rules.checked}>
+        <strong>Read in the linked sources on {formatDate(rules.checked)}.</strong> The source prevails over this summary.
         The list is a reading guide to the main duties at import, not a complete account of the law and not legal advice.
-        Products with a law of their own, such as {rules.industries.map((x, i) => <>{i === 0 ? '' : i === rules.industries.length - 1 ? ' or ' : ', '}<a href={x.href}>{x.name}</a></>)},
-        have further duties: their industry pages list them.
+        {rules.industries.length > 0 && (
+          <>
+            Products with a law of their own, such as {rules.industries.map((x, i) => <>{i === 0 ? '' : i === rules.industries.length - 1 ? ' or ' : ', '}<a href={x.href}>{x.name}</a></>)},
+            have further duties: their industry pages list them.
+          </>
+        )}
       </p>
     </div>
   </section>

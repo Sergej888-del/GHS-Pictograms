@@ -11,6 +11,7 @@
 // No HTML comments and no non-English strings in the markup: the build guards read the built pages.
 import Layout from '../../../../layouts/Layout.astro'
 import DirectoryFilters from '../../../../components/DirectoryFilters.astro'
+import SectionNav from '../../../../components/SectionNav.astro'
 import '../../../../styles/directory.css'
 import {
   CATEGORIES, ORDER_NOTE, SITE, accentClassOfCategory, buildCard, categoryBySlug, categoryHref, countryName, effectiveTier, entryHref, formatDate,
@@ -109,6 +110,18 @@ const faqLd = rules && rules.faq.length > 0
   : null
 const builtNo = rules ? '07' : '03'
 
+// The menu of the page. An industry without regulatory blocks is short and has none.
+const menu = rules
+  ? [
+      { id: 'numbers', label: 'In numbers' },
+      { id: 'providers', label: 'Providers', n },
+      { id: 'rules', label: 'Rules', n: rules.groups.reduce((k, g) => k + g.rules.length, 0) },
+      { id: 'sds', label: 'SDS and labels', n: rules.sds.length },
+      ...(ruleDates.length > 0 ? [{ id: 'dates', label: 'Dates', n: ruleDates.length }] : []),
+      { id: 'questions', label: 'Questions', n: rules.faq.length },
+    ]
+  : null
+
 const lastVerified = rows.map((r) => r.entry.last_verified).sort().at(-1) ?? null
 const canonical = `${SITE}${industryHref(industry.slug)}`
 const sectionWords = sections.map((s) => `${s.n} under ${s.label}`).join(', ')
@@ -152,6 +165,8 @@ const TOOLS = [
     {faqLd && <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />}
   </Fragment>
 
+  {menu && <SectionNav items={menu} />}
+
   <section class="hub-hero tint-teal">
     <div class="dots-a" aria-hidden="true"></div>
     <div class="dots-b" aria-hidden="true"></div>
@@ -173,16 +188,10 @@ const TOOLS = [
         <a href={INDUSTRIES_HREF}>All industries →</a>
         {others.map((x) => <a href={industryHref(x.industry.slug)}>{x.industry.short}</a>)}
       </nav>
-      {rules && (
-        <p class="dir-ind-jump" data-ind-jump>
-          On this page: <a href="#providers">Providers</a> · <a href="#rules">Rules</a> · <a href="#sds">SDS and labels</a>
-          {ruleDates.length > 0 && <> · <a href="#dates">Dates</a></>} · <a href="#questions">Questions</a>
-        </p>
-      )}
     </div>
   </section>
 
-  <section class="hub-sec-white">
+  <section class="hub-sec-white" id="numbers">
     <div class="hub-wrap">
       <p class="hub-eyebrow">01 · The sector in numbers</p>
       <h2 class="hub-h2">What the listings on this page add up to</h2>

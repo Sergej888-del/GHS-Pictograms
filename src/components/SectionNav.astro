@@ -1,0 +1,58 @@
+---
+// src/components/SectionNav.astro - the menu of a long page: one button per section, above the hero and under the site
+// header while the reader scrolls (s133, asked for by Sergej).
+//
+// It is the .sub-toc of the substance pages (hub.css) in a dark variant: the same sticky place under the 64 px header,
+// the same z-index below its panels, the same offset for the sections it leads to (`.sub-toc ~ section[id]`). So it has
+// to stand BEFORE the sections, on the same level.
+//
+// Without JavaScript the buttons are plain anchors and work. The script only marks the section that is being read and
+// keeps its button in view on a phone, where the row scrolls sideways.
+//
+// `n` is a count printed on the button. The guard dir-section-menu checks that every button has its section and that every
+// section with an id has its button.
+interface Item { id: string; label: string; n?: number }
+interface Props { items: readonly Item[] }
+const { items } = Astro.props
+const seen = new Set(items.map((x) => x.id))
+if (seen.size !== items.length) throw new Error('SectionNav: two buttons lead to the same section')
+---
+
+<nav class="sub-toc sec-nav" aria-label="Sections of this page" data-sec-nav={items.length}>
+  <div class="hub-wrap sub-toc-wrap">
+    <span class="sub-toc-label" aria-hidden="true">On this page</span>
+    <ul class="sub-toc-list">
+      {items.map((x) => (
+        <li><a href={`#${x.id}`} data-sec-link={x.id}>{x.label}{x.n != null && <span class="sec-nav-n">{x.n}</span>}</a></li>
+      ))}
+    </ul>
+  </div>
+</nav>
+
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-sec-nav]')
+  const list = nav?.querySelector<HTMLElement>('.sub-toc-list')
+  if (nav && list) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-sec-link]')]
+    const sections = links.map((a) => document.getElementById(a.dataset.secLink ?? ''))
+    let current = -1
+    let queued = false
+    const mark = () => {
+      queued = false
+      const line = nav.getBoundingClientRect().bottom + 90
+      let i = -1
+      sections.forEach((s, k) => { if (s && s.getBoundingClientRect().top <= line) i = k })
+      // The last section may be too short to reach the line: at the very end of the menu's sections nothing changes.
+      if (i === current) return
+      current = i
+      links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')))
+      const a = links[i]
+      if (a) list.scrollTo({ left: a.offsetLeft - list.offsetLeft - (list.clientWidth - a.offsetWidth) / 2, behavior: 'auto' })
+      else list.scrollTo({ left: 0, behavior: 'auto' })
+    }
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark) } }
+    addEventListener('scroll', queue, { passive: true })
+    addEventListener('resize', queue)
+    mark()
+  }
+</script>

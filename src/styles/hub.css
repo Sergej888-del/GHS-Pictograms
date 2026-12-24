@@ -2985,6 +2985,33 @@ a.sub-alpha-item:hover { border-color: var(--teal-200); background: var(--teal-5
   .sub-toc ~ section [id] { scroll-margin-top: 112px; }
 }
 
+/* ── Section menu of a long page (s133): src/components/SectionNav.astro ──
+     The same sticky bar as .sub-toc, but above the hero and dark: on the first screen it continues the site header, and
+     while the reader scrolls it stays under it. Its items are buttons, so they have a border and a fill. */
+.sec-nav {
+  background: rgba(5, 31, 92, 0.97);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.sec-nav .sub-toc-label { color: rgba(255, 255, 255, 0.72); }
+.sec-nav .sub-toc-list { gap: 8px; padding: 9px 0; }
+.sec-nav .sub-toc-list a {
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 16px;
+  transition: background 160ms ease-out, border-color 160ms ease-out;
+}
+.sec-nav .sub-toc-list a:hover { border-color: var(--teal-300); background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+.sec-nav .sub-toc-list a:focus-visible { outline: 2px solid var(--teal-300); outline-offset: 2px; }
+.sec-nav .sub-toc-list a[aria-current] { border-color: var(--teal-300); background: var(--teal-300); color: var(--navy-panel); }
+.sec-nav-n { margin-left: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; line-height: 1; opacity: 0.78; }
+/* 64 (header) + 52 (menu). A section has its own top padding, so its heading still gets air above it. */
+.sec-nav ~ section[id] { scroll-margin-top: 96px; }
+.sec-nav ~ section [id] { scroll-margin-top: 136px; }
+
 /* ── Транспортный блок на странице вещества (session 41) ───────────────────
      Выдержка из Таблицы A ADR и из §172.101, две отдельные панели.
 

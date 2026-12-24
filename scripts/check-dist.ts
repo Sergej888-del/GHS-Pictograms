@@ -99,7 +99,7 @@ import {
   importMoney as dirImportMoney, marketOffice as dirMarketOffice,
 } from '../src/lib/directoryImport'
 import {
-  IMPORT_RULES as DIR_IMPORT_RULES, IMPORT_RULES_CHECKED as DIR_IMPORT_CHECKED, importRuleCount as dirImportRuleCount, importRulesProblems as dirImportRulesProblems,
+  IMPORT_RULES as DIR_IMPORT_RULES, importRuleCount as dirImportRuleCount, importRulesProblems as dirImportRulesProblems,
 } from '../src/lib/directoryImportRules'
 import { MAP_HREF as DIR_MAP_HREF, buildMap as dirBuildMap, cellKey as dirMapCellKey, mapProblems as dirMapProblems } from '../src/lib/directoryMap'
 import {
@@ -9257,7 +9257,7 @@ const CHECKS: Check[] = [
   {
     id: 'dir-import',
     group: 'Directory',
-    title: 'Import pages (s131, s132): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
+    title: 'Import pages (s131-s133): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
     run: async () => {
       const rows = await selectAll<{
         id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
@@ -9344,7 +9344,7 @@ const CHECKS: Check[] = [
           if (count(/\sdata-imp-duty(?=[\s>])/g) !== rules.duties.length) problems.push(`${rel}: the table of duties differs from the data`)
           if (count(/\sdata-imp-date="\d{4}-\d{2}-\d{2}"/g) !== rules.dates.length) problems.push(`${rel}: the dates differ from the data`)
           for (const f of rules.fees.rows) for (const v of f.amounts) if (!html.includes(`${dirImportMoney(page, v)}<`)) problems.push(`${rel}: the fee ${dirImportMoney(page, v)} is not printed`)
-          if (!html.includes(`data-imp-rules-checked="${DIR_IMPORT_CHECKED}"`)) problems.push(`${rel}: the date of the reading (${DIR_IMPORT_CHECKED}) is not printed`)
+          if (!html.includes(`data-imp-rules-checked="${rules.checked}"`)) problems.push(`${rel}: the date of the reading (${rules.checked}) is not printed`)
           if (Number(html.match(/data-imp-faq="(\d+)"/)?.[1] ?? 0) !== rules.faq.length || !html.includes('"@type":"FAQPage"')) problems.push(`${rel}: the questions differ from the data or have no FAQPage markup`)
         }
 
@@ -9364,16 +9364,56 @@ const CHECKS: Check[] = [
         if (!home.includes(`data-dir-hub-import="${page.slug}"`)) problems.push(`directory home: no card of ${page.slug}`)
         const sub = readPage(`directory/${DIR_SUB_PARENT}/registration-or-pcn/index.html`) ?? ''
         if (!sub.includes(`data-dir-sub-import="${page.slug}"`)) problems.push(`registration-or-pcn: no link to ${page.slug}`)
-        summary.push(`${page.slug}: ${want.length} providers, ${want.filter((r) => r.acts).length} representatives, ${quoted} lines with their source, ${outside} head offices outside the market, ${offices} of them with an office inside; linked from ${seen} pages`)
+        summary.push(`${page.slug}: ${want.length} providers, ${want.filter((r) => r.acts).length} representatives, ${quoted} lines with their source, ${outside} head offices outside the market, ${offices} of them with an office inside, requirements read ${rules?.checked ?? '-'}; linked from ${seen} pages`)
       }
       return {
         id: 'dir-import', group: 'Directory', ok: problems.length === 0,
-        headline: problems.length === 0 ? `${summary.join(' · ')}; requirements read ${DIR_IMPORT_CHECKED}` : `problems: ${problems.length}`,
+        headline: problems.length === 0 ? summary.join(' · ') : `problems: ${problems.length}`,
         detail: problems.slice(0, 30),
       }
     },
   },
 
+  {
+    id: 'dir-section-menu',
+    group: 'Directory',
+    title: 'Section menu (s133): every import page, every industry page with requirements and the market map carry it once, above the hero; every button leads to a section of the page, every section with an id has its button, in page order; a count on a button equals what the section holds',
+    run: async () => {
+      const problems: string[] = []
+      let pages = 0
+      let buttons = 0
+      for (const { rel, html } of allPages()) {
+        const has = html.includes('data-sec-nav="')
+        const must = /^directory\/(?:import-[a-z-]+|map)\/index\.html$/.test(rel) || (/^directory\/industries\/[a-z-]+\/index\.html$/.test(rel) && html.includes('data-ind-rules="'))
+        if (!has) { if (must) problems.push(`${rel}: no section menu`); continue }
+        pages++
+        const navs = [...html.matchAll(/<nav\b[^>]*\sdata-sec-nav="(\d+)"[^>]*>([\s\S]*?)<\/nav>/g)]
+        if (navs.length !== 1) { problems.push(`${rel}: ${navs.length} section menus`); continue }
+        const links = [...navs[0][2].matchAll(/<a\b[^>]*\shref="#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({ id: m[1], n: m[2].match(/sec-nav-n[^>]*>(\d+)</)?.[1] ?? null }))
+        buttons += links.length
+        if (links.length !== Number(navs[0][1]) || links.length < 2) problems.push(`${rel}: the menu announces ${navs[0][1]} buttons and has ${links.length}`)
+        if ((navs[0].index ?? 0) > html.indexOf('class="hub-hero')) problems.push(`${rel}: the menu stands below the hero`)
+        const ids = [...html.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map((m) => m[1])
+        if (ids.join(' ') !== links.map((l) => l.id).join(' ')) problems.push(`${rel}: buttons «${links.map((l) => l.id).join(' ')}», sections «${ids.join(' ')}»`)
+        // A count is what the reader finds after the jump.
+        const section = (id: string) => html.slice(html.search(new RegExp(`<section\\b[^>]*\\sid="${id}"`))).split('</section>')[0]
+        const count = (id: string) =>
+          id === 'providers' ? (section(id).match(/\sdata-dir-row=/g) ?? []).length
+          : id === 'rules' || id === 'sds' ? (section(id).match(/\sdata-(?:imp|ind)-rule(?=[\s>])/g) ?? []).length
+          : id === 'dates' ? (section(id).match(/\sdata-(?:imp|ind)-date=/g) ?? []).length
+          : null
+        for (const l of links) {
+          const c = l.n == null ? null : count(l.id)
+          if (c != null && c !== Number(l.n)) problems.push(`${rel}: the button «${l.id}» says ${l.n}, the section holds ${c}`)
+        }
+      }
+      return {
+        id: 'dir-section-menu', group: 'Directory', ok: problems.length === 0 && pages > 0,
+        headline: problems.length === 0 ? `${pages} pages with a menu, ${buttons} buttons, each with its section` : `problems: ${problems.length}`,
+        detail: problems.slice(0, 30),
+      }
+    },
+  },
   {
     id: 'dir-map',
     group: 'Directory',

@@ -1,5 +1,6 @@
 /**
- * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132).
+ * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132),
+ * /directory/import-tr/ (s133).
  *
  * The reader is a company OUTSIDE the market (or its first importer inside it): "I make a chemical in Türkiye, India or
  * the United States - who can act for me in the EU, and what does the law ask for". One page per MARKET, not one per
@@ -106,6 +107,26 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     subAsk: 'Selling into Great Britain?',
     subText: (acts) => `Who carries which duty, what HSE charges, and all ${acts} providers that act as Only Representative there`,
   },
+  {
+    // s133. The text says Türkiye, the title says Turkey: that is the word people type, and the one of the country lists.
+    slug: 'import-tr',
+    regime: 'tr_kkdik',
+    regimeName: 'KKDIK',
+    place: 'Türkiye',
+    authority: 'Ministry',
+    currency: 'TRY ',
+    outsideLabel: 'outside Türkiye',
+    short: 'Importing into Türkiye',
+    h1: 'Importing chemicals into Türkiye (Turkey): the rules, and who can act for you',
+    title: 'Importing Chemicals into Turkey: KKDIK & Representatives',
+    description:
+      'What the Turkish REACH (KKDIK) and CLP (SEA) ask for before a chemical enters Turkey: duties, deadlines, fees, and who acts as Only Representative.',
+    market: ['TR'],
+    also: ['classification', 'sds_authoring', 'sds_translation', 'sds_review', 'label_artwork', 'cl_inventory_notification', 'pcn_notification', 'esds_exposure_scenarios'],
+    hubText: 'The Turkish REACH and CLP: who registers with the Ministry, the deadlines of 2026 to 2030, what the Ministry charges, and the data sheet that only a certified expert may prepare.',
+    subAsk: 'Selling into Türkiye?',
+    subText: (acts) => `Who carries which duty, what the Ministry charges, and all ${acts} providers that act as Only Representative there`,
+  },
 ]
 
 /** The services that put a provider on an import page, in the order the page prints them. */
@@ -147,6 +168,11 @@ const QUOTE_RULES: Readonly<Record<string, { other: RegExp; own: RegExp }>> = {
   uk_reach: {
     other: /\b(?:EU|K|Korea|Turkish|Turkey|Swiss|Ukraine)[ -]?REACH\b|\b(?:KKDIK|KKD[İI]K|AICIS|TSCA|ECHA)\b/gi,
     own: /\bREACH\b|\bUK\b|\bGB\b|\bHSE\b|\bBritain\b/i,
+  },
+  // A bare "REACH" is not Turkish: the regulation has its own name, or the words say Turkish REACH.
+  tr_kkdik: {
+    other: /\b(?:EU|UK|GB|K|Korea|Swiss|Ukraine)[ -]?REACH\b|\b(?:AICIS|TSCA|ECHA|HSE)\b/gi,
+    own: /\bKKD[Iİ]K\b|\bSEA\b|\bKKS\b|\bMBDF\b|\bT[uü]rk|\bTurchia\b/i,
   },
 }
 /** False when the quoted words name only another regime. A page whose regime has no rule here does not build. */

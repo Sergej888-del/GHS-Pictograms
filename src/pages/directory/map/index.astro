@@ -8,6 +8,7 @@
 // The static segment `map` wins over [category] in Astro routing, the same way `industries` does.
 // No HTML comments and no non-English strings in the markup: the build guards read the built pages.
 import Layout from '../../../layouts/Layout.astro'
+import SectionNav from '../../../components/SectionNav.astro'
 import '../../../styles/directory.css'
 import { SITE, accentClassOfCategory, categoryHref, entryHref, formatDate, orderEntries } from '../../../lib/directoryModel'
 import { loadDirectory } from '../../../lib/directoryData'
@@ -86,6 +87,8 @@ const breadcrumb = {
     <script type="application/ld+json" set:html={JSON.stringify(breadcrumb)} />
   </Fragment>
 
+  <SectionNav items={[...tables.map((t) => ({ id: t.id, label: t.id === 'sections' ? 'By section' : 'By service' })), { id: 'reading', label: 'How to read it' }]} />
+
   <section class="hub-hero tint-teal">
     <div class="dots-a" aria-hidden="true"></div>
     <div class="dots-b" aria-hidden="true"></div>
@@ -105,9 +108,6 @@ const breadcrumb = {
         <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
         {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
       </div>
-      <p class="dir-ind-jump">
-        On this page: <a href="#sections">By section</a> · <a href="#services">By service</a> · <a href="#reading">How to read it</a>
-      </p>
     </div>
   </section>
 
