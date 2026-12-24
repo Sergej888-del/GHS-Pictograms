@@ -124,6 +124,12 @@ import {
   labelMakerHrefProblems, LABEL_MAKER_BASE, LM_PARAM, pickHrefFor, readReturnBase,
 } from '../src/lib/labelMakerLink'
 import { BRANCHES, TEMPLATES, LABEL_MAKER_PATHS } from '../src/lib/labelMakerHub'
+// s135: one list of tools, one file of reference totals; the parser of printed counters lives beside this file
+import { TOOL_COUNT } from '../src/lib/toolsCatalog'
+import {
+  ANNEX_VI_ENTRIES, GHS_CLASSES, H_CODES, H_COMBINED, P_CODES, P_COMBINED, SUBSTANCES_WITH_CAS, UN_NUMBERS, UN_PAGES,
+} from '../src/lib/siteCounts'
+import { counterPages, counterTruth, siteCounters, toolCounters } from './site-counters'
 // ⚠⚠ Таблица составных записей берётся ИЗ ТОГО ЖЕ файла, которым разбирается
 // ячейка Annex VI. Выписать список номеров сюда — значит завести вторую копию,
 // которая разойдётся с разбором молча, и проверка начнёт подтверждать не то,
@@ -362,6 +368,11 @@ function allPages(): { rel: string; html: string }[] {
   walk(DIST, '')
   pagesCache = out
   return out
+}
+
+/** s135: страницы плюс llms.txt — его читают поисковые помощники, и числа там были те же старые. */
+function counterSources(): { rel: string; html: string }[] {
+  return [...allPages(), { rel: 'llms.txt', html: readPage('llms.txt') ?? '' }]
 }
 
 // ─────────────────────────── маркеры ───────────────────────────
@@ -7923,82 +7934,98 @@ const CHECKS: Check[] = [
    */
 
   /**
-   * ⭐⭐⭐ СЧЁТЧИК ИНСТРУМЕНТОВ — СПЛОШНОЙ ОБХОД, А НЕ СПИСОК МЕСТ (session 82).
+   * ⭐⭐⭐ СЧЁТЧИК ИНСТРУМЕНТОВ, ТРЕТЬЯ ВЕРСИЯ (s135).
    *
-   * Число «сколько у нас инструментов» напечатано на сайте ШЕСТЬ раз: дважды на
-   * главной (подзаголовок секции и ссылка «All N tools»), дважды на `/tools/`
-   * (чип шапки и meta description) и ещё дважды в ОБЩИХ компонентах — панель
-   * `SiteHeader` и колонка `SiteFooter`, то есть на каждой из 4 510 страниц.
+   * Первая версия перечисляла места, которые автор помнил; вторая искала все
+   * вхождения «N tools», но только на двух страницах и только цифрами. Обе были
+   * зелёными, пока меню для телефона на каждой странице говорило «Tools — 14
+   * free», плитка на главной — «14 / Free tools», раздел этикеток — «Fourteen
+   * tools», а хаб — «15 tools». Нашёл Сергей, глядя на сайт.
    *
-   * ⚠⚠⚠ ПЕРВАЯ ВЕРСИЯ ЭТОЙ ПРОВЕРКИ БЫЛА ХУЖЕ, ЧЕМ НИЧЕГО. Она перечисляла
-   * четыре места, которые автор помнил, и внутри страницы брала ПЕРВОЕ
-   * совпадение регулярки. Правки s82 поставили «15» первым — и проверка
-   * отрапортовала «все четыре места говорят 15», пока в шапке и подвале той же
-   * страницы стояло «14». Она подтвердила ожидание автора, а не факт, и дала
-   * ложное спокойствие вместо тревоги. Нашлось грепом по `dist/` руками.
-   *
-   * Отсюда устройство второй версии: **найти ВСЕ вхождения и потребовать, чтобы
-   * они совпали**. Список мест в голове проверяющего — не источник истины;
-   * источник — собранный HTML.
-   *
-   * ⚠ Проверка НЕ знает, сколько инструментов «на самом деле», и знать не
-   * должна: подсчёт карточек хаба был бы вторым источником истины и разошёлся
-   * бы с замыслом (девять калькуляторов по пиктограммам — это один пункт или
-   * девять? решение человека). Она сторожит РОВНО ОДНО: чтобы все напечатанные
-   * числа были одним числом.
+   * Третья версия читает текст ВСЕХ страниц (без разметки, числа словами тоже) и
+   * сверяет с TOOL_COUNT из src/lib/toolsCatalog.ts — списком, из которого
+   * собран сам хаб /tools/. Разбор — в scripts/site-counters.ts.
    */
   {
     id: 'tools-counter',
     group: 'Tools',
-    title: 'Все напечатанные счётчики инструментов называют одно число',
+    title: 'Каждый напечатанный счётчик инструментов равен списку инструментов',
     run: async () => {
-      // Обе страницы несут общие шапку и подвал, поэтому двух достаточно,
-      // чтобы увидеть и собственные счётчики страниц, и счётчики компонентов.
-      const PAGES = ['index.html', 'tools/index.html']
-      // «15 free tools», «All 15 tools», «15 tools», «15 free online GHS compliance tools».
-      const RE = /(\d+)\s+(?:free\s+)?(?:online\s+GHS\s+compliance\s+)?tools\b/g
-
-      const hits: { page: string; n: string; context: string }[] = []
-      for (const rel of PAGES) {
-        const html = readPage(rel)
-        if (!html) {
-          return { id: 'tools-counter', group: 'Tools', ok: false, headline: `нет ${rel}`, detail: [] }
-        }
-        // ⚠ Экземпляр регулярки создаётся заново на каждую страницу: у /g есть
-        // lastIndex, и общий экземпляр терял бы совпадения через одно.
-        const re = new RegExp(RE.source, 'g')
-        for (const m of html.matchAll(re)) {
-          const at = m.index ?? 0
-          hits.push({
-            page: rel,
-            n: m[1],
-            // Текст вокруг — чтобы красная проверка САМА называла место,
-            // а не отправляла человека искать его грепом.
-            context: html.slice(Math.max(0, at - 60), at + m[0].length + 20).replace(/\s+/g, ' ').trim(),
-          })
-        }
-      }
-
-      const values = [...new Set(hits.map((h) => h.n))]
-      // Меньше четырёх — значит формулировку переписали и обход больше не видит
-      // тех мест, ради которых заведён. Это тоже расхождение.
-      const ok = hits.length >= 4 && values.length === 1
+      const id = 'tools-counter'
+      const group = 'Tools'
+      const want = String(TOOL_COUNT)
+      const hub = readPage('tools/index.html')
+      if (!hub) return { id, group, ok: false, headline: 'нет tools/index.html', detail: [] }
+      const cards = (hub.match(/class="hub-card"/g) ?? []).length + (hub.match(/class="hub-mini-card"/g) ?? []).length
+      const pages = counterPages(counterSources())
+      const hits = toolCounters(pages)
+      const wrong = hits.filter((h) => h.n !== want)
+      const onPages = new Set(hits.map((h) => h.rel)).size
+      const missing = ['index.html', 'tools/index.html', 'ghs-label-maker/index.html'].filter((r) => !hits.some((h) => h.rel === r))
+      const ok = wrong.length === 0 && missing.length === 0 && cards === TOOL_COUNT
       return {
-        id: 'tools-counter',
-        group: 'Tools',
+        id,
+        group,
         ok,
         headline: ok
-          ? `${hits.length} вхождений на ${PAGES.length} страницах, все говорят «${values[0]}»`
-          : values.length > 1
-            ? `счётчики разошлись: ${values.join(' / ')}`
-            : `найдено только ${hits.length} вхождений — изменилась формулировка?`,
+          ? `${hits.length} вхождений на ${onPages} страницах, все говорят «${want}»; на хабе ${cards} карточек`
+          : cards !== TOOL_COUNT
+            ? `на хабе ${cards} карточек, в списке ${TOOL_COUNT}`
+            : wrong.length
+              ? `счётчиков с другим числом: ${wrong.length} (должно быть ${want})`
+              : `нет счётчика на: ${missing.join(', ')} — изменилась формулировка?`,
         detail: ok
-          ? [
-              'обход сплошной: ищутся ВСЕ вхождения «N tools», а не заранее перечисленные места',
-              'шапка и подвал общие — их счётчики стоят на каждой из страниц сайта',
-              ...hits.map((h) => `${h.page}: ${h.context}`),
-            ]
-          : hits.map((h) => `${h.page}: [${h.n}] ${h.context}`),
+          ? ['обход сплошной: все страницы, кроме карточек каталога и отчётов; числа цифрами и словами']
+          : wrong.slice(0, 30).map((h) => `${h.rel}: [${h.n}] ${h.context}`),
+      }
+    },
+  },
+
+  /**
+   * ⭐⭐ s135: те же справочники называют шапка, главная, раздел этикеток, статьи и
+   * карточки «Related». Каждое такое число сверяется с суммой, которую
+   * справочная страница посчитала из базы при этой же сборке.
+   */
+  {
+    id: 'site-counters',
+    group: 'Tools',
+    title: 'Числа справочников (вещества, H- и P-коды, классы, номера ООН, SDS) одинаковы на всех страницах',
+    run: async () => {
+      const id = 'site-counters'
+      const group = 'Tools'
+      const truth = counterTruth((rel) => {
+        const html = readPage(rel)
+        if (!html) throw new Error(`site-counters: нет ${rel}`)
+        return html
+      })
+      const consts: [string, string, string][] = [
+        ['ANNEX_VI_ENTRIES', ANNEX_VI_ENTRIES, truth.entries],
+        ['SUBSTANCES_WITH_CAS', SUBSTANCES_WITH_CAS, truth.withCas],
+        ['H_CODES', H_CODES, truth.hCodes],
+        ['H_COMBINED', H_COMBINED, truth.hCombined],
+        ['P_CODES', P_CODES, truth.pCodes],
+        ['P_COMBINED', P_COMBINED, truth.pCombined],
+        ['UN_NUMBERS', UN_NUMBERS, truth.unNumbers],
+        ['UN_PAGES', UN_PAGES, truth.unPages],
+        ['GHS_CLASSES', GHS_CLASSES, truth.ghsClasses],
+      ]
+      const facts = siteCounters(counterPages(counterSources()), truth)
+      const problems = consts
+        .filter(([, have, want]) => have !== want)
+        .map(([name, have, want]) => `src/lib/siteCounts.ts ${name}: «${have}», а база даёт «${want}»`)
+      for (const f of facts) {
+        if (f.hits.length === 0) problems.push(`${f.label}: ни одного вхождения — изменилась формулировка?`)
+        for (const h of f.hits.filter((x) => !f.allowed.includes(x.n)).slice(0, 8)) {
+          problems.push(`${f.label}: ${h.rel} [${h.n}], нужно ${f.allowed.join(' или ')} — ${h.context}`)
+        }
+      }
+      const total = facts.reduce((n, f) => n + f.hits.length, 0)
+      return {
+        id,
+        group,
+        ok: problems.length === 0,
+        headline: problems.length === 0 ? `${total} чисел по ${facts.length} справочникам сошлись` : `расхождений: ${problems.length}`,
+        detail: problems.length === 0 ? facts.map((f) => `${f.label}: ${f.hits.length} × ${f.allowed[0]}`) : problems.slice(0, 40),
       }
     },
   },
@@ -9257,7 +9284,7 @@ const CHECKS: Check[] = [
   {
     id: 'dir-import',
     group: 'Directory',
-    title: 'Import pages (s131-s134): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
+    title: 'Import pages (s131-s135): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
     run: async () => {
       const rows = await selectAll<{
         id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
@@ -9370,7 +9397,7 @@ const CHECKS: Check[] = [
         if (missing) problems.push(`${missing} pages without a link to ${href} in the header or the footer`)
         const home = readPage('directory/index.html') ?? ''
         if (!home.includes(`data-dir-hub-import="${page.slug}"`)) problems.push(`directory home: no card of ${page.slug}`)
-        for (const at of ['registration-or-pcn', 'sds-authoring-north-america']) {
+        for (const at of ['registration-or-pcn', 'sds-authoring-north-america', 'sds-translation']) {
           const sub = readPage(`directory/${DIR_SUB_PARENT}/${at}/index.html`) ?? ''
           const has = sub.includes(`data-dir-sub-import="${page.slug}"`)
           if (has !== (page.sub === at)) problems.push(`${at}: ${has ? 'a link to' : 'no link to'} ${page.slug}`)

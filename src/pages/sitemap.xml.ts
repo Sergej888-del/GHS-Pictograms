@@ -131,26 +131,42 @@ const STORAGE_PAGES = [
   { url: '/storage-compatibility/reactive-metals/', changefreq: 'monthly', priority: '0.7' },
 ];
 
+/**
+ * s135: у статьи есть своя дата — та же, что напечатана на странице («Updated …») и
+ * стоит в разметке dateModified. Раньше карта сайта говорила у всех адресов день
+ * сборки, то есть каждый день объявляла все статьи изменёнными.
+ */
+const articleDate = (data: { pubDate: Date; updatedDate?: Date }): string =>
+  (data.updatedDate ?? data.pubDate).toISOString().split('T')[0]
+
 async function fetchBlogSitemapEntries(): Promise<
-  { url: string; changefreq: string; priority: string }[]
+  { url: string; changefreq: string; priority: string; lastmod: string }[]
 > {
   const posts = await getCollection('blog', ({ data }) => !data.draft)
   return posts.map((post) => ({
     url: `/blog/${post.id}/`,
     changefreq: 'monthly',
     priority: '0.8',
+    lastmod: articleDate(post.data),
   }))
 }
 
 async function fetchComplianceSitemapEntries(): Promise<
-  { url: string; changefreq: string; priority: string }[]
+  { url: string; changefreq: string; priority: string; lastmod: string }[]
 > {
   const articles = await getCollection('compliance', ({ data }) => !data.draft && data.type !== 'pillar');
   return articles.map((article) => ({
     url: `/compliance/${article.data.pillar}/${article.data.slug}/`,
     changefreq: 'monthly',
     priority: '0.85',
+    lastmod: articleDate(article.data),
   }));
+}
+
+/** Дата каждой обзорной страницы раздела Compliance: её адрес → день правки. */
+async function pillarDates(): Promise<Map<string, string>> {
+  const pillars = await getCollection('compliance', ({ data }) => !data.draft && data.type === 'pillar')
+  return new Map(pillars.map((p) => [`/compliance/${p.data.pillar}/`, articleDate(p.data)]))
 }
 
 /** SDS library: hub + every live page from the sds_pages registry (grows with no code change). */
@@ -411,12 +427,13 @@ export const GET: APIRoute = async () => {
   ];
 
   const today = new Date().toISOString().split('T')[0];
+  const pillarDay = await pillarDates();
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${allPages.map(page => `  <url>
     <loc>${SITE_URL}${page.url}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${'lastmod' in page ? page.lastmod : pillarDay.get(page.url) ?? today}</lastmod>
     <changefreq>${page.changefreq}</changefreq>
     <priority>${page.priority}</priority>
   </url>`).join('\n')}

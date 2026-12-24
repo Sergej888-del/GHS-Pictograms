@@ -6,7 +6,7 @@
 // Selection, names and navigation texts: src/lib/directoryImport.ts. Requirements and every sentence that names the law
 // of one market: src/lib/directoryImportRules.ts. Nothing about one market is written in this file.
 //
-// Markets without an Only Representative (s134: the United States, Canada) have `page.law`; the few sentences that differ
+// Markets without an Only Representative (s134: the United States, Canada; s135: China) have `page.law`; the few sentences that differ
 // for them are chosen by `law` below. There a provider stands on the page because it does the paperwork of the import and
 // names the law of the market (rule 8 of directoryImport.ts), and nothing says that it represents anybody.
 //
@@ -149,7 +149,7 @@ const menu = [
   { id: 'providers', label: 'Providers', n },
   { id: 'rules', label: 'Rules', n: rules.groups.reduce((k, g) => k + g.rules.length, 0) },
   { id: 'sds', label: 'SDS and labels', n: rules.sds.length },
-  { id: 'fees', label: `${page.authority} fees` },
+  { id: 'fees', label: rules.fees.menu ?? `${page.authority} fees` },
   { id: 'dates', label: 'Dates', n: ruleDates.length },
   { id: 'questions', label: 'Questions', n: rules.faq.length },
 ]
@@ -158,6 +158,7 @@ const duty = rules.dutyWords ?? {
   heading: 'What an Only Representative takes over, and what stays with the importer',
   without: 'Without a representative', withOr: 'With an Only Representative', moves: 'Moves', stays: 'Stays',
 }
+if (law && !page.subWho) throw new Error(`directory: import page ${SLUG} has no words for its closing link`)
 if (law && !rules.dutyWords) throw new Error(`directory: import page ${SLUG} has no words for its table of duties`)
 
 const lastVerified = rows.map((r) => r.entry.last_verified).sort().at(-1) ?? null
@@ -451,7 +452,7 @@ const faqLd = {
 
   <section class:list={['hub-sec-white', ACC_REG]} id="fees">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">05 · {page.authority} fees</p>
+      <p class="hub-eyebrow">05 · {rules.fees.menu ?? `${page.authority} fees`}</p>
       <h2 class="hub-h2">{rules.fees.heading}</h2>
       <p class="hub-sub">{rules.fees.sub}</p>
       <div class:list={['dir-table-wrap', 'dir-imp-fees', rules.fees.columns.length > 3 && 'is-wide']}>
@@ -538,7 +539,7 @@ const faqLd = {
       )}
       <p class="hub-sub">
         {law
-          ? <>Providers of data sheets whose home market is North America have <a href={subcategoryHref(page.sub)}>a section of their own</a>. To write the sheet yourself, see the <a href="/directory/sds-authoring-software/">SDS authoring software</a> in the directory.</>
+          ? <>{page.subWho} have <a href={subcategoryHref(page.sub)}>a section of their own</a>. To write the sheet yourself, see the <a href="/directory/sds-authoring-software/">SDS authoring software</a> in the directory.</>
           : <>Providers whose main business is this work have <a href={subcategoryHref(page.sub)}>a section of their own</a>, which also covers {rules.otherRegimes}.</>}
       </p>
     </div>

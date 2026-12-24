@@ -42,6 +42,15 @@
  *   NSNR (16 January 2023), fees table 2026-2027, overview of the prohibitions of 2025 · CBSA · Transport Canada.
  *   ⚠ laws-lois.justice.gc.ca lets no automatic reader in, so the acts themselves were NOT opened; the page says so. The
  *   fees change every 1 April.
+ * READ ON 2026-12-24 (import-cn). The texts are in Chinese; the wording of the page is ours:
+ *   Hazardous Chemicals Safety Law of 27 December 2025, full text as released by Xinhua, Articles 3, 7, 31, 32, 53 to 58,
+ *   82, 85 to 89, 100, 101, 122, 124, 127 · Order 40 of the Ministry of Ecology and Environment of 24 October 2026, whole,
+ *   on mee.gov.cn, and the ministry's questions and answers · Order 53 of 2012 on registration, a reprint by CIRS · customs
+ *   Announcement 129 of 2020 and Announcement 32 of 2023, on the site of the Ministry of Commerce · the national standards
+ *   register, std.samr.gov.cn, for the state of every GB number.
+ *   ⚠ Order 53 rests on the regulations that were repealed in November 2026, and Article 86 of the law asks for new
+ *   measures. The licence for trade was in consultation until 22 October 2026, GB 15258 is under revision. Look again in
+ *   spring 2027. ⚠ Many websites, some of providers too, still describe the agent of Order 12: that ended in August 2026.
  * ⚠ GB CLP is not EU CLP with other names. It has no Article 4(11), no poison centre annex (Annex VIII was revoked on
  *   1 January 2024), no notification of the classification (removed on 21 May 2026) and none of the EU hazard classes of
  *   2023. Do not copy a CLP statement of the EU page to the page of Great Britain without reading the GB text.
@@ -73,6 +82,8 @@ export interface ImportRuleGroup { tag: string; regime: string; rules: readonly 
 /** A row of the fee table: what it depends on, and one amount for each further column of `columns`. */
 export interface ImportFeeRow { band: string; amounts: readonly number[] }
 export interface ImportFees {
+  /** Name of the section in the menu, where it is not «<authority> fees» (s135: China charges none, the law fines). */
+  menu?: string
   heading: string
   sub: string
   columns: readonly string[]
@@ -168,6 +179,20 @@ const TR_DEADLINES = kkdik('Transitional Article 2(1), as amended on 23 December
 const TR_STILL_OPEN: RuleSource = { cite: 'Ministry, announcement of 5 October 2026 (reprint by PİM Grup)', url: TR_OCTOBER }
 const TR_MORE_TIME: RuleSource = { cite: 'Ministry, Procedures and Principles, Article 11(2) to (5); notice of 3 December 2026 (described by Doruksistem)', url: TR_DECEMBER }
 const TR_POISON: RuleSource = { cite: 'SEA, Article 44/A, added on 10 December 2020', url: SEA_2020 }
+
+const CN_LAW = 'https://www.news.cn/politics/20251227/1e3cfc8d6d154189b26aed6faab23e6c/c.html'
+const CN_NEW = 'https://www.mee.gov.cn/gzk/gz/202610/t20261027_1184709.shtml'
+const CN_NEW_QA = 'https://www.thepaper.cn/newsDetail_forward_34388653'
+const CN_NOTICE = 'https://policy.mofcom.gov.cn/claw/clawContent.shtml?id=106558'
+const CN_REGISTRATION = 'https://www.cirs-group.com/cn/chemicals/8y1rqzxxb-wxhxpdjglbf'
+const CN_CUSTOMS = 'https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2021/art_eff2c81ac9a04d0b98be093e4a53e492.html'
+const CN_TOXIC = 'https://policy.mofcom.gov.cn/claw/clawContent.shtml?id=98071'
+const CN_REPEAL = 'https://www.cirs-group.com/en/chemicals/china-repeals-hazardous-chemicals-safety-management-regulations-sds-update-takes-more-than-a-name-change'
+const CN_REPEAL_DATE = 'https://chemical.chemlinked.com/news/chemical-news/china-passes-hazardous-chemicals-safety-law-to-strengthen-lifecycle-management'
+const cnLaw = (part: string): RuleSource => ({ cite: `Hazardous Chemicals Safety Law, ${part}`, url: CN_LAW })
+const cnNew = (part: string): RuleSource => ({ cite: `Order 40, ${part}`, url: CN_NEW })
+const cnReg = (part: string): RuleSource => ({ cite: `Order 53, ${part}`, url: CN_REGISTRATION })
+const cnStd = (id: string) => `https://std.samr.gov.cn/gb/search/gbDetailed?id=${id}`
 
 export const IMPORT_RULES: readonly ImportRules[] = [
   {
@@ -305,6 +330,7 @@ export const IMPORT_RULES: readonly ImportRules[] = [
       { date: '2026-05-01', region: 'EU', text: 'New mixtures are classified for endocrine disruption for human health; those already on the market follow by 1 May 2028.', src: { cite: 'Delegated Regulation (EU) 2023/707, Annex, section 3.11.3.4', url: CLP_NEW_CLASSES } },
       { date: '2026-07-01', region: 'EU', text: 'A supplier established in the EU has to be identified on the label.', src: SRC_EU_SUPPLIER },
       { date: '2026-11-01', region: 'EU', text: 'Substances placed on the market before 1 May 2025 are classified for endocrine disruption for human health.', src: { cite: 'Delegated Regulation (EU) 2023/707, Annex, section 3.11.2.4', url: CLP_NEW_CLASSES } },
+      { date: '2026-11-19', region: 'EU', text: 'The Council approves the chemicals part of the Omnibus VI package. It changes the CLP rules and dates on label format, advertising and online sales once it is in force, 20 days after publication in the Official Journal. Until then the dates below stand.', src: { cite: 'European Parliament, legislative train, read on 24 December 2026', url: 'https://www.europarl.europa.eu/legislative-train/theme-internal-market-and-consumer-protection-imco/file-omnibus-vi-chemicals' } },
       { date: '2027-01-01', region: 'EU', text: 'Distributors that move hazardous mixtures into other Member States, rebrand or relabel them submit poison centre information.', src: SRC_DISTRIBUTORS },
       { date: '2027-02-05', region: 'EU', text: 'SME status for reduced ECHA fees is applied for at least two months before the submission.', src: SRC_SME },
       { date: '2028-01-01', region: 'EU', text: 'Distance-sale offers show the label elements; advertisements show pictograms, signal words and hazard statements.', src: SRC_DISTANCE },
@@ -1036,6 +1062,179 @@ export const IMPORT_RULES: readonly ImportRules[] = [
       { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with Canada' },
       { href: '/compliance/sds/', name: 'safety data sheets' },
       { href: '/compliance/osha-hcs/', name: 'the US standard next door' },
+    ],
+    otherRegimes: '',
+  },
+  {
+    slug: 'import-cn',
+    checked: '2026-12-24',
+    lead: (n) =>
+      `China rewrote these rules in 2026. The Hazardous Chemicals Safety Law has applied since 1 May: the importer in China provides the safety data sheet and the label in Chinese and registers a hazardous chemical before its first import. Since 15 August a company abroad can no longer register a new substance, not even through an agent: the applicant is a company in China that makes or imports it. This page sets out who carries which duty, what the rules ask for and what the law fines, and lists ${n} providers that prepare the papers, in their own words.`,
+    routesHeading: 'Two ways to bring a chemical into China, and one that is closed',
+    routesIntro:
+      'Chinese law addresses the importer. For hazardous chemicals that is not new. For new substances a company abroad could apply through an agent in China until August 2026; since then the applicant has to be a company in China.',
+    routes: [
+      {
+        title: 'Your customer in China imports',
+        text: 'The customer registers a hazardous chemical before the first import, provides the sheet and the label in Chinese, and applies for the registration of a new substance in its own name. It depends on you for the composition, the test data and the hazards.',
+        src: { cite: 'Hazardous Chemicals Safety Law, Articles 31 and 86; Order 40, Article 11', url: CN_LAW },
+        service: 'sds_authoring',
+      },
+      {
+        title: 'Your own company in China imports',
+        text: 'A company registered in China that answers for itself in law can be the importer and the applicant. The registrations are then yours: they do not end when a customer or a distributor changes.',
+        src: { cite: 'Order 40, Article 11', url: CN_NEW },
+        service: 'label_artwork',
+      },
+      {
+        title: 'Closed: filing from abroad through an agent',
+        text: 'Order 12 of 2020 let a producer or trader abroad apply through an agent in China. Order 40 leaves that out. Certificates that were granted before stay valid, but when something on the certificate of a company abroad changes, an applicant in China has to file it.',
+        src: { cite: 'Ministry of Ecology and Environment, questions and answers on Order 40', url: CN_NEW_QA },
+      },
+    ],
+    dutyWords: {
+      heading: 'Who does what, when your customer imports and when your own Chinese company does',
+      without: 'Your customer imports',
+      withOr: 'Your own Chinese company imports',
+      moves: 'Moves',
+      stays: 'Stays',
+    },
+    duties: [
+      { duty: 'Safety data sheet in Chinese that matches the goods', without: 'The customer, as the importer', withOr: 'Your Chinese company', moves: true, src: cnLaw('Article 31') },
+      { duty: 'Label in Chinese on the package, the outer package included', without: 'The customer, as the importer', withOr: 'Your Chinese company', moves: true, src: cnLaw('Article 31') },
+      { duty: 'Registration of a hazardous chemical before the first import', without: 'The customer', withOr: 'Your Chinese company', moves: true, src: { cite: 'Safety Law, Article 86; Order 53, Article 10', url: CN_REGISTRATION } },
+      { duty: 'A 24-hour emergency number in China, on the label', without: 'The customer, or its import agent or the registration body for it', withOr: 'Your Chinese company, or one of the two for it', moves: true, src: cnReg('Article 22') },
+      { duty: 'Registration of a new substance', without: 'The customer, in its own name', withOr: 'Your Chinese company, in its own name', moves: true, src: cnNew('Articles 4 and 11') },
+      { duty: 'Declaration to customs with the papers for hazardous chemicals', without: 'The consignee, who is the customer, or its agent', withOr: 'Your Chinese company or its agent', moves: true, src: { cite: 'Customs Announcement 129 of 2020, item 2', url: CN_CUSTOMS } },
+      { duty: 'Giving the sheet and the label to the workers, and training them', without: 'The customer, as the user', withOr: 'Still the customer, as the user', moves: false, src: cnLaw('Article 51') },
+    ],
+    dutiesNote:
+      'Order 53 is the regulation on the registration of hazardous chemicals (2012), Order 40 the one on the registration of new chemical substances (2026). They come from two ministries, and one product may need both registrations. A service company can prepare the papers; the law places the duty on the importer.',
+    numbers: [
+      { service: 'sds_authoring', label: 'state SDS authoring' },
+      { service: 'sds_translation', label: 'state SDS translation' },
+      { service: 'label_artwork', label: 'state label content or artwork' },
+    ],
+    hqNumber: { count: 'providers', label: 'have their head office in China' },
+    alsoNote:
+      '“What it offers” shows services that the import needs, each stated on the vendor’s own website: safety data sheets (SDS), their review and translation, classification, labels, dangerous goods, an emergency telephone, toxicology and regulatory monitoring. A service may be stated for other markets too, so ask for China, and for the current GB standards, when you write.',
+    outsideNote:
+      'The law does not say where a sheet has to be written. It says that the importer in China provides it, in Chinese and to the national standard, and that the emergency number is answered in China.',
+    rulesHeading: 'What the law asks for before the goods arrive',
+    intro:
+      'Three sets of rules meet at the border: the safety law for hazardous chemicals, the registration of new substances, and the inspection by customs. The texts are in Chinese; the wording here is ours. Where a statement names a service, the card shows how many providers of the list above state it.',
+    groups: [
+      {
+        tag: 'Hazardous chemicals',
+        regime: 'Hazardous Chemicals Safety Law, in force since 1 May 2026, and the registration rules of the Ministry of Emergency Management',
+        rules: [
+          { title: 'The catalogue decides', text: 'The Ministry of Emergency Management publishes the Hazardous Chemicals Catalogue together with other authorities, customs among them, and adjusts it. The registration and the customs inspection below apply to the chemicals in it.', src: { cite: 'Safety Law, Article 3; Order 53, Article 2', url: CN_LAW } },
+          { title: 'Registered before the first import', text: 'An importer registers each hazardous chemical with the registration body of the ministry before it imports it for the first time.', src: { cite: 'Safety Law, Article 86; Order 53, Article 10', url: CN_REGISTRATION } },
+          { title: 'What the registration holds', text: 'Classification and label data, physical and chemical properties, main uses, hazards, safety requirements for storage, use and transport, and what to do in an emergency. When any of it changes, the importer reports the change.', src: cnLaw('Article 86'), service: 'classification' },
+          { title: 'One product, one registration', text: 'Repeated imports of the same product from the same manufacturer need one registration. If another manufacturer supplies the same product, it is still one, with the information on the other manufacturer added.', src: cnReg('Article 11') },
+          { title: 'Valid for three years', text: 'The certificate runs for three years. The importer applies for the renewal three months before it ends.', src: cnReg('Article 16'), service: 'regulatory_monitoring' },
+          { title: 'An emergency number answered in China', text: 'A fixed telephone line in China, staffed around the clock by people who know the product. The importer runs it itself or gives the task to its import agent or to the registration body, and the number stands on the label.', src: cnReg('Article 22'), service: 'emergency_telephone' },
+          { title: 'A licence to trade', text: 'Trading in hazardous chemicals, storage for trade included, needs a licence. Nobody may do it without one, so a distributor in China has to hold it.', src: cnLaw('Article 53') },
+          { title: 'A new hazard', text: 'An importer who learns of a new hazard of its product announces it at once and revises the sheet and the label.', src: cnLaw('Article 31'), service: 'sds_review' },
+          { title: 'Hazards not yet known', text: 'A chemical whose hazards have not been determined may not be produced, stored, used, traded or transported in China until they have been.', src: cnLaw('Article 124'), service: 'classification' },
+          { title: 'Small quantities for research', text: 'The law frees chemicals in research and trial sales from registration where quantity, release and exposure are low. The ministries still have to write the conditions, so there is no exemption to rely on yet.', src: { cite: 'Safety Law, Article 87; CIRS on the state of the rules, November 2026', url: CN_REPEAL } },
+        ],
+      },
+      {
+        tag: 'New substances',
+        regime: 'Measures on the environmental registration of new chemical substances, Order 40 of the Ministry of Ecology and Environment, in force since 24 October 2026',
+        rules: [
+          { title: 'The Chinese inventory decides', text: 'A substance that is not in the Inventory of Existing Chemical Substances in China (IECSC) is new, whatever other lists it stands on. A listed substance may still need a registration for a use that the inventory does not allow.', src: cnNew('Article 3') },
+          { title: 'Certificate first, import after', text: 'The producer or importer holds the registration certificate before it produces or imports the substance.', src: cnNew('Article 4') },
+          { title: 'Three kinds of registration', text: 'Regular registration from 10 tonnes a year, simplified registration from 1 tonne to less than 10, and formal registration below 1 tonne and for certain polymers. The record filing that covered small quantities ended on 15 August 2026.', src: cnNew('Article 10') },
+          { title: 'Only a company in China applies', text: 'The applicant is registered in China, answers for itself in law, and produces or imports the substance.', src: cnNew('Article 11') },
+          { title: 'Some tests with organisms from China', text: 'For the regular and the simplified registration the ecotoxicity data include tests with test organisms of China. A laboratory abroad follows the international rules of good laboratory practice.', src: cnNew('Articles 14 to 16'), service: 'toxicology_assessment' },
+          { title: 'How long it takes', text: 'The technical review takes up to 60 days for a regular registration and up to 30 for the other two. The decision comes on top, and the time that the applicant needs for more data does not count.', src: cnNew('Article 28') },
+          { title: 'Alike substances, joint applications', text: 'One applicant may put similar substances with similar uses and data into one application. Several applicants for the same substance may apply together. The quantities are added up.', src: cnNew('Article 18') },
+          { title: 'After the first import', text: 'The holder reports the first transfer of the imported substance to a user within 60 days. It passes the certificate number, the registered use, the hazards and the control measures on to its customers.', src: cnNew('Articles 39 and 42') },
+          { title: 'On the inventory after five years', text: 'A substance with a regular registration goes into the inventory five years after the first registration. One with a simplified or formal registration does not, so it stays new for every other importer.', src: cnNew('Article 45') },
+          { title: 'What these rules leave out', text: 'Medicines, cosmetics, food and feed and their additives, and fertilisers are outside, but the raw materials and intermediates for them are not. Pesticides follow their own rules in the same way. An article that is meant to release a new substance is covered for that substance.', src: cnNew('Article 2') },
+        ],
+      },
+      {
+        tag: 'Customs',
+        regime: 'Inspection at the border, and the list of severely restricted toxic chemicals',
+        rules: [
+          { title: 'Hazardous chemicals are inspected', text: 'Customs inspects the chemicals in the catalogue: composition, properties and hazard class, and whether the label and the sheet in Chinese are there and correct.', src: { cite: 'Customs Announcement 129 of 2020, items 1 and 5', url: CN_CUSTOMS } },
+          { title: 'The papers with the declaration', text: 'The declaration gives the hazard class, the packing group, the UN number and the UN mark of the packaging. With it go the importer’s declaration of conformity, the name and quantity of any inhibitor or stabiliser, and samples of the Chinese label and sheet. Bulk goods need no label and no packing data.', src: { cite: 'Customs Announcement 129 of 2020, item 2', url: CN_CUSTOMS }, service: 'dg_classification' },
+          { title: 'The packaging too', text: 'Customs checks the type, marks, packing group, size, unit weight and condition of the packaging.', src: { cite: 'Customs Announcement 129 of 2020, item 6', url: CN_CUSTOMS } },
+          { title: 'Severely restricted toxic chemicals', text: 'For a chemical on this list the importer first applies to the Ministry of Ecology and Environment for a clearance notice, and shows it to customs.', src: { cite: 'Announcement 32 of 2023 of the Ministry of Ecology and Environment, the Ministry of Commerce and customs', url: CN_TOXIC }, service: 'regulatory_monitoring' },
+        ],
+      },
+    ],
+    sdsHeading: 'The safety data sheet and the label for China',
+    sdsIntro:
+      'The sheet has the 16 sections that you know. What differs is the language, the national standards that both papers have to meet, the classification behind them and the telephone number.',
+    sds: [
+      { title: 'Always in Chinese', text: 'The importer provides a sheet in Chinese that matches the product, and fixes, prints or ties a label in Chinese on the package and on the outer package.', src: cnLaw('Article 31'), service: 'sds_translation' },
+      { title: 'To the national standards', text: 'Both papers have to meet the national standards. For the sheet these are GB/T 16483-2008 and GB/T 17519-2013, for the label GB 15258-2009. The national register showed all three in force on the day we checked.', src: { cite: 'Safety Law, Article 31; national standards register, GB 15258-2009', url: cnStd('71F772D7CDEBD3A7E05397BE0A0AB82A') }, service: 'label_artwork' },
+      { title: 'Classified by GB 30000', text: 'The general rules, GB 30000.1-2024, have applied since 1 August 2025. The parts on the single hazard classes are still those of 2013, except the new part on desensitised explosives. So a classification for the EU or the US has to be checked, not copied.', src: { cite: 'National standards register, GB 30000.1-2024', url: cnStd('1E0A96CB22304BB4E06397BE0A0AA9ED') }, service: 'classification' },
+      { title: 'The sheet goes with the sale', text: 'Whoever sells a hazardous chemical gives the buyer the sheet. It may not trade a product without a sheet or a label, and may not change either of them on its own.', src: cnLaw('Article 57'), service: 'sds_authoring' },
+      { title: 'The papers for the carrier', text: 'Whoever hands hazardous chemicals to a carrier gives a list of the goods with their quantity and hazards and the sheet, and makes sure that the label is on the package.', src: cnLaw('Article 82'), service: 'dg_classification' },
+    ],
+    fees: {
+      menu: 'Fines',
+      heading: 'What a missing paper costs',
+      sub: 'We found no charge for the two registrations: neither the measures on new substances nor those on hazardous chemicals name one. What the safety law does name are the fines for an importer without the papers. The provider’s own fee and the tests come on top.',
+      columns: ['Breach by the importer', 'First, up to', 'Not corrected in time, up to'],
+      byTonnage: false,
+      bySize: true,
+      rows: [
+        { band: 'No sheet or no label in Chinese', amounts: [100000, 200000] },
+        { band: 'A sheet or label that does not match the goods or the national standard', amounts: [100000, 200000] },
+        { band: 'A new hazard not announced, or the papers not revised', amounts: [100000, 200000] },
+        { band: 'A hazardous chemical not registered, or a change not reported', amounts: [100000, 200000] },
+      ],
+      srcNote: 'Amounts in yuan (CNY).',
+      src: cnLaw('Article 101(1), (2), (3) and (17)'),
+      notes: [
+        { text: 'The first fine may be imposed together with the order to correct the breach. If it is not corrected in time, the fine is at least CNY 100,000, the people responsible pay CNY 20,000 to CNY 50,000 themselves, and in serious cases the business is suspended.', src: cnLaw('Article 101') },
+        { text: 'Trading in hazardous chemicals without a licence costs CNY 100,000 to CNY 500,000, and the goods and the income from them are confiscated.', src: cnLaw('Article 100') },
+      ],
+    },
+    datesIntro: 'Dates that the sources above set, oldest first. The registration rules of 2012 (Order 53) are to be replaced under the new law; we found no date for that.',
+    dates: [
+      { date: '2025-08-01', region: 'CN', text: 'GB 30000.1-2024, the general rules on classification and labelling, replaces GB 13690-2009.', src: { cite: 'National standards register, GB 30000.1-2024', url: cnStd('1E0A96CB22304BB4E06397BE0A0AA9ED') } },
+      { date: '2026-05-01', region: 'CN', text: 'The Hazardous Chemicals Safety Law comes into force.', src: cnLaw('Article 127') },
+      { date: '2026-07-01', region: 'CN', text: 'GB 30000.30-2025 adds desensitised explosives as a hazard class.', src: { cite: 'National standards register, GB 30000.30-2025', url: cnStd('38D6CCC0655037FDE06397BE0A0AF5ED') } },
+      { date: '2026-08-15', region: 'CN', text: 'The Ecological and Environmental Code applies. The record filing of small quantities of new substances ends.', src: { cite: 'Ministry of Ecology and Environment, notice 301 of 2026', url: CN_NOTICE } },
+      { date: '2026-10-24', region: 'CN', text: 'Order 40 replaces Order 12 of 2020 on new chemical substances.', src: cnNew('Article 48') },
+      { date: '2026-11-05', region: 'CN', text: 'The State Council announces the end of the old regulations on hazardous chemicals (Decree 591). There is no new transition period.', src: { cite: 'ChemLinked, 6 November 2026', url: CN_REPEAL_DATE } },
+      { date: '2027-02-01', region: 'CN', text: 'GB/T 48469-2026, a recommended standard for safety data sheets as XML data, takes effect.', src: { cite: 'National standards register, GB/T 48469-2026', url: cnStd('5F6AFB193DC67748E06397BE0A0A0B47') } },
+    ],
+    faq: [
+      { q: 'Does China have an Only Representative?', a: 'No. Until August 2026 a company abroad could apply for the registration of a new substance through an agent in China. Order 40 keeps only companies in China that produce or import the substance as applicants. For hazardous chemicals the duty lies with the importer.' },
+      { q: 'What happens to a certificate that a company abroad already holds?', a: 'It stays valid if it was granted before Order 40. When something on the certificate changes, an applicant in China that meets Order 40 has to file the change. Filings of small quantities made before 15 August 2026 stay valid too.' },
+      { q: 'Does the safety data sheet have to be in Chinese?', a: 'Yes, and the label as well. Article 31 of the Hazardous Chemicals Safety Law asks the importer for both, and both have to meet the national standards.' },
+      { q: 'Is a translation of my EU or US sheet enough?', a: 'Usually not. The classification has to follow GB 30000, the content the Chinese standards for sheets, and the sheet and the label need an emergency number that is answered in China around the clock.' },
+      { q: 'Can my emergency number abroad stand on the label?', a: 'Not as the number that the rules ask for. That one is a fixed line in China, staffed 24 hours a day. The importer may use its import agent or the registration body for it.' },
+      { q: 'Is there a free quantity for a new substance?', a: 'No. Below one tonne a year the substance still needs a formal registration before it is imported. Before 15 August 2026 a record filing was enough.' },
+      { q: 'How do I know whether my substance is new?', a: 'Look for it in the Inventory of Existing Chemical Substances in China. It holds the substances that were on the market in China before 15 October 2003 and those added later after a registration. A substance that is not there is new.' },
+      { q: 'Which GHS revision does China use?', a: 'The general rules of 2024 follow Revision 8. The parts on the single hazard classes date from 2013 and are being revised one by one.' },
+    ],
+    faqNote: 'For the answers:',
+    faqSources: [
+      { cite: 'Hazardous Chemicals Safety Law, full text (Xinhua)', url: CN_LAW },
+      { cite: 'Order 40 on new chemical substances', url: CN_NEW },
+      { cite: 'Order 53 on the registration of hazardous chemicals (reprint by CIRS)', url: CN_REGISTRATION },
+      { cite: 'REACH24H on GB 30000.1-2024 and GHS Revision 8', url: 'https://www.reach24h.com/chemical/industry-news/classification-labelling-norms' },
+    ],
+    industries: [],
+    classifierFits: false,
+    tools: [
+      { href: '/un/', name: 'UN number reference' },
+      { href: '/pictogram-selector/', name: 'pictogram selector' },
+      { href: '/tools/ate-mixture-calculator/', name: 'ATE mixture calculator' },
+    ],
+    reading: [
+      { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with China' },
+      { href: '/compliance/un-ghs/', name: 'the UN GHS' },
+      { href: '/compliance/sds/', name: 'safety data sheets' },
     ],
     otherRegimes: '',
   },

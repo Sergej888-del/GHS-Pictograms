@@ -159,7 +159,8 @@ const rows: Row[] = CODES.map((code) => {
 })
 
 const TOTAL_CLASSES = new Set(mapRows.map((r) => r.hazard_class_catalog?.name_en).filter(Boolean)).size
-const TOTAL_RULES = mapRows.length
+// ⚠ s135: Type B лежит двумя строками (GHS01 и GHS02), считаются пары «класс + категория».
+const TOTAL_RULES = new Set(mapRows.map((r) => `${r.hazard_class_catalog?.name_en}|${r.category_code}`)).size
 
 const swClass = (words: string[]) => (words.length > 1 ? 'both' : words[0] === 'Danger' ? 'danger' : 'warning')
 const swLabel = (words: string[]) => (words.length > 1 ? 'Danger or Warning' : (words[0] ?? '—'))

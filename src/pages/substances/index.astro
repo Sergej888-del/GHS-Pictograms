@@ -64,6 +64,18 @@ for (const r of rows) {
 const LETTERS = ['0-9', ...'abcdefghijklmnopqrstuvwxyz'.split('')]
 // ⚠ Разделитель тысяч: «3650» в заголовке выдачи читается как код, «3,650» — как число.
 const totalLabel = total.toLocaleString('en-US')
+/**
+ * s135: шапка и главная называют 4,178 записей Annex VI, а здесь стояло только
+ * 3,650 — два числа об одной базе без объяснения. Теперь страница печатает оба
+ * и говорит, откуда разница. Всё число строк берётся из базы, а не из rows:
+ * rows уже отобраны по непустому CAS.
+ */
+const allRes = await supabase.from('substances').select('id', { count: 'exact', head: true })
+must('substances (count of all Annex VI entries)', allRes)
+const entries = allRes.count ?? 0
+if (entries < total) throw new Error(`substances: ${entries} entries in total but ${total} with a CAS number`)
+const entriesLabel = entries.toLocaleString('en-US')
+const groupLabel = (entries - total).toLocaleString('en-US')
 const letterCount = LETTERS.filter((l) => counts.get(l)).length
 
 /**
@@ -75,7 +87,7 @@ const letterCount = LETTERS.filter((l) => counts.get(l)).length
 const title = `GHS Substance Database — ${totalLabel} CLP Annex VI Chemicals`
 // ⚠ Держим короче 165 знаков: за этим порогом check:seo ругается, а Google обрезает.
 const description =
-  'Every substance with a harmonised EU CLP Annex VI classification has its own page: ' +
+  'Harmonised EU CLP Annex VI classifications, one page per substance: ' +
   'properties, GHS pictograms, hazard statements. Browse A–Z or search by CAS.'
 const canonical = `${SITE}/substances/`
 
@@ -104,12 +116,13 @@ const breadcrumbJson = JSON.stringify({
       <p class="hub-hero-eyebrow">Reference</p>
       <h1>GHS substance database</h1>
       <p class="hub-hero-sub">
-        Every substance carrying a harmonised classification under EU CLP Annex VI has its own
-        page: physical and chemical properties with the conditions each value was measured under,
-        GHS pictograms, hazard and precautionary statements, and label elements.
+        The harmonised classifications of EU CLP Annex VI, one page per substance: physical and
+        chemical properties with the conditions each value was measured under, GHS pictograms,
+        hazard and precautionary statements, and label elements.
       </p>
       <div class="hub-hero-chips">
-        <span class="hub-hero-chip">{totalLabel} substances</span>
+        <span class="hub-hero-chip">{entriesLabel} Annex VI entries</span>
+        <span class="hub-hero-chip">{totalLabel} with their own page</span>
         <span class="hub-hero-chip">{letterCount} index pages</span>
         <span class="hub-hero-chip">CLP Annex VI</span>
       </div>
@@ -123,6 +136,11 @@ const breadcrumbJson = JSON.stringify({
       <p class="hub-sub">
         Pick a letter to see every substance whose name starts with it. Each entry opens its own
         reference page. This index is plain HTML and needs no JavaScript.
+      </p>
+      <p class="hub-sub">
+        Annex VI holds {entriesLabel} entries. The other {groupLabel} cover groups of substances: they carry
+        no CAS number or several at once, so they have no page here, and you can find them by name
+        in the <a href="/ghs-label-maker/pick/">label maker search</a>.
       </p>
       <nav class="sub-alpha" style="margin-top:22px" aria-label="Browse substances by letter">
         {LETTERS.map((l) =>

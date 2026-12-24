@@ -18,6 +18,7 @@ import Layout from '../../../layouts/Layout.astro'
 import { SITE, TEMPLATES, TEMPLATE_BY_STOCK, breadcrumbJsonLd } from '../../../lib/labelMakerHub'
 import { stockFor, stockSizeLabel, stockMm, SHEET_NAME, type LabelStockItem } from '../../../lib/labelStock'
 import { CLP_SIZE_TIERS, labelSizeVerdict } from '../../../lib/jurisdictions'
+import { TOOL_COUNT } from '../../../lib/toolsCatalog'
 // ⚠ Цвет карточки перелинковки берётся ИЗ АДРЕСА — одна карта
 // «раздел → цвет» на весь сайт, см. src/lib/sectionAccent.ts.
 import { withAccent, accentBadge } from '../../../lib/sectionAccent'
@@ -284,7 +285,7 @@ const jsonLd = [
         </a>
         <a class={withAccent('hub-mini-card', '/tools/')} href="/tools/">
           <strong>All free GHS tools</strong>
-          <span>Fourteen tools: calculators, selector, storage matrix and this label maker.</span>
+          <span>{TOOL_COUNT} tools: calculators, selectors, storage matrix and this label maker.</span>
         </a>
       </div>
     </div>

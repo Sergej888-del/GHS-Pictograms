@@ -178,7 +178,10 @@ const registry = catalog.map((c) => ({
 }))
 
 const classCount = catalog.length
-const categoryCount = mapping.length
+// ⚠ s135: считаются КАТЕГОРИИ CLP, а не строки таблицы: Type B лежит двумя
+// строками, а девять категорий UN GHS в CLP не приняты. Прежний чип говорил
+// «121 registry categories», а блок «Related» этой же страницы — 110.
+const categoryCount = registry.reduce((n, c) => n + c.categories.length, 0)
 
 /* ── контракт версии (design-doc §8) ─────────────────────────────────────── */
 
@@ -325,8 +328,8 @@ const breadcrumbJson = JSON.stringify({
         ingredient contributions and the threshold behind every line.
       </p>
       <div class="hub-hero-chips">
-        <span class="hub-hero-chip">{harmonisedSubstances.toLocaleString('en-GB').replace(/,/g, ' ')} substances with a harmonised classification</span>
-        <span class="hub-hero-chip">{classCount} hazard classes · {categoryCount} registry categories</span>
+        <span class="hub-hero-chip">{harmonisedSubstances.toLocaleString('en-US')} substances with a harmonised classification</span>
+        <span class="hub-hero-chip">{classCount} hazard classes · {categoryCount} CLP categories</span>
         <span class="hub-hero-chip">Free · no sign-up</span>
       </div>
     </div>

@@ -29,6 +29,8 @@ import { BRANCHES } from '../lib/labelMakerHub'
 import { loadDirectory } from '../lib/directoryData'
 import { industryNav } from '../lib/directoryIndustryNav'
 import { importNav } from '../lib/directoryImportNav'
+import { TOOL_COUNT, PICTOGRAM_CALCULATORS } from '../lib/toolsCatalog'
+import { ANNEX_VI_ENTRIES, GHS_CLASSES } from '../lib/siteCounts'
 
 const { sdsCount = '109', animateMark = false } = Astro.props
 // s117: live directory count for the header link - same build snapshot as /directory/ (loadDirectory is cached per build).
@@ -108,9 +110,9 @@ const impNav = await importNav()
         <p class="head">Before the label</p>
         <a href="/tools/clp-mixture-classifier/">CLP Mixture Classifier</a>
         <a href="/pictogram-selector/">Pictogram Selector</a>
-        <a href="/tools/">9 per-pictogram calculators</a>
+        <a href="/tools/">{PICTOGRAM_CALCULATORS.length} per-pictogram calculators</a>
         <a href="/un/">UN number reference</a>
-        <a href="/tools/">All 15 free tools →</a>
+        <a href="/tools/">All {TOOL_COUNT} free tools →</a>
       </div>
     </div>
   </div>
@@ -125,8 +127,8 @@ const impNav = await importNav()
       </div>
       <div class="sh-panel-col">
         <p class="head">Classification</p>
-        <a href="/hazard-classes/">Hazard classes — all 33 + categories</a>
-        <a href="/substances/">Substance database — 4,178 entries</a>
+        <a href="/hazard-classes/">Hazard classes — all {GHS_CLASSES} + categories</a>
+        <a href="/substances/">Substance database — {ANNEX_VI_ENTRIES} entries</a>
         <a href="/h-statements/">Hazard statements (H-codes)</a>
         <a href="/p-statements/">Precautionary statements (P-codes)</a>
         <a href="/p-statements/selector/">Which P-codes does my label need?</a>
@@ -181,11 +183,11 @@ const impNav = await importNav()
   )}
 
   <div class="sh-mobile" id="nav-mobile-panel">
-    <a href="/tools/">Tools — 14 free</a>
+    <a href="/tools/">Tools — {TOOL_COUNT} free</a>
     <a href="/sds/">SDS Library — {sdsCount} substances</a>
     <a href="/sds-sections/">SDS format — all 16 sections</a>
     <a href="/compliance/">Compliance Hub</a>
-    <a href="/hazard-classes/">Hazard classes — all 33</a>
+    <a href="/hazard-classes/">Hazard classes — all {GHS_CLASSES}</a>
     <a href="/h-statements/">Hazard statements (H-codes)</a>
     <a href="/pictograms/">GHS pictograms — all 9</a>
     <a href="/substances/">Substance database</a>

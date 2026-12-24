@@ -12,6 +12,7 @@ import CiteTool from '../../components/CiteTool.astro'
 import SdsManagerCard from '../../components/SdsManagerCard.astro'
 import StorageTool from '../../components/StorageTool'
 import { HERO_BG } from '../../lib/storageClasses'
+import { SUBSTANCES_WITH_CAS } from '../../lib/siteCounts'
 
 const method = [
   {
@@ -64,8 +65,8 @@ const method = [
         See what can — and can't — be stored together, by GHS hazard class, chemical reactivity, and ADR transport class.
       </p>
       <div class="hub-hero-chips">
-        <span class="hub-hero-chip">3,652 substances</span>
-        <span class="hub-hero-chip">13 hazard classes</span>
+        <span class="hub-hero-chip">{SUBSTANCES_WITH_CAS} substances</span>
+        <span class="hub-hero-chip">13 storage classes</span>
         <span class="hub-hero-chip">GHS · CAMEO · ADR</span>
       </div>
       <a href="/storage-compatibility/" class="hub-hero-cta ghost">Browse by hazard class →</a>

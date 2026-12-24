@@ -188,6 +188,8 @@ type Category = {
 }
 type HazardClass = CatalogRow & { categories: Category[] }
 
+const pictogramsOf = (raw: string | null) => (raw ?? '').split(/[,+\s]+/).map(s => s.trim()).filter(Boolean)
+
 const byClass = new Map<string, HazardClass>()
 for (const cls of catalog) byClass.set(cls.class_code, { ...cls, categories: [] })
 
@@ -204,9 +206,19 @@ for (const row of mapping) {
   // но пиктограммы, сигнального слова и H-фразы не несут.
   const hasLabelElements = crits.some(c => c.label_status === 'ok')
 
+  // ⚠ s135: категория с двумя пиктограммами лежит в базе ДВУМЯ строками
+  // (Self-react. и Org. Perox. Type B: GHS01 + GHS02). Без склейки таблица
+  // показывала Type B дважды, по одной пиктограмме, а счётчик говорил 112
+  // категорий вместо 110 — столько же насчитывает классификатор смесей.
+  const twin = bucket.categories.find(c => c.categoryCode === row.category_code)
+  if (twin) {
+    twin.pictograms = [...new Set([...twin.pictograms, ...pictogramsOf(row.pictogram_code)])].sort()
+    continue
+  }
+
   bucket.categories.push({
     categoryCode: row.category_code,
-    pictograms: (row.pictogram_code ?? '').split(/[,+\s]+/).map(s => s.trim()).filter(Boolean),
+    pictograms: pictogramsOf(row.pictogram_code),
     signalWord: row.signal_word,
     hCode: row.h_statement_code,
     inClp: row.clp_status !== 'not_in_clp',

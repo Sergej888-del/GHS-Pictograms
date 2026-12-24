@@ -11,6 +11,7 @@ import Layout from '../../layouts/Layout.astro'
 import SdsManagerCard from '../../components/SdsManagerCard.astro'
 import { STORAGE_CLASSES, familyStyleForCode, HERO_BG } from '../../lib/storageClasses'
 import { supabase } from '../../lib/supabase'
+import { SUBSTANCES_WITH_CAS } from '../../lib/siteCounts'
 
 const SITE = 'https://ghspictograms.com'
 const TOOL = '/tools/chemical-storage-compatibility/'
@@ -150,7 +151,7 @@ const description =
   'Browse chemical storage segregation by hazard class — what each class can and cannot be stored with, and the substances in each. 13 storage classes, backed by GHS hazard data, chemical reactivity, and ADR transport.'
 const canonical = `${SITE}/storage-compatibility/`
 
-const chips = ['13 hazard classes', '3,652 substances', 'GHS · CAMEO · ADR', 'Free · no signup']
+const chips = [`${STORAGE_CLASSES.length} storage classes`, `${SUBSTANCES_WITH_CAS} substances`, 'GHS · CAMEO · ADR', 'Free · no signup']
 
 const jsonLd: Record<string, unknown>[] = [
   { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url: canonical },

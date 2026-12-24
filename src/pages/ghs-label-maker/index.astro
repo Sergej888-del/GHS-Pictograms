@@ -23,6 +23,7 @@
  */
 export const prerender = true
 
+import { H_CODES, P_CODES } from '../../lib/siteCounts'
 import Layout from '../../layouts/Layout.astro'
 import CiteTool from '../../components/CiteTool.astro'
 import LabelConstructorLoader from '../../components/LabelConstructorLoader'
@@ -193,7 +194,7 @@ const jsonLd = [
         The hazard statement texts are not interchangeable between systems. H320 exists in OSHA Appendix C
         and not in CLP; H316 exists in CLP and not in OSHA; OSHA writes “vapors” where CLP writes “vapours”;
         and EUH statements are a European construct with no place on a US label at all. Browse the full sets:
-        <a href="/h-statements/">108 hazard statements</a> · <a href="/p-statements/">117 precautionary statements</a>.
+        <a href="/h-statements/">{H_CODES} hazard statements</a> · <a href="/p-statements/">{P_CODES} precautionary statements</a>.
       </p>
     </div>
   </section>

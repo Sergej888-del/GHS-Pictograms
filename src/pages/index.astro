@@ -16,6 +16,8 @@ import { CATEGORIES as DIR_CATEGORIES, categoryHref as dirHref, entriesInCategor
 import { loadDirectory } from '../lib/directoryData'
 import { industryNav } from '../lib/directoryIndustryNav'
 import { MAP_HREF, buildMap, cellKey, cellShade } from '../lib/directoryMap'
+import { TOOL_COUNT } from '../lib/toolsCatalog'
+import { H_CODES, P_CODES, P_COMBINED } from '../lib/siteCounts'
 
 /**
  * pictograms_signals: id, code, name_en, svg_content, svg_url
@@ -182,11 +184,9 @@ const sdsRows = [
 // ⚠⚠ GHS LABEL MAKER ОТСЮДА УБРАН НАМЕРЕННО (session 45). Он стал флагманом
 // выше, и оставить его ещё и здесь значило бы показать один инструмент на
 // главной дважды.
-// ⚠ Заголовок «All 15 tools →» не трогать наугад: пятнадцать — это счёт по
-// `/tools/`, а не по этому массиву. ⚠⚠ Число стоит на главной ДВАЖДЫ (подзаголовок
-// секции и ссылка «All N tools») и на `/tools/` тоже дважды (чип и meta
-// description) — четыре места. В s81 добавили инструмент, поправили два из
-// четырёх, и главная полгода обещала 14. Сторож — `tools-counter` в `check:dist`.
+// ⚠ Число инструментов на главной стоит трижды (плитка в шапке страницы,
+// подзаголовок секции, ссылка «All N tools») и всюду берётся из TOOL_COUNT —
+// это счёт по `/tools/`, а не по этому массиву (s135). Сторож — `tools-counter`.
 const otherTools = [
   {
     href: '/pictogram-selector/',
@@ -203,11 +203,14 @@ const otherTools = [
     copy: 'ADR 2025 and 49 CFR entries for a UN number side by side, with the label elements of its substances.',
   },
   {
-    href: '/pictograms/',
+    // s135: здесь стояла плитка «Substance Database» — это справочник, а не
+    // инструмент, и вела она на /pictograms/. База веществ осталась в карточках
+    // справочников ниже и в шапке.
+    href: '/p-statements/selector/',
     accent: '#0d9488',
-    tag: 'Reference',
-    title: 'Substance Database',
-    copy: '4,178 CLP Annex VI entries, searchable by name or CAS number.',
+    tag: 'Labelling',
+    title: 'P-Statement Selector',
+    copy: 'A classification in, the short set of precautionary statements out — with the reason for every line.',
   },
 ]
 
@@ -230,14 +233,14 @@ const referenceCards = [
     accent: '#1e3a8a',
     tag: 'Reference',
     title: 'Hazard statements',
-    copy: '108 H-codes and EUH codes with the verbatim regulation wording, the nine-edition UN GHS history of each one, and whether it is still current under EU CLP, OSHA HazCom or UN GHS.',
+    copy: `${H_CODES} H-codes and EUH codes with the verbatim regulation wording, the nine-edition UN GHS history of each one, and whether it is still current under EU CLP, OSHA HazCom or UN GHS.`,
   },
   {
     href: '/p-statements/',
     accent: '#0d9488',
     tag: 'Reference',
     title: 'Precautionary statements',
-    copy: '117 P-codes with the verbatim regulation wording, all 27 combined codes, and whether each one is still current under EU CLP, OSHA HazCom or UN GHS.',
+    copy: `${P_CODES} P-codes with the verbatim regulation wording, all ${P_COMBINED} combined codes, and whether each one is still current under EU CLP, OSHA HazCom or UN GHS.`,
   },
   {
     href: '/pictograms/',
@@ -1920,7 +1923,7 @@ const roles = [
 
       <div class="hp-statband">
         <div class="wrap hp-statband-grid">
-          <div><p class="hp-stat-num">14</p><p class="hp-stat-label">Free tools</p></div>
+          <div><p class="hp-stat-num">{TOOL_COUNT}</p><p class="hp-stat-label">Free tools</p></div>
           <div><p class="hp-stat-num teal">{sdsLabel}</p><p class="hp-stat-label">SDS substance reports</p></div>
           <div><p class="hp-stat-num">4,178</p><p class="hp-stat-label">Substances, CLP Annex VI</p></div>
           <div><p class="hp-stat-num">9</p><p class="hp-stat-label">Pictograms, free SVG</p></div>
@@ -1942,7 +1945,7 @@ const roles = [
         <p class="hp-eyebrow">01 · Tools</p>
         <h2 class="hp-h2">Working tools, not calculators that dodge the answer.</h2>
         <p class="hp-sub">
-          15 free tools. Three of them do work no other public tool does — a per-substance storage
+          {TOOL_COUNT} free tools. Three of them do work no other public tool does — a per-substance storage
           verdict, acute-toxicity classification of mixtures, and a full CLP mixture classification
           that quotes the regulation on every line.
         </p>
@@ -2201,7 +2204,7 @@ const roles = [
                   ))
                 }
               </div>
-              <a href="/tools/" class="all">All 15 tools →</a>
+              <a href="/tools/" class="all">All {TOOL_COUNT} tools →</a>
             </div>
           </div>
         </div>

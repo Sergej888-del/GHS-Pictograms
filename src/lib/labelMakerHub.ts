@@ -22,6 +22,7 @@
 // ⚠ Тексты — на английском: сайт англоязычный. Комментарии по-русски, как везде.
 
 import type { JurisdictionKey, LabelPurpose } from './jurisdictions';
+import { TOOL_COUNT } from './toolsCatalog';
 
 export const HUB_BASE = '/ghs-label-maker/';
 export const SITE = 'https://ghspictograms.com';
@@ -942,7 +943,7 @@ export const HUB_FAQ: Faq[] = [
   },
   {
     q: 'Can I label my own mixture or formulated product?',
-    a: 'Yes — switch to manual mode. You choose the pictograms, the signal word, and from the full lists of 108 hazard statements and 117 precautionary statements. Nothing is truncated: the earlier version of this tool showed only the first twelve P statements, which made it look as though the database held twelve.',
+    a: 'Yes — switch to manual mode. You choose the pictograms, the signal word, and from the full lists of 116 hazard statements and 117 precautionary statements. Nothing is truncated: the earlier version of this tool showed only the first twelve P statements, which made it look as though the database held twelve.',
   },
   {
     q: 'What size should my label be?',
@@ -1251,7 +1252,7 @@ export const CROSS_LINKS: CrossLink[] = [
   {
     href: '/h-statements/',
     title: 'Hazard statements (H)',
-    desc: 'All 108 H and EUH statements with their official wording, the hazard classes that trigger them, and the substances that carry them.',
+    desc: 'All 116 H and EUH statements with their official wording, the hazard classes that trigger them, and the substances that carry them.',
     kind: 'hub',
   },
   {
@@ -1287,7 +1288,7 @@ export const CROSS_LINKS: CrossLink[] = [
   {
     href: '/tools/',
     title: 'All free GHS tools',
-    desc: 'Fourteen tools in one place: the calculators, the selector, the matrix and this label maker.',
+    desc: `${TOOL_COUNT} tools in one place: the calculators, the selectors, the matrix and this label maker.`,
     kind: 'hub',
   },
 ];

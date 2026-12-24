@@ -1,6 +1,6 @@
 /**
  * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132),
- * /directory/import-tr/ (s133), /directory/import-us/ and /directory/import-ca/ (s134).
+ * /directory/import-tr/ (s133), /directory/import-us/ and /directory/import-ca/ (s134), /directory/import-cn/ (s135).
  *
  * The reader is a company OUTSIDE the market (or its first importer inside it): "I make a chemical in Türkiye, India or
  * the United States - who can act for me in the EU, and what does the law ask for". One page per MARKET, not one per
@@ -27,7 +27,7 @@
  *      cannot act there: a group may act through another company. The page says so, and nothing is rated. Where the
  *      provider's own website states an office inside the market (an `offices` fact), marketOffice() prints that too.
  *   7. The requirements live in directoryImportRules.ts: each statement was read in its primary source.
- *   8. MARKETS WITHOUT A REPRESENTATIVE (s134: the United States, Canada). Their law has no Only Representative, so there
+ *   8. MARKETS WITHOUT A REPRESENTATIVE (s134: the United States, Canada; s135: China). Their law has no Only Representative, so there
  *      is nothing to select by rule 1. A page with `law` lists the providers whose own websites (a) sell one of
  *      DOCUMENT_SERVICES or a registration for the regime of the page, and (b) name the law of the market: a confirmed
  *      `regulation` fact, or a confirmed `jurisdiction` fact with the country in its codes. Both are facts about the
@@ -61,7 +61,9 @@ export interface ImportPage {
   /** Set for a market whose law has no Only Representative (rule 8). */
   law?: ImportLaw
   /** The subsection of services that links to the page. */
-  sub: 'registration-or-pcn' | 'sds-authoring-north-america'
+  sub: 'registration-or-pcn' | 'sds-authoring-north-america' | 'sds-translation'
+  /** With `law`: whom the closing link to `sub` leads to. */
+  subWho?: string
   /** The regime, the place and the authority as the text names them. */
   regimeName: string
   place: string
@@ -169,6 +171,7 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
       otherLaw: /\bFHSA\b/,
     },
     sub: 'sds-authoring-north-america',
+    subWho: 'Providers of data sheets whose home market is North America',
     regimeName: 'HazCom and TSCA',
     place: 'the United States',
     authority: 'EPA',
@@ -197,6 +200,7 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
       otherLaw: /\bCEPA\b/,
     },
     sub: 'sds-authoring-north-america',
+    subWho: 'Providers of data sheets whose home market is North America',
     regimeName: 'WHMIS',
     place: 'Canada',
     authority: 'Government',
@@ -212,6 +216,37 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     hubText: 'A data sheet and a label in English and French before the goods cross the border, a Canadian name on both, and a notification for every substance that is new to Canada.',
     subAsk: 'Selling into Canada?',
     subText: (_acts, n) => `Who carries which duty, what a notification costs, and ${n} providers for the papers, in their own words`,
+  },
+  {
+    // s135. Until August 2026 a company abroad could register a new substance through an agent in China. Order 40 ended
+    // that: only a company registered in China that makes or imports the substance applies. So: rule 8, no representative.
+    // No vendor quotes a GB standard in a confirmed line yet, so every chip says "Names China".
+    slug: 'import-cn',
+    regime: null,
+    law: {
+      country: 'CN',
+      workplace: { name: 'the GB standards', regulation: /^GB(?:\/T)? ?\d/, words: /\bGB(?:\/T)? ?\d{4,5}/ },
+      market: 'China',
+      chemicals: null,
+      otherLaw: null,
+    },
+    sub: 'sds-translation',
+    subWho: 'Providers whose main business is the translation of data sheets',
+    regimeName: 'China’s rules',
+    place: 'China',
+    authority: 'Ministry',
+    currency: 'CNY ',
+    outsideLabel: 'outside China',
+    short: 'Importing into China',
+    h1: 'Importing chemicals into China: the law of 2026, registration, and who prepares the papers',
+    title: 'Importing Chemicals into China: SDS, Label, Registration',
+    description:
+      'What China asks for before a chemical comes in: SDS and label in Chinese, registration of hazardous chemicals and new substances, fines, and who can help.',
+    market: ['CN'],
+    also: ['sds_authoring', 'sds_review', 'sds_translation', 'classification', 'label_artwork', 'dg_classification', 'emergency_telephone', 'toxicology_assessment', 'regulatory_monitoring'],
+    hubText: 'Since August 2026 only a company in China can register a new substance. The sheet and the label in Chinese, the registration before the first import, the fines, and who prepares the papers.',
+    subAsk: 'Selling into China?',
+    subText: (_acts, n) => `Who carries which duty, what the new law fines, and ${n} providers for the papers, in their own words`,
   },
 ]
 
@@ -273,8 +308,9 @@ const QUOTE_RULES: Readonly<Record<string, { other: RegExp; own: RegExp }>> = {
 const LAW_WORDS: Readonly<Record<string, RegExp>> = {
   US: /\b(?:US|USA|U\.S\.A?\.?|United States|Verenigde Staten|North America|OSHA|Haz ?Com|HCS|Hazard Commun|TSCA|Toxic Substances|1910\.1200)/i,
   CA: /\b(?:Canad|Kanada|North America|WHMIS|WHIMIS|Hazardous Products|HPR)/i,
+  CN: /\b(?:Chin(?:a|ese|esisch)|PRC\b|GB(?:\/T)? ?\d{4})/i,
 }
-const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|(?:29 CFR )?1910\.1200)\W*$/i
+const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|China|(?:29 CFR )?1910\.1200)\W*$/i
 
 /** False when the quoted words name only another regime. A page whose regime has no rule here does not build. */
 export function quoteFits(page: Pick<ImportPage, 'regime' | 'law'>, evidence: string | null | undefined): boolean {

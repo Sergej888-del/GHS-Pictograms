@@ -10,6 +10,7 @@ import { BRANCHES } from '../lib/labelMakerHub'
 import { AUTHOR_LINKEDIN } from '../lib/siteIdentity'
 import { industryNav } from '../lib/directoryIndustryNav'
 import { importNav } from '../lib/directoryImportNav'
+import { TOOL_COUNT } from '../lib/toolsCatalog'
 
 // s121: the industry pages in the footer of every page - their only inbound link was one line on the directory home.
 const indNav = await industryNav()
@@ -44,8 +45,9 @@ const indFooter = [...indNav.items].sort((x, y) => y.n - x.n).slice(0, FOOTER_IN
       <a href="/tools/ate-mixture-calculator/">ATE Mixture Calculator</a>
       <a href="/ghs-label-maker/">GHS Label Maker</a>
       <a href="/pictogram-selector/">Pictogram Selector</a>
+      <a href="/p-statements/selector/">P-Statement Selector</a>
       <a href="/un/">UN number reference</a>
-      <a href="/tools/">All 15 tools</a>
+      <a href="/tools/">All {TOOL_COUNT} tools</a>
     </div>
     <div class="sf-col">
       <p class="head">Data</p>
