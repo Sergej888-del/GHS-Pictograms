@@ -22,7 +22,7 @@ import { accentClass, directoryAccentClass } from '../../lib/sectionAccent'
 import { loadEmergency } from '../../lib/emergencyData'
 import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../../lib/directoryIndustries'
 import { MAP_HREF } from '../../lib/directoryMap'
-import { importNav } from '../../lib/directoryImportNav'
+import { IMPORTS_HREF, importNav } from '../../lib/directoryImportNav'
 
 export const prerender = true
 
@@ -172,6 +172,7 @@ const jsonLd = {
             <p class="dir-group-rule">
               For manufacturers outside a market and for their first importers there: the rules at import, each with its article,
               and the providers that can act for you or prepare the papers, in their own words.
+              <a href={IMPORTS_HREF} data-dir-hub-import-all data-dir-cta="hub-import" data-dir-cta-cat="import">See all {imports.length} markets side by side →</a>
             </p>
           </div>
           <div class="hub-cards">

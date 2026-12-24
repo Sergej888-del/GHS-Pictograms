@@ -30,6 +30,7 @@ import { JURISDICTIONS } from '../../lib/jurisdictions'
 // ⚠ Цвет карточки перелинковки берётся ИЗ АДРЕСА — одна карта
 // «раздел → цвет» на весь сайт, см. src/lib/sectionAccent.ts.
 import { withAccent, accentBadge } from '../../lib/sectionAccent'
+import { importNav } from '../../lib/directoryImportNav'
 
 export function getStaticPaths() {
   return BRANCHES.map((b) => ({ params: { branch: b.slug }, props: { branch: b } }))
@@ -46,6 +47,10 @@ const canonical = `${SITE}/ghs-label-maker/${branch.slug}/`
 const idx = BRANCHES.findIndex((b) => b.slug === branch.slug)
 const prev = BRANCHES[(idx - 1 + BRANCHES.length) % BRANCHES.length]
 const next = BRANCHES[(idx + 1) % BRANCHES.length]
+
+// s139: the import page of the market whose label this branch makes. Secondary containers and transport have none.
+const IMPORT_OF: Record<string, string> = { osha: 'import-us', 'clp-eu': 'import-eu', 'whmis-canada': 'import-ca', 'gb-clp-uk': 'import-gb' }
+const importPage = (await importNav()).find((i) => i.slug === IMPORT_OF[branch.slug]) ?? null
 
 const related = CROSS_LINKS.filter((l) =>
   ['/pictogram-selector/', '/h-statements/', '/p-statements/', '/substances/', '/un/', '/tools/'].includes(l.href),
@@ -228,6 +233,13 @@ const jsonLd = [
             <span>{l.desc}</span>
           </a>
         ))}
+        {importPage && (
+          <a class={withAccent('hub-mini-card', '/compliance/')} href={importPage.href} data-label-import={importPage.slug}>
+            <span class="sect">Market entry</span>
+            <strong>{importPage.short}</strong>
+            <span>Whose name and address the label needs when the goods come from abroad, the other duties at import, and who can help.</span>
+          </a>
+        )}
         <a class={withAccent('hub-mini-card', '/ghs-label-maker/templates/')} href="/ghs-label-maker/templates/">
           <span class="sect">{accentBadge('/ghs-label-maker/templates/')}</span>
           <strong>Label size templates</strong>

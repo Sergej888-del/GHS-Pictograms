@@ -28,7 +28,7 @@ interface Props {
 import { BRANCHES } from '../lib/labelMakerHub'
 import { loadDirectory } from '../lib/directoryData'
 import { industryNav } from '../lib/directoryIndustryNav'
-import { importNav } from '../lib/directoryImportNav'
+import { IMPORTS_HREF, importNav } from '../lib/directoryImportNav'
 import { TOOL_COUNT, PICTOGRAM_CALCULATORS } from '../lib/toolsCatalog'
 import { ANNEX_VI_ENTRIES, GHS_CLASSES } from '../lib/siteCounts'
 
@@ -42,8 +42,11 @@ const indNav = await industryNav()
 const indMakers = indNav.items.filter((i) => i.side !== 'user')
 const indUsers = indNav.items.filter((i) => i.side === 'user')
 const indHalf = Math.ceil(indMakers.length / 2)
-// s131: import pages (market entry), only the built ones.
+// s131: import pages (market entry), only the built ones. s139: a menu of their own. They stood in the last column under
+// «Industries», where nobody looks for them. Two groups: the law knows an Only Representative, or it does not.
 const impNav = await importNav()
+const impOr = impNav.filter((i) => i.act === 'yes')
+const impOwn = impNav.filter((i) => i.act !== 'yes')
 ---
 
 <header class="sh-header">
@@ -80,6 +83,9 @@ const impNav = await importNav()
       <a href="/directory/" class="sh-dir" data-dir-cta="header">Directory<span class="sh-dir-n">{dirLiveCount}</span></a>
       {indNav.items.length > 0 && (
         <button type="button" id="nav-ind-btn" aria-expanded="false">Industries<span class="caret">▼</span></button>
+      )}
+      {impNav.length > 0 && (
+        <button type="button" id="nav-imp-btn" aria-expanded="false">Import<span class="caret">▼</span></button>
       )}
       {/* ⚠ session 87 (№136): «About» в шапке, а не только в подвале — адресат
           письма с просьбой о ссылке ищет «кто это» там, где ищут все. */}
@@ -170,13 +176,40 @@ const impNav = await importNav()
         <div class="sh-panel-col">
           <p class="head">Directory</p>
           <a href="/directory/" class="primary" data-dir-cta="header-panel">Tools &amp; services directory — {dirLiveCount} vendors</a>
-          {impNav.map((i) => (
-            <a href={i.href} data-dir-cta="header-import" data-dir-cta-cat={i.slug}>{i.short} — rules and {i.count}</a>
-          ))}
           <a href="/directory/all/">All listings by country</a>
           <a href="/directory/map/" data-dir-cta="header-map" data-dir-cta-cat="map">Market map: industries × services</a>
           <a href="/directory/emergency-numbers/">24/7 emergency numbers</a>
           <a href="/directory/terms/">Listing terms</a>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {impNav.length > 0 && (
+    <div class="sh-panel" id="nav-imp-panel" data-sh-imports={impNav.length}>
+      <div class="sh-wrap sh-panel-grid">
+        {impOr.length > 0 && (
+          <div class="sh-panel-col">
+            <p class="head teal">You can appoint a representative</p>
+            {impOr.map((i) => (
+              <a href={i.href} data-dir-cta="header-import" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
+            ))}
+          </div>
+        )}
+        {impOwn.length > 0 && (
+          <div class="sh-panel-col">
+            <p class="head">No Only Representative in the law</p>
+            {impOwn.map((i) => (
+              <a href={i.href} data-dir-cta="header-import" data-dir-cta-cat={i.slug}>{i.short} — {i.n} providers</a>
+            ))}
+          </div>
+        )}
+        <div class="sh-panel-col">
+          <p class="head">Compare and look up</p>
+          <a href={IMPORTS_HREF} class="primary" data-dir-cta="header-import" data-dir-cta-cat="import">All {impNav.length} markets side by side</a>
+          <a href={`${IMPORTS_HREF}#dates`} data-dir-cta="header-import" data-dir-cta-cat="import-dates">Next dates in all markets</a>
+          <a href="/compliance/un-ghs/un-ghs-implementation-by-country/">GHS by country</a>
+          <a href="/directory/emergency-numbers/">24/7 emergency numbers</a>
         </div>
       </div>
     </div>
@@ -201,9 +234,16 @@ const impNav = await importNav()
     {indNav.items.length > 0 && (
       <a href={indNav.hub} data-dir-cta="header-mobile-industry">Providers by industry · {indNav.items.length} sectors</a>
     )}
-    {impNav.map((i) => (
-      <a href={i.href} data-dir-cta="header-mobile-import" data-dir-cta-cat={i.slug}>{i.short} · rules and {i.count}</a>
-    ))}
+    {impNav.length > 0 && (
+      <div class="sh-mob-import">
+        <a href={IMPORTS_HREF} data-dir-cta="header-mobile-import" data-dir-cta-cat="import">Importing chemicals · {impNav.length} markets</a>
+        <div class="chips">
+          {impNav.map((i) => (
+            <a href={i.href} data-dir-cta="header-mobile-import" data-dir-cta-cat={i.slug} aria-label={i.short}>{i.name}</a>
+          ))}
+        </div>
+      </div>
+    )}
     <a href="/about/">About this site</a>
     <a href="/ghs-label-maker/" class="sh-cta mobile-cta">Build a label</a>
   </div>
@@ -216,6 +256,7 @@ const impNav = await importNav()
       ['nav-tools-btn', 'nav-tools-panel'],
       ['nav-data-btn', 'nav-data-panel'],
       ['nav-ind-btn', 'nav-ind-panel'],
+      ['nav-imp-btn', 'nav-imp-panel'],
     ]
       .map(function (ids) {
         return { btn: document.getElementById(ids[0]), panel: document.getElementById(ids[1]) }
@@ -281,7 +322,7 @@ const impNav = await importNav()
     height: 64px;
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 22px;
   }
   .sh-logo {
     display: flex;
@@ -356,7 +397,7 @@ const impNav = await importNav()
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 500;
-    padding: 9px 12px;
+    padding: 9px 9px;
     border-radius: 8px;
     cursor: pointer;
     transition: all 300ms ease-out;
@@ -483,14 +524,28 @@ const impNav = await importNav()
     font-size: 16px;
     font-weight: 600;
   }
+  /* s139: nine markets as chips under one line, in place of nine lines */
+  .sh-mob-import .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .sh-mob-import .chips a {
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+  }
   .sh-mobile a.mobile-cta {
     text-align: center;
     margin-top: 4px;
     padding: 12px;
     font-size: 14px;
   }
-  /* s121: seven items since the Industries dropdown. Below 1200px the items sit closer together; the burger takes
-     over 80px earlier than before (1139 instead of 1059), which is where seven items stop fitting in one row. */
+  /* s139: eight items since the Import dropdown (s121: seven). The items sit closer together, and the burger takes over
+     at 1179px (it was 1139), which is where eight items stop fitting in one row. */
   @media (max-width: 1199px) {
     .sh-nav {
       gap: 2px;
@@ -500,7 +555,7 @@ const impNav = await importNav()
       padding: 9px 8px;
     }
   }
-  @media (max-width: 1139px) {
+  @media (max-width: 1179px) {
     .sh-nav,
     .sh-row > .sh-cta {
       display: none;

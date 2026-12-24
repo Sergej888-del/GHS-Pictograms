@@ -9,9 +9,11 @@
  *
  * ONE SOURCE for the page, the navigation, the sitemap and the dir-import guard of check-dist: all of them call the
  * functions below with the same rows. One template prints every market: src/components/DirectoryImportPage.astro.
+ * /directory/import/ (s139) lays the built markets side by side: directoryImportCompare.ts.
  *
  * A NEW MARKET takes three things: an entry in IMPORT_PAGES, an entry in IMPORT_RULES with every statement read in its
  * primary source, and a two-line page src/pages/directory/<slug>/index.astro. Then quoteFits() has to know its regime.
+ * Since s139 also a row in IMPORT_COMPARE (directoryImportCompare.ts): the build stops without it.
  *
  * RULES
  *   1. A provider stands on a page ONLY because its own website states a service for the REACH regime of that market: a
@@ -97,6 +99,10 @@ export interface ImportPage {
 
 export const IMPORT_MIN_ENTRIES = 8
 export const importHref = (slug: string) => `${DIRECTORY_BASE}${slug}/`
+/** The page that lays the markets side by side (s139): src/pages/directory/import/index.astro, data in directoryImportCompare.ts. */
+export const IMPORTS_HREF = `${DIRECTORY_BASE}import/`
+/** «EU», «Great Britain», «United States»: the name of a market in menus, chips and tables. */
+export const marketName = (page: Pick<ImportPage, 'place'>) => page.place.replace(/^the /, '')
 /** One spelling of an amount for the page and for the guard. */
 export const importMoney = (page: Pick<ImportPage, 'currency'>, v: number) =>
   `${page.currency}${v.toLocaleString('en-US', Number.isInteger(v) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

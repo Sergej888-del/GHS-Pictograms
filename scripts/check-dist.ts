@@ -95,12 +95,13 @@ import {
 import { INDUSTRY_RULES as DIR_INDUSTRY_RULES, RULES_CHECKED as DIR_RULES_CHECKED, ruleCount as dirRuleCount, rulesProblems as dirRulesProblems } from '../src/lib/directoryIndustryRules'
 // s131: import pages - the same functions and the same requirements the page is built with
 import {
-  IMPORT_MIN_ENTRIES as DIR_IMPORT_MIN, IMPORT_PAGES as DIR_IMPORT_PAGES, builtImports as dirBuiltImports, importHref as dirImportHref,
+  IMPORTS_HREF as DIR_IMPORTS_HREF, IMPORT_MIN_ENTRIES as DIR_IMPORT_MIN, IMPORT_PAGES as DIR_IMPORT_PAGES, builtImports as dirBuiltImports, importHref as dirImportHref,
   importMoney as dirImportMoney, marketOffice as dirMarketOffice,
 } from '../src/lib/directoryImport'
 import {
   IMPORT_RULES as DIR_IMPORT_RULES, importRuleCount as dirImportRuleCount, importRulesProblems as dirImportRulesProblems,
 } from '../src/lib/directoryImportRules'
+import { compareRows as dirCompareRows, importCompareProblems as dirImportCompareProblems, upcomingDates as dirUpcomingDates } from '../src/lib/directoryImportCompare'
 import { MAP_HREF as DIR_MAP_HREF, buildMap as dirBuildMap, cellKey as dirMapCellKey, mapProblems as dirMapProblems } from '../src/lib/directoryMap'
 import {
   COMPARE_DATA_HREF as DIR_COMPARE_DATA_HREF, COMPARE_EMPTY_NOTE as DIR_COMPARE_EMPTY_NOTE, COMPARE_HREF as DIR_COMPARE_HREF, COMPARE_MAX as DIR_COMPARE_MAX,
@@ -9284,7 +9285,7 @@ const CHECKS: Check[] = [
   {
     id: 'dir-import',
     group: 'Directory',
-    title: 'Import pages (s131-s138): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative or few vendors state one, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
+    title: 'Import pages (s131-s139): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative or few vendors state one, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree; /directory/import/ lays the same markets side by side, every cell with its source; the home page, the header, the footer, the compliance hub and the card of every provider on the pages link them',
     run: async () => {
       const rows = await selectAll<{
         id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
@@ -9307,7 +9308,59 @@ const CHECKS: Check[] = [
         if (sitemap.includes(`<loc>${SITE_URL}${dirImportHref(p.slug)}</loc>`)) problems.push(`${p.slug}: below the threshold but in the sitemap`)
       }
 
-      const summary: string[] = []
+      // s139: the page of all markets, and the ways to it.
+      for (const p of dirImportCompareProblems()) problems.push(`comparison data: ${p}`)
+      if (DIR_CATEGORIES.some((c) => (c.slug as string) === 'import')) problems.push('a category is named "import": it would collide with the page of all markets')
+      const slugs = built.map((x) => x.page.slug)
+      const side = readPage('directory/import/index.html') ?? ''
+      if (!side) problems.push('no directory/import/')
+      else {
+        if (!side.includes(`rel="canonical" href="${SITE_URL}${DIR_IMPORTS_HREF}"`)) problems.push('directory/import: canonical is not its own address')
+        if (/<meta[^>]+name="robots"[^>]+content="noindex/i.test(side)) problems.push('directory/import: noindex')
+        if (!sitemap.includes(`<loc>${SITE_URL}${DIR_IMPORTS_HREF}</loc>`)) problems.push('directory/import: not in the sitemap')
+        const today = new Date().toISOString().slice(0, 10)
+        const expect = dirCompareRows(slugs, today)
+        const got = [...side.matchAll(/data-imp-side-row="([a-z-]+)"/g)].map((m) => m[1])
+        if (got.join(' ') !== expect.map((r) => r.page.slug).join(' ')) problems.push(`directory/import: rows «${got.join(' ')}», the built pages give «${expect.map((r) => r.page.slug).join(' ')}»`)
+        for (const r of expect) {
+          const row = side.slice(side.indexOf(`data-imp-side-row="${r.page.slug}"`)).split('</tr>')[0]
+          const cites = r.compare.who.cites.length + r.compare.filing.cites.length + r.compare.papers.cites.length
+          const links = (row.match(/<a\b[^>]*\shref="https:\/\/[^"]+"[^>]*\sdata-imp-side-src(?=[\s>])/g) ?? []).length
+          if (links !== cites) problems.push(`directory/import: ${r.page.slug} has ${links} source links, the data has ${cites}`)
+          const n = built.find((x) => x.page.slug === r.page.slug)!.rows
+          if (!row.includes(`>${n.length} providers`)) problems.push(`directory/import: ${r.page.slug} does not count its ${n.length} providers`)
+        }
+        // The page is built on one day and checked on another: a date that has passed since is no mistake.
+        const dates = [...side.matchAll(/data-imp-date="(\d{4}-\d{2}-\d{2})" data-imp-date-market="([a-z-]+)"/g)].map((m) => `${m[1]} ${m[2]}`).filter((d) => d.slice(0, 10) >= today)
+        const ahead = dirUpcomingDates(slugs, today).map((d) => `${d.date.date} ${d.slug}`)
+        if (!dates.length || dates.join('|') !== ahead.slice(0, dates.length).join('|')) problems.push('directory/import: the dates ahead differ from the data')
+        const several = new Map<number, string[]>()
+        for (const x of built) for (const r of x.rows) several.set(r.entry.id, [...(several.get(r.entry.id) ?? []), x.page.slug])
+        const many = [...side.matchAll(/data-imp-many-row="(\d+)"([\s\S]*?)<\/tr>/g)].map((m) => ({ id: Number(m[1]), at: [...m[2].matchAll(/data-imp-many-at="([a-z-]+)"/g)].map((a) => a[1]) }))
+        for (const m of many) if (m.at.join(' ') !== (several.get(m.id) ?? []).join(' ')) problems.push(`directory/import: entry #${m.id} stands in «${m.at.join(' ')}», the pages give «${(several.get(m.id) ?? []).join(' ')}»`)
+        const wantMany = [...several.values()].filter((x) => x.length >= 3).length
+        if (many.length !== wantMany) problems.push(`directory/import: ${many.length} providers in several markets, the pages give ${wantMany}`)
+      }
+      const front = readPage('index.html')
+      if (front) for (const slug of [...slugs, 'import']) if (!front.includes(`data-hp-dir-import="${slug}"`)) problems.push(`home page: no link to ${slug}`)
+      if (!(readPage('directory/index.html') ?? '').includes('data-dir-hub-import-all')) problems.push('directory home: no link to /directory/import/')
+      if (!(readPage('compliance/index.html') ?? '').includes(`data-comp-import="${built.length}"`)) problems.push('compliance hub: no link to /directory/import/')
+      for (const [branch, slug] of [['osha', 'import-us'], ['clp-eu', 'import-eu'], ['whmis-canada', 'import-ca'], ['gb-clp-uk', 'import-gb']]) {
+        const html = readPage(`ghs-label-maker/${branch}/index.html`)
+        if (html && slugs.includes(slug) && !html.includes(`data-label-import="${slug}"`)) problems.push(`ghs-label-maker/${branch}: no link to ${slug}`)
+      }
+      // The card of a provider names exactly the import pages on which it stands.
+      let cards = 0
+      for (const e of rows.filter((r) => r.state === 'live')) {
+        const html = readPage(`directory/${e.category}/${e.slug}/index.html`)
+        if (!html) continue
+        const at = [...html.matchAll(/data-dir-entry-import="([a-z-]+)"/g)].map((m) => m[1]).sort().join(' ')
+        const wantAt = built.filter((x) => x.rows.some((r) => r.entry.id === e.id)).map((x) => x.page.slug).sort().join(' ')
+        if (at !== wantAt) problems.push(`${e.slug}: its card names the markets «${at}», the pages give «${wantAt}»`)
+        else if (at) cards++
+      }
+
+      const summary: string[] = [`${built.length} markets side by side; ${cards} provider cards name their markets`]
       for (const { page, rows: want } of built) {
         const rel = `directory/${page.slug}`
         const html = readPage(`${rel}/index.html`)
@@ -9397,7 +9450,7 @@ const CHECKS: Check[] = [
         for (const { html: p } of allPages()) {
           if (!p.includes('id="nav-mobile-panel"')) continue
           seen++
-          if (!p.includes(`data-dir-cta="header-import" data-dir-cta-cat="${page.slug}"`) || !p.includes(`data-sf-import="${page.slug}"`)) missing++
+          if (!p.includes(`data-dir-cta="header-import" data-dir-cta-cat="${page.slug}"`) || !p.includes(`data-sf-import="${page.slug}"`) || !p.includes('data-sf-import="import"') || !p.includes('id="nav-imp-btn"')) missing++
         }
         if (missing) problems.push(`${missing} pages without a link to ${href} in the header or the footer`)
         const home = readPage('directory/index.html') ?? ''
@@ -9427,7 +9480,7 @@ const CHECKS: Check[] = [
       let buttons = 0
       for (const { rel, html } of allPages()) {
         const has = html.includes('data-sec-nav="')
-        const must = /^directory\/(?:import-[a-z-]+|map)\/index\.html$/.test(rel) || (/^directory\/industries\/[a-z-]+\/index\.html$/.test(rel) && html.includes('data-ind-rules="'))
+        const must = /^directory\/(?:import(?:-[a-z-]+)?|map)\/index\.html$/.test(rel) || (/^directory\/industries\/[a-z-]+\/index\.html$/.test(rel) && html.includes('data-ind-rules="'))
         if (!has) { if (must) problems.push(`${rel}: no section menu`); continue }
         pages++
         const navs = [...html.matchAll(/<nav\b[^>]*\sdata-sec-nav="(\d+)"[^>]*>([\s\S]*?)<\/nav>/g)]

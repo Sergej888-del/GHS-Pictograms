@@ -1,0 +1,298 @@
+---
+// /directory/import/ - the import pages side by side (s139): for every built market, whether a company abroad can act or
+// appoint somebody, what is filed before the goods arrive, the language and the name on the papers, and the next date.
+//
+// The cells and their sources: src/lib/directoryImportCompare.ts. It shortens statements of the market pages and claims
+// nothing new. The dates are those of directoryImportRules.ts, the providers those of builtImports(). A market without a
+// page is not in the table, and a market without a row there stops the build.
+//
+// No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../../layouts/Layout.astro'
+import SectionNav from '../../../components/SectionNav.astro'
+import '../../../styles/directory.css'
+import { ORDER_NOTE, SITE, countryName, entryHref, formatDate, orderEntries } from '../../../lib/directoryModel'
+import { loadDirectory } from '../../../lib/directoryData'
+import { IMPORTS_HREF, IMPORT_MIN_ENTRIES, builtImports, importHref, marketName } from '../../../lib/directoryImport'
+import { ACT_GROUPS, compareRows, srcOf, upcomingDates, type CompareCell } from '../../../lib/directoryImportCompare'
+import type { ImportRules } from '../../../lib/directoryImportRules'
+import { accentClass } from '../../../lib/sectionAccent'
+
+export const prerender = true
+
+const { entries, facts } = await loadDirectory()
+const built = builtImports(orderEntries(entries.filter((e) => e.state === 'live')), facts)
+if (built.length < 2) throw new Error('directory: /directory/import/ compares markets, and fewer than two are built')
+const today = new Date().toISOString().slice(0, 10)
+const slugs = built.map((x) => x.page.slug)
+const rows = compareRows(slugs, today)
+const countOf = (slug: string) => {
+  const r = built.find((x) => x.page.slug === slug)!.rows
+  return { n: r.length, acts: r.filter((x) => x.acts).length }
+}
+const groups = ACT_GROUPS.map((g) => ({ ...g, rows: rows.filter((r) => r.compare.act === g.kind) })).filter((g) => g.rows.length > 0)
+const nameOf = (slug: string) => marketName(built.find((x) => x.page.slug === slug)!.page)
+const sources = (rules: ImportRules, cell: CompareCell) => cell.cites.map((c) => srcOf(rules, c))
+
+const NUM_WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
+const N = built.length
+const word = NUM_WORD[N] ?? String(N)
+const listOf = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+const placeOf = (r: (typeof rows)[number]) => r.page.place
+const yes = rows.filter((r) => r.compare.act === 'yes')
+
+// Providers that stand on several of the pages. The order is that of the directory; a role is printed only where the page
+// of that market counts the provider as a representative.
+const MANY = 3
+const onPages = new Map<number, { entry: (typeof built)[number]['rows'][number]['entry']; at: { slug: string; acts: boolean }[] }>()
+for (const x of built) for (const r of x.rows) {
+  const had = onPages.get(r.entry.id)
+  if (had) had.at.push({ slug: x.page.slug, acts: r.acts })
+  else onPages.set(r.entry.id, { entry: r.entry, at: [{ slug: x.page.slug, acts: r.acts }] })
+}
+const ordered = orderEntries([...onPages.values()].map((x) => x.entry)).map((e) => onPages.get(e.id)!)
+const many = ordered.filter((x) => x.at.length >= MANY)
+const acting = ordered.filter((x) => x.at.some((m) => m.acts)).length
+
+const DATES_SHOWN = 14
+const upcoming = upcomingDates(slugs, today)
+const dates = upcoming.slice(0, DATES_SHOWN)
+const reads = rows.map((r) => r.rules.checked).sort()
+const readIn = [...new Set(reads.map((d) => formatDate(d).replace(/^\d+ /, '')))]
+const readSpan = reads[0] === reads.at(-1) ? `on ${formatDate(reads[0])}` : `between ${formatDate(reads[0])} and ${formatDate(reads.at(-1)!)}`
+
+const title = `Chemical Import Requirements by Country: ${N} Markets Compared`
+const description =
+  'EU, UK, Turkey, South Korea, Canada, Japan, Australia, US, China: who may act for you, what is filed before import, and the language of the SDS and label.'
+const canonical = `${SITE}${IMPORTS_HREF}`
+
+// Short answers. Each one repeats statements of the market pages, which name the provision.
+const faq = [
+  {
+    q: 'Where can a company abroad appoint an Only Representative?',
+    a: `Of the ${N} markets here, in ${yes.length}: ${listOf(yes.map(placeOf))}. The EU, Great Britain and Türkiye want a person established there, and South Korea a Korean national or somebody with an address in Korea. So a representative in the EU cannot act for Great Britain or Türkiye from there. A provider may have companies in several markets, and then each appointment is made with the one in that market.`,
+  },
+  {
+    q: 'Does a registration under EU REACH count in other markets?',
+    a: 'No. HSE does not recognise an EU registration under UK REACH, and the Turkish regulation has no provision that accepts one. Canada, China, Japan and Australia go by their own inventories, whatever other lists a substance stands on. In South Korea each importer, or the representative for all of them, registers under K-REACH.',
+  },
+  {
+    q: 'Can one safety data sheet serve every market?',
+    a: 'No. Each market sets the language, the supplier whose name and address stand on the sheet, and the rules for the classification. Canada asks for English and French together, Türkiye for a sheet prepared by a certified expert, China for a sheet to its own standards and an emergency number answered in China, Japan for the name of the company that supplies there, and South Korea for a number from KOSHA on the first page.',
+  },
+  {
+    q: 'From what quantity does something have to be filed?',
+    a: 'Registration starts at one tonne of a substance a year in the EU, Great Britain, Türkiye and South Korea. South Korea also wants a notification of a new substance below that. Canada asks for a notification of a new substance from 100 kg a year. In China a new substance needs a certificate below one tonne as well, and in Australia every importer of industrial chemicals registers from the first gram. Labels and data sheets are separate duties: see the page of the market.',
+  },
+  {
+    q: 'My market is not here. Why?',
+    a: `A market gets a page once at least ${IMPORT_MIN_ENTRIES} providers in the directory state a service for its rules, or name its law and prepare the papers, on their own websites. The rules of other countries stand in our overview of the GHS by country.`,
+  },
+]
+
+const menu = [
+  { id: 'markets', label: 'Side by side' },
+  { id: 'dates', label: 'Next dates', n: dates.length },
+  ...(many.length ? [{ id: 'several', label: 'Providers in several markets' }] : []),
+  { id: 'questions', label: 'Questions' },
+]
+const ACC = accentClass('/compliance/')
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: canonical,
+  isPartOf: { '@type': 'CollectionPage', name: 'GHS Tools & Services Directory', url: `${SITE}/directory/` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: N,
+    itemListElement: rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.page.short, url: `${SITE}${importHref(r.page.slug)}` })),
+  },
+}
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'GHS Tools & Services Directory', item: `${SITE}/directory/` },
+    { '@type': 'ListItem', position: 2, name: 'Importing chemicals', item: canonical },
+  ],
+}
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumb)} />
+    <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  </Fragment>
+
+  <SectionNav items={menu} />
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>Importing chemicals</p>
+      <p class="hub-hero-eyebrow">Directory · Market entry</p>
+      <h1>Importing chemicals: the rules of {word.toLowerCase()} markets, side by side</h1>
+      <p class="hub-hero-sub">
+        You make a chemical in one country and sell it in another. This page shows for each market whether you can act from
+        abroad or appoint somebody, what is filed before the goods arrive, and what the safety data sheet and the label need.
+        Each market has its own page with the articles, the fees, the dates and the providers.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">{N} markets</span>
+        <span class="hub-hero-chip">{ordered.length} providers</span>
+        <span class="hub-hero-chip">{acting} act as Only Representative</span>
+        <span class="hub-hero-chip">Law read in {listOf(readIn)}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-white', ACC]} id="markets">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Side by side</p>
+      <h2 class="hub-h2">Who may act for you, what is filed, and what the papers need</h2>
+      <p class="hub-sub">
+        The table shortens the pages of the markets. Open a market for the full list of duties, with the exceptions that do not
+        fit in a cell.
+      </p>
+      <div class="dir-table-wrap dir-imp-side-wrap">
+        <table class="dir-table dir-imp-side" data-imp-side={rows.length}>
+          <thead>
+            <tr><th>Market</th><th>Can you act from abroad?</th><th>Filed before the import</th><th>Data sheet and label</th><th>Next date in law</th></tr>
+          </thead>
+          {groups.map((g) => (
+            <tbody data-imp-side-group={g.kind}>
+              <tr class="g"><th colspan="5" scope="rowgroup">{g.label} <span class="dir-cat-n">{g.rows.length}</span></th></tr>
+              {g.rows.map((r) => {
+                const c = countOf(r.page.slug)
+                return (
+                  <tr data-imp-side-row={r.page.slug}>
+                    <td class="c-market">
+                      <a href={importHref(r.page.slug)} data-dir-cta="import-side" data-dir-cta-cat={r.page.slug}>{marketName(r.page)}</a>
+                      <span class="v">{c.n} providers{c.acts > 0 && `, ${c.acts} of them ${c.acts === 1 ? 'a representative' : 'representatives'}`}</span>
+                    </td>
+                    <td data-label="Can you act from abroad?">
+                      <span class={`dir-imp-act is-${g.kind}`}>{g.answer}</span>{r.compare.who.text}
+                      <span class="src">{sources(r.rules, r.compare.who).map((x) => <a class="dir-src" href={x.url} rel="noopener" target="_blank" data-imp-side-src>{x.cite}</a>)}</span>
+                    </td>
+                    <td data-label="Filed before the import">
+                      {r.compare.filing.text}
+                      <span class="src">{sources(r.rules, r.compare.filing).map((x) => <a class="dir-src" href={x.url} rel="noopener" target="_blank" data-imp-side-src>{x.cite}</a>)}</span>
+                    </td>
+                    <td data-label="Data sheet and label">
+                      {r.compare.papers.text}
+                      <span class="src">{sources(r.rules, r.compare.papers).map((x) => <a class="dir-src" href={x.url} rel="noopener" target="_blank" data-imp-side-src>{x.cite}</a>)}</span>
+                    </td>
+                    <td data-label="Next date in law">
+                      {r.next
+                        ? <><strong class="d" data-imp-side-next={r.next.date.date}>{formatDate(r.next.date.date)}</strong>{r.next.text}.</>
+                        : <span class="no">None ahead on its page</span>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <p class="hub-fine">
+        Read in the sources that each cell names, {readSpan}. A short table leaves things out: the page of the market and the text
+        of the law prevail. This is a reading guide, not legal advice.
+      </p>
+    </div>
+  </section>
+
+  <section class:list={['hub-sec-a', ACC]} id="dates">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · Next dates</p>
+      <h2 class="hub-h2">What changes next, in all {word.toLowerCase()} markets</h2>
+      <p class="hub-sub">
+        {dates.length < upcoming.length ? `The next ${dates.length} of ${upcoming.length} dates ahead` : `All ${dates.length} dates ahead`}, the nearest first. The page of a market has all of
+        its dates, the passed ones included.
+      </p>
+      <div class="dir-table-wrap">
+        <table class="dir-table dir-table-dates dir-imp-alldates" data-imp-side-dates={dates.length}>
+          <thead><tr><th>Date</th><th>Market</th><th>What changes</th><th>Source</th></tr></thead>
+          <tbody>
+            {dates.map(({ slug, date }) => (
+              <tr class="is-ahead" data-imp-date={date.date} data-imp-date-market={slug}>
+                <td class="c-date">{formatDate(date.date)}</td>
+                <td class="c-mk"><a href={`${importHref(slug)}#dates`} data-dir-cta="import-side-date" data-dir-cta-cat={slug}>{nameOf(slug)}</a></td>
+                <td>{date.text}</td>
+                <td><a class="dir-src" href={date.src.url} rel="noopener" target="_blank">{date.src.cite}</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  {many.length > 0 && (
+    <section class="hub-sec-white" id="several">
+      <div class="hub-wrap">
+        <p class="hub-eyebrow">03 · Providers in several markets</p>
+        <h2 class="hub-h2">{many.length} providers stand on {MANY} or more of these pages</h2>
+        <p class="hub-sub">
+          If you sell in several markets, one provider may cover more than one of them. A market is named here because the
+          provider’s own website states a service for its rules, or names its law and offers to prepare the papers.
+          <span data-dir-order-note>{ORDER_NOTE}</span>
+        </p>
+        <div class="dir-table-wrap">
+          <table class="dir-table dir-imp-many" data-imp-many={many.length}>
+            <thead><tr><th>Name</th><th>Based in</th><th>Markets</th></tr></thead>
+            <tbody>
+              {many.map((x) => (
+                <tr data-imp-many-row={x.entry.id}>
+                  <td class="c-name"><a href={entryHref(x.entry)}>{x.entry.title}</a>{x.entry.vendor && <span class="v">{x.entry.vendor}</span>}</td>
+                  <td>{countryName(x.entry.hq_country) ?? <span class="no">—</span>}</td>
+                  <td>
+                    <ul class="dir-imp-mk">
+                      {x.at.map((m) => (
+                        <li><a class={m.acts ? 'is-or' : undefined} href={importHref(m.slug)} data-imp-many-at={m.slug} title={m.acts ? 'States that it acts as Only Representative there' : undefined}>{nameOf(m.slug)}{m.acts && <span>OR</span>}</a></li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="hub-fine">
+          OR = the provider states that it acts as Only Representative in that market. For the others the page of the market quotes
+          what the provider says, with the source.
+        </p>
+      </div>
+    </section>
+  )}
+
+  <section class:list={['hub-sec-a', ACC]} id="questions">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">{many.length ? '04' : '03'} · Questions</p>
+      <h2 class="hub-h2">Short answers for more than one market</h2>
+      <div class="dir-ind-faq" data-imp-side-faq={faq.length}>
+        {faq.map((f) => (
+          <div class="dir-ind-faq-item">
+            <h3>{f.q}</h3>
+            <p>{f.a}</p>
+          </div>
+        ))}
+      </div>
+      <p class="hub-fine">
+        The provisions behind these answers stand on the pages of the markets:
+        {rows.map((r, i) => <>{i > 0 ? ' · ' : ' '}<a href={importHref(r.page.slug)}>{marketName(r.page)}</a></>)}.
+        More countries: <a href="/compliance/un-ghs/un-ghs-implementation-by-country/">GHS by country</a>.
+        All providers: <a href="/directory/all/">listings by country</a>.
+      </p>
+    </div>
+  </section>
+</Layout>

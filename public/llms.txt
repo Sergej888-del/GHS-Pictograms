@@ -15,6 +15,7 @@
 ## Directory
 
 - [GHS Tools & Services Directory](https://ghspictograms.com/directory/): A neutral directory of SDS authoring and SDS management software, GHS label software, chemical safety databases, SDS authoring and translation services, training resources and closed databases (where TOXNET went) — verifiable facts per listing (country, jurisdictions, languages, delivery), prices only as published by the vendor and re-checked, verbatim quotes of what each vendor says it is responsible for, and the REACH / CLP / OSHA provisions that keep the duty with the chemical's supplier. Listed, not ranked; the order is never sold.
+- [Importing chemicals: markets side by side](https://ghspictograms.com/directory/import/): For the EU, Great Britain, Türkiye, South Korea, Canada, Japan, Australia, the United States and China: whether a company abroad can act or appoint an Only Representative, what is filed before the import, the language and the name on the SDS and the label, and the next dates in law, each cell with its provision. Every market has a page of its own with duties, fees, dates and providers.
 
 ## SDS Library
 

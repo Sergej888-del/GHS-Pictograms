@@ -31,7 +31,7 @@ import {
 import { geoFilterOptions, geoProblems, geoSearchWords } from '../lib/directoryGeo'
 import { loadDirectory } from '../lib/directoryData'
 import {
-  ALSO_SHORT, IMPORT_MIN_ENTRIES, IMPORT_SERVICES, builtImports, importHref, importMoney, marketOffice, quoteFits, serviceIs, type ImportService,
+  ALSO_SHORT, IMPORTS_HREF, IMPORT_MIN_ENTRIES, IMPORT_SERVICES, builtImports, importHref, importMoney, marketOffice, quoteFits, serviceIs, type ImportService,
 } from '../lib/directoryImport'
 import { importRuleCount, importRulesBySlug } from '../lib/directoryImportRules'
 import { ruleKind, type Rule, type RuleKind } from '../lib/directoryIndustryRules'
@@ -176,7 +176,7 @@ const jsonLd = {
   name: page.h1,
   description: page.description,
   url: canonical,
-  isPartOf: { '@type': 'CollectionPage', name: 'GHS Tools & Services Directory', url: `${SITE}/directory/` },
+  isPartOf: { '@type': 'CollectionPage', name: 'Importing chemicals', url: `${SITE}${IMPORTS_HREF}` },
   mainEntity: {
     '@type': 'ItemList',
     numberOfItems: n,
@@ -189,7 +189,8 @@ const breadcrumb = {
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'GHS Tools & Services Directory', item: `${SITE}/directory/` },
-    { '@type': 'ListItem', position: 2, name: page.short, item: canonical },
+    { '@type': 'ListItem', position: 2, name: 'Importing chemicals', item: `${SITE}${IMPORTS_HREF}` },
+    { '@type': 'ListItem', position: 3, name: page.short, item: canonical },
   ],
 }
 const faqLd = {
@@ -213,7 +214,7 @@ const faqLd = {
     <div class="dots-b" aria-hidden="true"></div>
     <div class="sheen" aria-hidden="true"></div>
     <div class="hub-wrap hub-hero-inner">
-      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>{page.short}</p>
+      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span><a href={IMPORTS_HREF}>Importing chemicals</a><span class="sep">/</span>{page.short}</p>
       <p class="hub-hero-eyebrow">Directory · Market entry</p>
       <h1>{page.h1}</h1>
       <p class="hub-hero-sub" data-imp-lead>{lead}</p>
@@ -225,7 +226,7 @@ const faqLd = {
       </div>
       {others.length > 0 && (
         <p class="dir-ind-jump" data-imp-others={others.length}>
-          Other markets: {others.map((o, i) => <>{i > 0 && ' · '}<a href={importHref(o.slug)} data-dir-cta="import-other" data-dir-cta-cat={o.slug}>{o.short}</a></>)}
+          Other markets: {others.map((o, i) => <>{i > 0 && ' · '}<a href={importHref(o.slug)} data-dir-cta="import-other" data-dir-cta-cat={o.slug}>{o.short}</a></>)}{' · '}<a href={IMPORTS_HREF} data-dir-cta="import-other" data-dir-cta-cat="import">All side by side</a>
         </p>
       )}
     </div>

@@ -18,6 +18,8 @@ import {
   outboundLink, subcategoryBySlug, subcategoryHref, type DirectoryEntry,
 } from '../../../../lib/directoryModel'
 import { loadDirectory } from '../../../../lib/directoryData'
+import { IMPORTS_HREF, entryImports } from '../../../../lib/directoryImportNav'
+import { accentClass } from '../../../../lib/sectionAccent'
 
 export const prerender = true
 
@@ -43,6 +45,8 @@ const listName = sub ? sub.short : category.short
 // placement entry-hero в GA4 отличает её от кнопки на карточке ниже.
 const out = outboundLink(entry)
 const vendorShort = (entry.vendor && entry.vendor.length <= 28 ? entry.vendor : entry.title).replace(/\s*\(.*\)$/, '')
+// s139: the import pages on which this provider stands, so that a reader of the card finds the rules of the market.
+const markets = (await entryImports()).get(entry.id) ?? []
 const canonical = `${SITE}${entryHref(entry)}`
 const title = `${entry.title} — ${category.short}`
 const description = `${entry.title}${entry.vendor && entry.vendor !== entry.title ? ` (${entry.vendor})` : ''}: ${entry.description}`.slice(0, 160)
@@ -101,6 +105,25 @@ const breadcrumb = {
       </p>
     </div>
   </section>
+
+  {markets.length > 0 && (
+    <section class="hub-sec-white dir-ind-strip-sec">
+      <div class="hub-wrap">
+        <nav class:list={['dir-ind-strip', accentClass('/compliance/')]} aria-label="Import pages with this provider" data-dir-entry-imports={markets.length}>
+          <div class="dir-ind-strip-head">
+            <p class="dir-ind-strip-tag">Importing chemicals</p>
+            <p class="dir-ind-strip-h">{entry.title} stands on our import pages for {markets.length === 1 ? 'this market' : 'these markets'}, because of what its own website says</p>
+          </div>
+          <ul>
+            {markets.map((m) => (
+              <li><a href={m.href} data-dir-entry-import={m.slug} data-dir-cta="entry-import" data-dir-cta-cat={m.slug}>{m.name}{m.acts && <span>Only Representative</span>}</a></li>
+            ))}
+            <li><a class="all" href={IMPORTS_HREF} data-dir-cta="entry-import" data-dir-cta-cat="import">Compare all markets →</a></li>
+          </ul>
+        </nav>
+      </div>
+    </section>
+  )}
 
   <section class="hub-sec-white dir-ind-strip-sec">
     <div class="hub-wrap">

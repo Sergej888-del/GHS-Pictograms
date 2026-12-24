@@ -17,6 +17,7 @@ import { ERRATA_COUNT, CORRECTED_COUNT, CORRIGENDA, humanDate } from '../../lib/
 // ⚠⚠ Акцент ссылок «на остальной сайт» приходит ИЗ КАРТЫ РАЗДЕЛОВ, а не
 // подбирается на глаз: /substances/ обязан быть бирюзовым и здесь, и везде.
 import { withAccent, accentBadge } from '../../lib/sectionAccent';
+import { IMPORTS_HREF, importNav } from '../../lib/directoryImportNav';
 
 export const prerender = true;
 
@@ -58,6 +59,8 @@ for (const item of allContent) {
  */
 const regulatoryPillars = PILLARS.filter((p) => p.slug !== 'ehs');
 const ehs = PILLAR_BY_SLUG.get('ehs')!;
+// s139: the import pages lived in the directory only; a reader of the regulations looks for them here.
+const impNav = await importNav();
 
 function formatDate(date: Date) {
   return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -183,6 +186,17 @@ const breadcrumbJsonLd = {
           <p class="copy">{ehs.description}</p>
           <span class="cta">Incident reporting · risk assessment · audit →</span>
         </a>
+        {impNav.length > 0 && (
+          <a class={withAccent('hub-card', '/compliance/')} href={IMPORTS_HREF} data-comp-import={impNav.length}>
+            <span class="tag">Market entry</span>
+            <h3>Importing chemicals</h3>
+            <p class="copy">
+              Who may act for a company abroad, what is filed before the goods arrive, and the language and the name that the
+              sheet and the label need, in {impNav.length} markets: {impNav.map((i) => i.name).join(', ')}.
+            </p>
+            <span class="cta">All markets side by side →</span>
+          </a>
+        )}
       </div>
     </div>
   </section>

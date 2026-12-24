@@ -1667,3 +1667,44 @@ html.dir-cmp-open body { padding-bottom: 76px; }
   .dir-imp-fees td.c-eur { text-align: left; }
   .dir-imp-fees td.c-eur::before { content: attr(data-under); display: block; font-weight: 400; font-size: 12px; color: var(--ink-3); white-space: normal; }
 }
+
+/* s139: /directory/import/ - the markets side by side. On a wide screen a table with a row per market; under 900px each
+   market is a card, and every cell says its column (data-label), because five columns of text do not fit a phone. */
+.dir-imp-side { min-width: 0; table-layout: fixed; }
+.dir-imp-side th:nth-child(1) { width: 15%; }
+.dir-imp-side th:nth-child(5) { width: 18%; }
+.dir-imp-side td { vertical-align: top; font-size: 14px; line-height: 1.55; }
+.dir-imp-side tr.g th { padding: 12px 14px; background: var(--acc-soft, var(--bg-a)); font-family: var(--font-heading); font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; text-align: left; text-transform: none; color: var(--acc-ink, var(--ink)); }
+.dir-imp-side td.c-market a { font-family: var(--font-heading); font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--ink); text-decoration: underline; text-decoration-color: var(--acc-line, var(--line-2)); text-underline-offset: 4px; }
+.dir-imp-side td.c-market a:hover { color: var(--acc-ink, var(--teal-700)); text-decoration-color: currentColor; }
+.dir-imp-side td.c-market .v { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.4; color: var(--ink-3); }
+.dir-imp-side .src { display: block; margin-top: 7px; font-size: 12px; line-height: 1.45; }
+.dir-imp-side .src .dir-src { display: block; margin: 0 0 3px; white-space: normal; overflow-wrap: anywhere; }
+.dir-imp-side strong.d { display: block; margin-bottom: 3px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.dir-imp-act { display: inline-block; margin: 0 7px 2px 0; padding: 1px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.dir-imp-act.is-yes { border: 1px solid var(--teal-200); background: var(--verdict-ok-bg); color: var(--verdict-ok-ink); }
+.dir-imp-act.is-part { border: 1px solid var(--acc-pict-border); background: var(--acc-pict-soft); color: var(--acc-pict-ink); }
+.dir-imp-act.is-no { border: 1px solid var(--line-b); background: var(--bg-a); color: var(--ink-2); }
+.dir-imp-alldates td.c-mk a { font-weight: 600; white-space: nowrap; }
+.dir-imp-mk { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dir-imp-mk a { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--line-b); border-radius: 999px; background: #ffffff; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.dir-imp-mk a:hover { border-color: var(--teal-600); color: var(--teal-700); }
+.dir-imp-mk a.is-or { border-color: var(--teal-200); background: var(--teal-50); }
+.dir-imp-mk a span { font-family: var(--font-mono); font-size: 10.5px; color: var(--teal-700); }
+@media (max-width: 899px) {
+  .dir-imp-side, .dir-imp-side tbody, .dir-imp-side tr, .dir-imp-side td, .dir-imp-side th { display: block; width: auto; }
+  .dir-imp-side thead { display: none; }
+  .dir-imp-side tr > *:nth-child(n) { width: auto; }
+  .dir-imp-side tr[data-imp-side-row] { padding: 14px 4px 16px; border-bottom: 1px solid var(--line); }
+  .dir-imp-side tr[data-imp-side-row]:last-child { border-bottom: 0; }
+  .dir-imp-side td { padding: 0 12px; border: 0; }
+  .dir-imp-side td.c-market a { font-size: 19px; }
+  .dir-imp-side td[data-label] { margin-top: 13px; }
+  .dir-imp-side td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+}
+@media (max-width: 560px) {
+  .dir-imp-many, .dir-imp-many tbody, .dir-imp-many tr, .dir-imp-many td { display: block; width: auto; min-width: 0; }
+  .dir-imp-many thead { display: none; }
+  .dir-imp-many tr { padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .dir-imp-many td { padding: 3px 10px; border: 0; max-width: none; }
+}
