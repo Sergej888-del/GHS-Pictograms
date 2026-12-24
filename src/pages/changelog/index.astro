@@ -1,0 +1,50 @@
+---
+// /changelog/ - what changed on the site and what was wrong (s140). The entries: src/lib/changelog.ts.
+import Layout from '../../layouts/Layout.astro'
+import { CHANGELOG } from '../../lib/changelog'
+import '../../styles/directory.css'
+
+export const prerender = true
+
+const title = 'Changelog: Corrections and New Features'
+const description = 'What we added, changed and corrected on ghspictograms.com, with dates. Every correction of a fact is listed here.'
+const canonical = 'https://ghspictograms.com/changelog/'
+const days = [...new Set(CHANGELOG.map((c) => c.date))].sort().reverse()
+const long = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const H2 = "font-family: 'Space Grotesk', system-ui, sans-serif"
+---
+
+<Layout title={title} description={description} canonical={canonical}>
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <nav class="text-sm text-gray-500 mb-6" aria-label="Breadcrumb">
+      <a href="/" class="text-[#062A78] hover:underline">Home</a>
+      <span class="mx-2">→</span>
+      <span class="text-gray-700">Changelog</span>
+    </nav>
+    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight" style={H2}>Changelog</h1>
+    <p class="mt-4 text-gray-700 leading-relaxed text-lg">
+      New features, and every fact we had to correct. The list starts in December 2026. Errors that we found in the official
+      EU texts have <a href="/compliance/clp-translation-errors/" class="text-[#062A78] font-semibold hover:underline">a page of their own</a>.
+    </p>
+    <div class="mt-10 space-y-10" data-changelog={CHANGELOG.length}>
+      {days.map((d) => (
+        <section>
+          <h2 class="text-xl font-semibold text-[#062A78] mb-3" style={H2}><time datetime={d}>{long(d)}</time></h2>
+          <ul class="ch-list">
+            {CHANGELOG.filter((c) => c.date === d).map((c) => (
+              <li data-change={c.kind}>
+                <span class={`ch-kind is-${c.kind.toLowerCase()}`}>{c.kind}</span>
+                <span>{c.text}{c.href && <> <a href={c.href} aria-label={`Open the page: ${c.text}`}>Open the page</a></>}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+    <p class="mt-10 text-gray-700">
+      Found a mistake? Write to <a href="mailto:hello@ghspictograms.com" class="text-[#062A78] font-semibold hover:underline">hello@ghspictograms.com</a>.
+      <a href="/about/" class="text-[#062A78] font-semibold hover:underline">How we handle corrections</a>.
+    </p>
+  </div>
+</Layout>

@@ -70,6 +70,7 @@ import { substanceSlug, casFromSlug } from '../src/lib/substanceSlug'
 import { substanceIndexable, substanceIndexableCount, SUBSTANCE_INDEX_GATE } from '../src/lib/substanceIndexGate'
 import { buildFacts, formatFact, LCSS_FACT_RULE } from '../src/lib/lcssFacts'
 import { AUTHOR_NAME, AUTHOR_LINKEDIN } from '../src/lib/siteIdentity'
+import { CHANGELOG } from '../src/lib/changelog'
 // ⚠ s92 (№148): правила каталога берутся из ТОГО ЖЕ модуля, по которому строятся страницы.
 import {
   CATEGORIES as DIR_CATEGORIES, entryIndexable as dirEntryIndexable, orderEntries as dirOrderEntries,
@@ -4055,6 +4056,39 @@ const CHECKS: Check[] = [
         ok: missing.length === 0,
         headline: missing.length === 0 ? `на месте: ${need.length} маркеров, подвал, sitemap` : `не хватает: ${missing.length}`,
         detail: missing,
+      }
+    },
+  },
+  {
+    id: 'consultants-changelog',
+    group: 'About',
+    title: '/for-consultants/ and /changelog/ (s140): built, in the sitemap, linked from the footer; what is not open yet is called planned; no partner link; the changelog names every entry of changelog.ts; llms.txt lists both',
+    run: async () => {
+      const problems: string[] = []
+      const page = readPage('for-consultants/index.html') ?? ''
+      const log = readPage('changelog/index.html') ?? ''
+      const home = readPage('index.html') ?? ''
+      const llms = readPage('llms.txt') ?? ''
+      const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
+      for (const [rel, html] of [['for-consultants', page], ['changelog', log]] as const) {
+        if (!html) problems.push(`no dist/${rel}/index.html`)
+        if (!home.includes(`href="/${rel}/"`)) problems.push(`the home page does not link /${rel}/`)
+        if (!sitemap.includes(`https://ghspictograms.com/${rel}/`)) problems.push(`sitemap: no /${rel}/`)
+        if (!llms.includes(`https://ghspictograms.com/${rel}/`)) problems.push(`llms.txt: no /${rel}/`)
+      }
+      if (llms.includes('ghslabels.com')) problems.push('llms.txt still names ghslabels.com')
+      const main = page.slice(page.indexOf('<main'), page.lastIndexOf('</main>'))
+      if (/fp_sid=|sponsored/.test(main)) problems.push('/for-consultants/: a partner link')
+      const planned = [...main.matchAll(/<section\b[^>]*data-consultant-planned[^>]*>([\s\S]*?)<\/section>/g)]
+      if (planned.length !== 2 || planned.some((m) => !m[1].includes('Planned'))) problems.push('/for-consultants/: a planned part is not called planned')
+      if (!page.includes('data-consultant-form')) problems.push('/for-consultants/: no form')
+      const shown = (log.match(/data-change="/g) ?? []).length
+      if (shown !== CHANGELOG.length) problems.push(`/changelog/: ${shown} lines, changelog.ts has ${CHANGELOG.length}`)
+      for (const c of CHANGELOG) if (c.href && !readPage(`${c.href.slice(1)}index.html`)) problems.push(`/changelog/: ${c.href} is not built`)
+      return {
+        id: 'consultants-changelog', group: 'About', ok: problems.length === 0,
+        headline: problems.length === 0 ? `both pages in place, ${CHANGELOG.length} changes listed` : `problems: ${problems.length}`,
+        detail: problems,
       }
     },
   },

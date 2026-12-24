@@ -1,0 +1,239 @@
+---
+// /for-consultants/ - the page for independent SDS and GHS consultants (s140): the tools in the order of the work, the
+// free profile, how requests from customers will work, and the waiting list of the workspace.
+//
+// Rules: what does not exist yet is called planned. No partner links here. No price of an order until it is decided.
+// The counts of the directory come from the database, the tools from toolsCatalog.ts.
+// No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../layouts/Layout.astro'
+import SectionNav from '../../components/SectionNav.astro'
+import ConsultantForm from '../../components/ConsultantForm'
+import '../../styles/directory.css'
+import { SITE, categoryHref, entriesInCategory } from '../../lib/directoryModel'
+import { loadDirectory } from '../../lib/directoryData'
+import { FLAGSHIP_TOOLS } from '../../lib/toolsCatalog'
+
+export const prerender = true
+
+const { entries, facts } = await loadDirectory()
+const live = entries.filter((e) => e.state === 'live')
+const count = (slug: string) => entriesInCategory(live, slug, facts).length
+
+const tool = (href: string) => {
+  const t = FLAGSHIP_TOOLS.find((x) => x.href === href)
+  if (!t) throw new Error(`for-consultants: ${href} is not in toolsCatalog.ts`)
+  return t
+}
+const steps = [
+  {
+    step: 'Classify the mixture', tool: tool('/tools/clp-mixture-classifier/'),
+    text: 'Enter the composition. The classifier takes the harmonised classification of each ingredient, applies the concentration limits and names the rule behind every line. It gives you a text for Section 2, a PDF report and a link for your customer.',
+    limit: 'EU CLP only. Physical hazards need test data and are not calculated.',
+  },
+  {
+    step: 'Check acute toxicity', tool: tool('/tools/ate-mixture-calculator/'),
+    text: 'Calculate the acute toxicity estimate for the oral, dermal and inhalation routes, with the rule for ingredients of unknown toxicity. You can replace our values with your own data.',
+    limit: 'Acute toxicity only. For the other hazard classes, use the classifier.',
+  },
+  {
+    step: 'Choose the P-statements', tool: tool('/p-statements/selector/'),
+    text: 'Get a short set for the label, with the reason for every statement that was kept or dropped.',
+    limit: 'The final choice stays with you.',
+  },
+  {
+    step: 'Make the label', tool: tool('/ghs-label-maker/'),
+    text: 'Build a label for the EU, Great Britain, the United States or Canada, with the supplier details and logo of your customer. Export it as PDF or SVG.',
+    limit: 'You can print a UFI that you already have. We do not generate one yet.',
+  },
+  {
+    step: 'Storage, for Section 7', tool: tool('/tools/chemical-storage-compatibility/'),
+    text: 'See which substances must be kept apart, and why.',
+    limit: 'A guide for storage, not a fire-safety design.',
+  },
+  {
+    step: 'Transport, for Section 14', tool: tool('/un/'),
+    text: 'Look up the shipping name, class and packing group of a UN number in ADR and in the US rules.',
+    limit: 'It does not choose the UN number of a mixture for you.',
+  },
+]
+
+const kit = [
+  { tag: 'Software', n: count('sds-authoring-software'), h: 'SDS authoring software', copy: 'Published prices, free trials, languages and jurisdictions, side by side.', href: categoryHref('sds-authoring-software') },
+  { tag: 'Section 1.4', n: null, h: 'Emergency telephone numbers', copy: 'Poison centres and national numbers, each with its official source.', href: '/directory/emergency-numbers/' },
+  { tag: 'Training', n: count('training'), h: 'Courses and training', copy: 'Courses on SDS, GHS and CLP, with the prices their providers publish.', href: categoryHref('training') },
+  { tag: 'Market entry', n: null, h: 'Rules by market', copy: 'Language, supplier details and filings for each import market we cover.', href: '/directory/import/' },
+]
+
+const orders = [
+  { h: 'The customer describes the work', p: 'What is needed, for which markets and languages, how many products and by when. Posting is free. We never ask the customer to send a formulation through this site.' },
+  { h: 'Up to three consultants send an offer', p: 'You see the work without the name of the customer. You send your price, your deadline and what is included. Sending an offer is free.' },
+  { h: 'The customer chooses one', p: 'The customer compares the offers and the confirmed facts about each consultant. The others hear that the request is closed, and why, if the customer gives a reason.' },
+  { h: 'You two work together directly', p: 'We pass on the contact details to the two of you. The contract, the payment and all later work with this customer are between you.' },
+]
+
+const faq = [
+  { q: 'What does a profile cost?', a: 'Nothing. The profile, the check of its facts and any later correction are free. Your place in the list cannot be bought.' },
+  { q: 'What will a customer request cost?', a: 'Sending an offer is free. During a trial of 90 days, everything else is free too. After that, only the consultant whom the customer chooses pays, once per customer. The fee will depend on the size of the job, and you will see it before you send the offer. Later work with the same customer costs nothing. We will publish the prices before the first paid request.' },
+  { q: 'What do you check?', a: 'We check that you control the website or public profile you name, and that the facts on your card can be found there. This is a check of facts. It is not a certificate or a judgement of your work.' },
+  { q: 'I run a small company. Can I join?', a: 'Yes, a company can have a free listing in the directory. Requests from customers will start with independent consultants.' },
+  { q: 'Where will the workspace keep my data?', a: 'It does not exist yet, so it keeps nothing today. Before it opens, we will publish where the data is stored, who can see it and how you can export and delete it.' },
+]
+
+const menu = [
+  { id: 'work', label: 'Your work, step by step' },
+  { id: 'kit', label: 'What else you need' },
+  { id: 'profile', label: 'Free profile' },
+  { id: 'requests', label: 'Customer requests' },
+  { id: 'workspace', label: 'Workspace' },
+  { id: 'join', label: 'Join' },
+  { id: 'questions', label: 'Questions' },
+]
+
+const title = 'Free Tools and Profile for Independent SDS Consultants'
+const description =
+  'For independent SDS and GHS consultants: free classification, label and P-statement tools, a free directory profile, and customer requests in preparation.'
+const canonical = `${SITE}/for-consultants/`
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  </Fragment>
+
+  <SectionNav items={menu} />
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/">Home</a><span class="sep">/</span>For consultants</p>
+      <p class="hub-hero-eyebrow">For independent consultants</p>
+      <h1>Free tools and a free profile for independent SDS consultants</h1>
+      <p class="hub-hero-sub">
+        You write safety data sheets, classify mixtures or make labels for several customers. Use our free tools for the work,
+        and add a profile so that customers can find you. We are also preparing customer requests and a workspace.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">Tools: open now, no account</span>
+        <span class="hub-hero-chip">Profile: open now, free</span>
+        <span class="hub-hero-chip">Requests and workspace: planned</span>
+      </div>
+      <div class="dir-hero-actions">
+        <a class="hub-hero-cta" href="#join">Get a free profile</a>
+        <a class="hub-hero-cta ghost" href="#work">See the tools</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="work">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Open now</p>
+      <h2 class="hub-h2">From the composition to the label</h2>
+      <p class="hub-sub">The tools are in the order in which the work usually goes. Each card also says where its tool stops.</p>
+      <div class="hub-cards" data-consultant-steps={steps.length}>
+        {steps.map((s, i) => (
+          <a class="hub-card" href={s.tool.href} style={`--acc:${s.tool.acc};--acc-line:${s.tool.line};--acc-soft:${s.tool.soft};--acc-ink:${s.tool.ink}`}>
+            <p class="tag">Step {i + 1} · {s.step}</p>
+            <h3>{s.tool.name}</h3>
+            <p class="copy">{s.text}</p>
+            <p class="fc-limit"><strong>Limit:</strong> {s.limit}</p>
+            <span class="cta">Open →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="kit">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · Open now</p>
+      <h2 class="hub-h2">What the tools do not cover</h2>
+      <p class="hub-sub">For a complete data sheet you also need authoring software, an emergency number and the rules of the market.</p>
+      <div class="hub-cards four">
+        {kit.map((k) => (
+          <a class="hub-card fc-kit" href={k.href}>
+            <p class="tag">{k.tag}{k.n != null && ` · ${k.n} listings`}</p>
+            <h3>{k.h}</h3>
+            <p class="copy">{k.copy}</p>
+            <span class="cta">Open →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="profile">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · Open now</p>
+      <h2 class="hub-h2">A free profile that customers can check</h2>
+      <p class="hub-sub">
+        A profile is a card in the <a href="/directory/">GHS Tools &amp; Services Directory</a>. It shows your services,
+        languages, markets and prices, if you publish them. Each fact names its source.
+      </p>
+      <ol class="fc-list">
+        <li><strong>Send us your website or public profile.</strong> Use the form below.</li>
+        <li><strong>We prepare the card and send you its facts.</strong> You confirm or correct every line.</li>
+        <li><strong>Your card says “Verified by owner”.</strong> It moves above the cards that nobody has confirmed, and you get a badge for your website.</li>
+      </ol>
+      <p class="hub-note">
+        Are you in the directory already? Open your card and choose “Claim this listing”. The
+        <a href="/directory/terms/">listing terms</a> apply: no contract, and removal whenever you ask.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="requests" data-consultant-planned>
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">04 · Planned</p>
+      <h2 class="hub-h2">How customer requests will work</h2>
+      <p class="hub-sub">This part is not open yet. We will invite consultants with a confirmed profile first.</p>
+      <ol class="fc-steps">
+        {orders.map((o) => <li><h3>{o.h}</h3><p>{o.p}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="workspace" data-consultant-planned>
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">05 · Planned</p>
+      <h2 class="hub-h2">A workspace for several customers</h2>
+      <p class="hub-sub">Today the tools do not remember your projects. We want to change that, and to build what consultants use every week.</p>
+      <ul class="fc-list">
+        <li><strong>One project per product:</strong> composition, classification, P-statements and label in one place.</li>
+        <li><strong>A separate space for each customer,</strong> with its own supplier details and logo.</li>
+        <li><strong>Reports under your own name</strong> and a link that your customer can open.</li>
+        <li><strong>Reminders</strong> when the classification of a substance or a deadline changes.</li>
+      </ul>
+      <p class="hub-note">
+        We will build it if consultants use the tools every week. Tell us in the form below which task takes most of your
+        time: this decides what we build first. Those who ask for early access will try it first.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="join">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">06 · Join</p>
+      <h2 class="hub-h2">Tell us about your work</h2>
+      <p class="hub-sub">Two minutes are enough. We reply by e-mail.</p>
+      <ConsultantForm client:visible />
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="questions">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">07 · Questions</p>
+      <h2 class="hub-h2">Short answers</h2>
+      <div class="dir-ind-faq">
+        {faq.map((f) => <div class="dir-ind-faq-item"><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      </div>
+      <p class="hub-fine">Who runs this site: <a href="/about/">About</a>. What changed lately: <a href="/changelog/">Changelog</a>.</p>
+    </div>
+  </section>
+</Layout>

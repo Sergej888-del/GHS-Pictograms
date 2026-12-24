@@ -1715,3 +1715,24 @@ html.dir-cmp-open body { padding-bottom: 76px; }
 .dir-badge-sec .cite-code { border-color: #99f6e4; }
 .dir-badge-sec .cite-copy { border-color: #0d9488; background: #0d9488; color: #ffffff; }
 .dir-badge-sec .cite-copy:hover { background: #0f766e; }
+
+/* s140: /for-consultants/ and /changelog/. */
+.fc-limit { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--acc-line, var(--line)); font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.fc-kit { --acc: #d97706; --acc-line: #fde68a; --acc-soft: #fffbeb; --acc-ink: #b45309; }
+.fc-list { margin: 22px 0 0; padding-left: 22px; display: grid; gap: 10px; max-width: 820px; font-size: 15.5px; line-height: 1.6; color: var(--ink-2); }
+ol.fc-list { list-style: decimal; }
+ul.fc-list { list-style: disc; }
+.fc-list li::marker { color: #0d9488; font-weight: 700; }
+.fc-steps { margin: 26px 0 0; padding: 0; list-style: none; counter-reset: fc; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.fc-steps li { counter-increment: fc; border: 1px solid #ddd6fe; border-radius: 14px; background: linear-gradient(180deg, #f5f3ff, #ffffff 70%); padding: 18px; }
+.fc-steps li::before { content: counter(fc); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-bottom: 10px; border-radius: 50%; background: #6d28d9; color: #ffffff; font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.fc-steps h3 { margin: 0 0 6px; font-family: var(--font-heading); font-size: 16.5px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.fc-steps p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ch-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ch-list li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.ch-list a { color: var(--navy); font-weight: 600; text-decoration: underline; }
+.ch-kind { border-radius: 6px; padding: 2px 8px; text-align: center; font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.ch-kind.is-added { background: #ccfbf1; color: #115e59; }
+.ch-kind.is-changed { background: #dbeafe; color: #1e40af; }
+.ch-kind.is-corrected { background: #ffedd5; color: #9a3412; }
+@media (max-width: 560px) { .ch-list li { grid-template-columns: 1fr; gap: 4px; } .ch-kind { justify-self: start; } }

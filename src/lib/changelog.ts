@@ -1,0 +1,21 @@
+// src/lib/changelog.ts - the public changelog (s140), newest first. Page: /changelog/.
+//
+// One line per change that a visitor can notice, and every correction of a fact, without exception.
+// No counts of tools, codes or substances in the text: they change, and the guards compare them with today's.
+export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
+export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
+
+export const CHANGELOG: readonly Change[] = [
+  { date: '2026-12-24', kind: 'Corrected', text: 'Privacy policy: our database is hosted in Zurich, Switzerland. The page said European Union.', href: '/privacy/' },
+  { date: '2026-12-24', kind: 'Added', text: 'A page for independent consultants, with the tools in the order of the work and a form for a free profile.', href: '/for-consultants/' },
+  { date: '2026-12-24', kind: 'Added', text: 'A badge with ready-to-paste code on every live card of the directory.', href: '/directory/' },
+  { date: '2026-12-24', kind: 'Added', text: 'Import rules of the EU, Great Britain, Türkiye, South Korea, Canada, Japan, Australia, the United States and China, side by side.', href: '/directory/import/' },
+  { date: '2026-12-24', kind: 'Corrected', text: 'South Korea: the GHS revision, the number of the ministry notice and the K-REACH registration deadlines were wrong in our compliance texts.', href: '/compliance/un-ghs/un-ghs-implementation-by-country/' },
+  { date: '2026-12-24', kind: 'Corrected', text: 'OSHA: a new hazard has to be added to a safety data sheet within three months and to a label within six. We had written six months for both.', href: '/compliance/sds/' },
+  { date: '2026-12-24', kind: 'Corrected', text: 'The numbers of tools, statements, hazard categories and substances differed from page to page. They now come from one source and are checked in every build.' },
+  { date: '2026-12-23', kind: 'Corrected', text: 'An Only Representative takes over duties under REACH, not under CLP. Our text had said both.', href: '/compliance/sds/' },
+  { date: '2026-12-23', kind: 'Changed', text: 'Substance search finds formulas, synonyms, EC numbers and index numbers, and shows exact matches first.', href: '/substances/' },
+  { date: '2026-12-06', kind: 'Added', text: 'Directory pages by industry, with the rules of each industry and their sources.', href: '/directory/industries/' },
+  { date: '2026-12-06', kind: 'Added', text: 'A market map that shows which providers serve which industry.', href: '/directory/map/' },
+  { date: '2026-12-06', kind: 'Added', text: 'A comparison list for directory listings, with a link you can send. No account needed.', href: '/directory/compare/' },
+]

@@ -11,11 +11,19 @@
 - [Substance Database](https://ghspictograms.com/substances/): Search 4,178 CLP Annex VI substances with full GHS classification, pictograms and signal words
 - [P-Statement Selector](https://ghspictograms.com/p-statements/selector/): Give it a classification and get the short set of precautionary statements for the label, with the CLP Annex IV condition, the ECHA recommendation and the Article 28 rule behind every statement it keeps or drops
 - [UN Number Reference](https://ghspictograms.com/un/): Every UN number in Table A of ADR 2025 with proper shipping name, class and packing group; 389 numbers have a full page carrying the 49 CFR 172.101 entry beside the ADR one, never merged, each under its own source stamp
+- [GHS Pictogram Selector](https://ghspictograms.com/pictogram-selector/): Pick hazard classes and categories and get the pictograms, signal word and hazard statements for UN GHS, EU CLP, GB CLP and OSHA HazCom, with the precedence rules applied
+- [Label maker by jurisdiction](https://ghspictograms.com/ghs-label-maker/): Separate versions for [OSHA](https://ghspictograms.com/ghs-label-maker/osha/) and other regimes, plus [label size templates](https://ghspictograms.com/ghs-label-maker/templates/)
 
 ## Directory
 
 - [GHS Tools & Services Directory](https://ghspictograms.com/directory/): A neutral directory of SDS authoring and SDS management software, GHS label software, chemical safety databases, SDS authoring and translation services, training resources and closed databases (where TOXNET went) — verifiable facts per listing (country, jurisdictions, languages, delivery), prices only as published by the vendor and re-checked, verbatim quotes of what each vendor says it is responsible for, and the REACH / CLP / OSHA provisions that keep the duty with the chemical's supplier. Listed, not ranked; the order is never sold.
 - [Importing chemicals: markets side by side](https://ghspictograms.com/directory/import/): For the EU, Great Britain, Türkiye, South Korea, Canada, Japan, Australia, the United States and China: whether a company abroad can act or appoint an Only Representative, what is filed before the import, the language and the name on the SDS and the label, and the next dates in law, each cell with its provision. Every market has a page of its own with duties, fees, dates and providers.
+- [Providers by industry](https://ghspictograms.com/directory/industries/): For each industry, the regulatory duties with their sources and the providers whose own website names that industry
+- [Market map](https://ghspictograms.com/directory/map/): Industries against kinds of software and services, with the providers behind every cell
+- [Listings by country](https://ghspictograms.com/directory/all/): All live listings, with filters by country and region
+- [Emergency telephone numbers](https://ghspictograms.com/directory/emergency-numbers/): Poison centres and national emergency lines for SDS Section 1.4, each with its official source and the date it was checked
+- [Listing terms](https://ghspictograms.com/directory/terms/): Free listing, no contract, removal on request, order never sold
+- [For independent consultants](https://ghspictograms.com/for-consultants/): The free tools in the order of SDS work, with the limit of each one, and a free directory profile; customer requests and a workspace are planned
 
 ## SDS Library
 
@@ -50,14 +58,16 @@
 - [GHS08 Health Hazard](https://ghspictograms.com/ghs/ghs08/)
 - [GHS09 Environmental](https://ghspictograms.com/ghs/ghs09/)
 
+## About this site
+
+- [About](https://ghspictograms.com/about/): Who runs the site, where the data comes from, what the tools do not cover and how corrections are handled
+- [Changelog](https://ghspictograms.com/changelog/): New features and every correction of a fact, with dates
+- [Errors in the language editions of CLP Annex VI](https://ghspictograms.com/compliance/clp-translation-errors/): Documented errors with their sources and corrigenda, also as [CSV](https://ghspictograms.com/data/annex6-errata.csv) and [JSON](https://ghspictograms.com/data/annex6-errata.json)
+
 ## Blog & FAQ
 
 - [Blog](https://ghspictograms.com/blog/): Articles on chemical safety, labelling, and regulatory compliance
 - [FAQ](https://ghspictograms.com/faq/): Common questions about GHS pictograms and labels
-
-## Sister sites
-
-- [ghslabels.com](https://ghslabels.com): GHS chemical label suppliers and BS5609 marine-grade label procurement (referral directory)
 
 ## Data
 

@@ -6,6 +6,9 @@
 // имя в профиле — Sergejs, та же форма, что на /about/, в статье и в подписи писем). Менять слуг в LinkedIn после
 // этого нельзя: старый адрес перестаёт работать, а он уже стоит в sameAs и в письмах.
 
+/** Registration number of SIA Basis Assets. Empty = /about/ prints nothing. Fill in only from the register extract. */
+export const COMPANY_REG_NO = ''
+
 export const AUTHOR_NAME = 'Sergejs Sevcenko'
 export const AUTHOR_LINKEDIN = 'https://www.linkedin.com/in/sergejssevcenko/'
 
