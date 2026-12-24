@@ -40,8 +40,8 @@ const sponsoredCards = sponsored.map((e) => buildCard(e, facts))
 const n = inSub.length
 const lastVerified = inSub.map((e) => e.last_verified).sort().at(-1) ?? null
 const siblings = SUBCATEGORIES.filter((s) => s.slug !== sub.slug)
-// s131: the subsection of representatives points to the rules of market entry (only pages that are built)
-const imports = sub.slug === 'registration-or-pcn' ? await importNav() : []
+// s131, s134: a subsection points to the rules of market entry that belong to it (only pages that are built)
+const imports = (await importNav()).filter((i) => i.sub === sub.slug)
 
 const title = sub.title
 const description = sub.description

@@ -13,6 +13,10 @@ export interface ImportNavItem {
   /** Providers on the page, and how many of them state that they act as Only Representative. */
   n: number
   acts: number
+  /** «31 representatives», or «43 providers» in a market whose law has no representative (s134). */
+  count: string
+  /** The subsection of services that links to the page. */
+  sub: string
   /** Texts of the ways in, from IMPORT_PAGES. */
   hubText: string
   subAsk: string
@@ -28,7 +32,8 @@ export function importNav(): Promise<ImportNavItem[]> {
       const acts = rows.filter((r) => r.acts).length
       return {
         slug: page.slug, short: page.short, href: importHref(page.slug), n, acts,
-        hubText: page.hubText, subAsk: page.subAsk, subText: page.subText(acts),
+        count: page.law ? `${n} providers` : `${acts} representatives`, sub: page.sub,
+        hubText: page.hubText, subAsk: page.subAsk, subText: page.subText(acts, n),
       }
     }),
   )

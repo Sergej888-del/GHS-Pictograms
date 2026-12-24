@@ -29,6 +29,19 @@
  *   ⚠ kimyasallar.csb.gov.tr, the site of the Ministry's chemicals help desk, did not open from here. Its announcements of
  *   5 October and 3 December 2026 were read in reprints, and the page names the reprint. Read the originals when possible.
  *   ⚠ The fee list is set anew every January, and the requests for more time end with December 2026.
+ * READ ON 2026-12-24 (import-us):
+ *   ecfr.gov, the text in force on 11 to 22 December 2026: 19 CFR 12.118 to 12.127, 141.17 and 141.18 · 29 CFR 1910.1200 ·
+ *   40 CFR 700.43 and 700.45, 705, 707.20, 711, 720, 721.5 to 721.25, 723.50, 723.250, part 751 · 49 CFR 171.22 and 172.604.
+ *   Appendix D of 1910.1200 and the letters of 2016 and 2018 on osha.gov · the fees table and the import page on epa.gov.
+ *   ⚠ The law of these two markets has no Only Representative (rule 8 of directoryImport.ts). Never write that a provider
+ *   represents anybody there. ⚠ EPA fees: the cycle that began on 1 October 2026 may bring new amounts, and the authority to
+ *   collect them ran until 19 March 2027 with an extension awaiting signature. Look again in January 2027.
+ * READ ON 2026-12-24 (import-ca):
+ *   Health Canada, guidance on the WHMIS supplier requirements (page of 31 March 2026), which quotes the HPA and the HPR
+ *   section by section · Health Canada on the amended HPR · Environment and Climate Change Canada, guidance document for the
+ *   NSNR (16 January 2023), fees table 2026-2027, overview of the prohibitions of 2025 · CBSA · Transport Canada.
+ *   ⚠ laws-lois.justice.gc.ca lets no automatic reader in, so the acts themselves were NOT opened; the page says so. The
+ *   fees change every 1 April.
  * ⚠ GB CLP is not EU CLP with other names. It has no Article 4(11), no poison centre annex (Annex VIII was revoked on
  *   1 January 2024), no notification of the classification (removed on 21 May 2026) and none of the EU hazard classes of
  *   2023. Do not copy a CLP statement of the EU page to the page of Great Britain without reading the GB text.
@@ -53,17 +66,20 @@ const hse = (path: string) => `https://www.hse.gov.uk/${path}`
 
 /** One way for a product to enter the market: who then holds the importer's duties. */
 export interface ImportRoute { title: string; text: string; src: RuleSource; service?: string }
-/** One duty and who carries it, without and with an Only Representative. `moves: null` = this market has no such duty. */
+/** One duty and who carries it, without and with an Only Representative; in a market without one, when the customer
+ *  imports and when the supplier's own company there does. `moves: null` = this market has no such duty. */
 export interface ImportDuty { duty: string; without: string; withOr: string; moves: boolean | null; src: RuleSource }
 export interface ImportRuleGroup { tag: string; regime: string; rules: readonly Rule[] }
-/** A row of the fee table: what it depends on, and the two amounts under `columns`. */
-export interface ImportFeeRow { band: string; amounts: readonly [number, number] }
+/** A row of the fee table: what it depends on, and one amount for each further column of `columns`. */
+export interface ImportFeeRow { band: string; amounts: readonly number[] }
 export interface ImportFees {
   heading: string
   sub: string
-  columns: readonly [string, string, string]
+  columns: readonly string[]
   /** True where the rows are tonnage bands: the build then checks that the fee rises and that a joint one is lower. */
   byTonnage: boolean
+  /** True where the columns are classes of company size, smallest first: the build then checks that a row rises. */
+  bySize?: boolean
   rows: readonly ImportFeeRow[]
   /** Words in front of the source of the table. */
   srcNote: string
@@ -82,6 +98,8 @@ export interface ImportRules {
   routes: readonly ImportRoute[]
   duties: readonly ImportDuty[]
   dutiesNote: string
+  /** Words of the table of duties in a market without an Only Representative (s134). */
+  dutyWords?: { heading: string; without: string; withOr: string; moves: string; stays: string }
   /** Figures of the provider block after "providers" and "representatives": a service code and its words. */
   numbers: readonly { service: string; label: string }[]
   /** Words of the figure on head offices in the market; `countries` counts countries, `providers` counts providers. */
@@ -122,6 +140,18 @@ const GB_DUIN: RuleSource = { cite: 'HSE, notification of downstream user status
 const GB_DEADLINES: RuleSource = { cite: 'UK REACH, Article 127P(4B), as amended by S.I. 2026/849', url: ukReach('article/127P') }
 const GB_NOTIFICATION_ENDED: RuleSource = { cite: 'S.I. 2026/484, Schedule, paragraph 1(11); HSE, changes to the GB CLP Regulation', url: hse('chemical-classification/legal/changes-gb-clp-regulation.htm') }
 const GB_NPIS: RuleSource = { cite: 'GB CLP, Article 45(3); HSE, duties of a GB-based importer', url: hse('chemical-classification/what-to-do/import-chemicals.htm') }
+
+const cfr = (title: number, section: string) => `https://www.ecfr.gov/current/title-${title}/section-${section}`
+const HAZCOM = cfr(29, '1910.1200')
+const OSHA_2018 = 'https://www.osha.gov/laws-regs/standardinterpretations/2018-09-18'
+const ECCC = 'https://www.canada.ca/en/environment-climate-change/services/'
+const WHMIS_PAGES = 'https://www.canada.ca/en/health-canada/services/environmental-workplace-health/occupational-health-safety/workplace-hazardous-materials-information-system/'
+const WHMIS_GUIDE = `${WHMIS_PAGES}supplier-hazard-communication-requirements-whmis/guidance.html`
+const CA_AMENDED = `${WHMIS_PAGES}amendments-hazardous-products-regulations.html`
+const NSN_GUIDE = `${ECCC}managing-pollution/evaluating-new-substances/chemicals-polymers/guidance.html`
+const NSN_FEES = `${ECCC}managing-pollution/evaluating-new-substances/notifications/new-substances-notification-fees.html`
+const NSN_FEES_TABLE = `${ECCC}managing-pollution/evaluating-new-substances/notifications/new-substances-notification-fees/new-substances-notification-fees-table.html`
+const CA_PROHIBITION = `${ECCC}management-toxic-substances/prohibition-certain-toxic-substances-regulations-2025.html`
 
 const KKDIK = 'https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.23694.htm'
 const SEA = 'https://www.resmigazete.gov.tr/eskiler/2013/12/20131211M1-1.htm'
@@ -661,6 +691,354 @@ export const IMPORT_RULES: readonly ImportRules[] = [
     ],
     otherRegimes: 'EU REACH, UK REACH and K-REACH in Korea',
   },
+  {
+    slug: 'import-us',
+    checked: '2026-12-24',
+    lead: (n) =>
+      `The United States has no Only Representative. Two federal acts meet a chemical at the border, and both address the importer: TSCA asks for a signed certification with every shipment and for a notice before a new substance arrives, and OSHA’s Hazard Communication Standard (HazCom) asks for a classification, a label and a safety data sheet in English with a US address. This page sets out who carries which duty, what the rules ask for with their sections, what EPA charges, the dates to 2028, and lists ${n} providers that prepare these papers, in their own words.`,
+    routesHeading: 'Three ways to bring a chemical into the United States',
+    routesIntro:
+      'Under TSCA, to import is to manufacture. Under HazCom, the importer is the first business with employees in the United States that receives the goods. Neither act lets a manufacturer abroad name somebody else who takes these duties over, so the question is who the importer is.',
+    routes: [
+      {
+        title: 'Your customer imports',
+        text: 'The buyer in the United States certifies the shipment under TSCA, classifies the product, and puts its own name, US address and US telephone number on the label and the data sheet. It may use your data sheet if that sheet meets HazCom. This holds for a company that uses the product only in its own plant as well.',
+        src: { cite: 'OSHA, letter of interpretation of 18 September 2018, questions 2 to 6', url: OSHA_2018 },
+        service: 'sds_authoring',
+      },
+      {
+        title: 'Your own company in the United States imports',
+        text: 'A subsidiary with employees in the country becomes the importer under both acts. Its name and US address stand on the label, it signs the certification, and only a company that is incorporated, licensed or doing business in the United States can file the notice for a new substance.',
+        src: { cite: '40 CFR 720.3, principal importer; 29 CFR 1910.1200(c), importer', url: cfr(40, '720.3') },
+        service: 'law_chemicals',
+      },
+      {
+        title: 'You enter the goods from abroad',
+        text: 'A corporation without a seat in the United States may make the customs entry itself if it has a resident agent in the state of the port and a customs bond with a US surety. That settles the entry. It does not settle HazCom, where the importer has to have employees in the country, nor the notice for a new substance.',
+        src: { cite: '19 CFR 141.18', url: cfr(19, '141.18') },
+      },
+    ],
+    dutyWords: {
+      heading: 'Who does what, when your customer imports and when your own US company does',
+      without: 'Your customer imports',
+      withOr: 'Your own US company imports',
+      moves: 'Moves',
+      stays: 'Stays',
+    },
+    duties: [
+      { duty: 'TSCA certification of the shipment', without: 'The customer, or its authorised agent', withOr: 'Your US company, or its authorised agent', moves: true, src: { cite: '19 CFR 12.121(a)', url: cfr(19, '12.121') } },
+      { duty: 'Notice for a substance that is not on the TSCA Inventory', without: 'The customer, as the principal importer; you can send EPA the confidential identity yourself', withOr: 'Your US company', moves: true, src: { cite: '40 CFR 720.22(b) and 720.40(e)', url: cfr(40, '720.22') } },
+      { duty: 'Report on imported volumes every four years', without: 'The customer, from 25,000 lb a year at one site', withOr: 'Your US company, from the same volume', moves: true, src: { cite: '40 CFR 711.8 and 711.20', url: cfr(40, '711.8') } },
+      { duty: 'Classification, and a safety data sheet in English', without: 'The customer, who may take over a sheet of yours that meets HazCom', withOr: 'Your US company', moves: true, src: { cite: '29 CFR 1910.1200(d)(1) and (g)(1)', url: HAZCOM } },
+      { duty: 'Name, US address and US telephone number on the label', without: 'The customer’s', withOr: 'Those of your US company', moves: true, src: { cite: '29 CFR 1910.1200(f)(1)(vi)', url: HAZCOM } },
+      { duty: 'Hazard communication program, access to the sheets and training of the workers', without: 'The customer, as the employer', withOr: 'Still the customer, as the employer', moves: false, src: { cite: '29 CFR 1910.1200(e)(1), (g)(8) and (h)', url: HAZCOM } },
+    ],
+    dutiesNote:
+      'A service company can prepare all of these papers and can be named as a contact for more information. OSHA’s answer to the question whether it can be the responsible party in the importer’s place is no (letter of 18 September 2018, questions 8 and 9). Under TSCA an agent may help with the notice, but the importer signs it (40 CFR 720.40(e)(1)).',
+    numbers: [
+      { service: 'sds_authoring', label: 'state SDS authoring' },
+      { service: 'label_artwork', label: 'state label content or artwork' },
+      { service: 'sds_translation', label: 'state SDS translation' },
+    ],
+    hqNumber: { count: 'providers', label: 'have their head office in the United States' },
+    alsoNote:
+      '“What it offers” shows services that the import needs, each stated on the vendor’s own website: safety data sheets (SDS), their review and translation, classification, labels, dangerous goods, an emergency telephone, toxicology, EPA pesticide registration (FIFRA) and regulatory monitoring. A service may be stated for other markets too, so ask for the United States when you write.',
+    outsideNote:
+      'The acts do not say where a data sheet has to be written. They say whose name and US address stand on it.',
+    rulesHeading: 'What the law asks for before the goods arrive',
+    intro:
+      'TSCA is applied by EPA, with Customs and Border Protection at the port. HazCom is applied by OSHA and covers chemicals that workers are exposed to. The transport rules of the Department of Transportation come on top. Where a statement names a service, the card shows how many providers of the list above state it.',
+    groups: [
+      {
+        tag: 'TSCA',
+        regime: 'Toxic Substances Control Act: 19 CFR part 12 at the border, 40 CFR chapter I, subchapter R for the rest',
+        rules: [
+          { title: 'To import is to manufacture', text: 'The act counts import into the customs territory of the United States as manufacture. EPA therefore holds the importer responsible for compliance in the same way as a manufacturer in the country.', src: { cite: '40 CFR 707.20(b)(1)', url: cfr(40, '707.20') } },
+          { title: 'A signed certification with every shipment', text: 'For a chemical in bulk or in a mixture the importer, or its authorised agent, certifies that all chemical substances in the shipment comply with the rules and orders under TSCA. The wording is fixed in the regulation.', src: { cite: '19 CFR 12.121(a)(1)', url: cfr(19, '12.121') }, service: 'law_chemicals' },
+          { title: 'Products outside TSCA', text: 'Pesticides, food, food additives, drugs, cosmetics and medical devices made for that use are not chemical substances under TSCA. If the shipment is not clearly identified as such a product, the importer certifies that it is not subject to TSCA.', src: { cite: '19 CFR 12.121(a)(2); 40 CFR 720.3', url: cfr(19, '12.121') } },
+          { title: 'How the certification is filed', text: 'In writing or electronically, in the customs system ACE, before the shipment is released. It carries the name, the telephone number and the email address of the person who certifies.', src: { cite: '19 CFR 12.121(a)(3)', url: cfr(19, '12.121') } },
+          { title: 'Articles', text: 'A chemical that arrives as part of an article needs a certification only where a rule or an order under TSCA says so.', src: { cite: '19 CFR 12.121(b)', url: cfr(19, '12.121') } },
+          { title: 'When you do not disclose the composition', text: 'EPA expects the importer to certify from its own knowledge. If the supplier keeps the composition of a mixture to itself, the importer should ask, and the supplier may at least state that the substances comply with TSCA. The importer’s documented efforts can reduce a penalty.', src: { cite: '40 CFR 707.20(c)(1)(iii)', url: cfr(40, '707.20') } },
+          { title: 'Without a certification the goods are held', text: 'The port detains the shipment at the importer’s risk and expense. The importer brings it into compliance or exports it within 90 days of the notice of detention, or within 30 days of a demand for redelivery if that ends first.', src: { cite: '19 CFR 12.122(b) and 12.124(a)', url: cfr(19, '12.122') } },
+          { title: 'Is the substance on the Inventory', text: 'A substance that is not on the TSCA Inventory is new. Part of the Inventory is confidential: whoever shows a genuine intent to import can ask EPA whether a substance stands there, and EPA answers within 30 days of a complete request.', src: { cite: '40 CFR 720.25(a) and (b)', url: cfr(40, '720.25') }, service: 'law_chemicals' },
+          { title: 'A new substance: notice 90 days before', text: 'The premanufacture notice (PMN) reaches EPA at least 90 days before the import begins. Where several companies take part in the transaction, the principal importer files it, and only a company that is incorporated, licensed or doing business in the United States can be one.', src: { cite: '40 CFR 720.22(b), 720.40(b) and 720.3', url: cfr(40, '720.40') }, service: 'law_chemicals' },
+          { title: 'Your formula can stay with you', text: 'If the identity of the substance is confidential, the manufacturer abroad sends it to EPA directly, in a letter of support that refers to the importer’s notice. The importer then does not see it.', src: { cite: '40 CFR 720.40(e)(2)', url: cfr(40, '720.40') } },
+          { title: 'After the first import', text: 'A notice of commencement follows no later than 30 days after the new substance first clears customs.', src: { cite: '40 CFR 720.102(b) and (c)', url: cfr(40, '720.102') } },
+          { title: 'Small volumes, and some polymers', text: 'Up to 10,000 kg a year, an exemption notice 30 days before the import can take the place of the PMN; the import waits until EPA says that the substance meets the terms. Polymers that meet the criteria of their own exemption are imported without a PMN and reported by 31 January of the following year.', src: { cite: '40 CFR 723.50(c), (e) and (g); 723.250(f)', url: cfr(40, '723.50') } },
+          { title: 'Significant new uses', text: 'For the substances named in part 721, subpart E, a use that EPA has designated as a significant new use needs a notice at least 90 days before the import for that use.', src: { cite: '40 CFR 721.5 and 721.25(a)', url: cfr(40, '721.25') } },
+          { title: 'Substances that may not come in', text: 'Part 751 restricts or bans named substances, among them methylene chloride, trichloroethylene, perchloroethylene, carbon tetrachloride, chrysotile asbestos and five persistent, bioaccumulative and toxic chemicals. Import counts as manufacture here too, and some uses remain allowed.', src: { cite: '40 CFR part 751', url: 'https://www.ecfr.gov/current/title-40/part-751' }, service: 'regulatory_monitoring' },
+          { title: 'Volumes reported every four years', text: 'Whoever imports 25,000 lb (11,340 kg) or more of a substance on the Inventory to one site in a calendar year reports it. For substances under certain TSCA rules and orders the threshold is 2,500 lb. The next period runs from 1 June to 30 September 2028.', src: { cite: '40 CFR 711.8 and 711.20', url: cfr(40, '711.8') } },
+          { title: 'PFAS imported since 2011', text: 'Importers of PFAS, also in mixtures and articles, report once on what they brought in from 2011 on. The six months for the report begin on 31 January 2027, or earlier if EPA publishes its revised rule in time; small importers who report on articles only have twelve.', src: { cite: '40 CFR 705.5, 705.10 and 705.20', url: cfr(40, '705.20') } },
+        ],
+      },
+      {
+        tag: 'HazCom',
+        regime: 'Hazard Communication Standard, 29 CFR 1910.1200, as revised in 2024',
+        rules: [
+          { title: 'The importer classifies', text: 'Importers evaluate the chemicals they bring in and classify their hazards by Appendices A and B. No tests are required: the full range of available literature and other evidence is considered. For a mixture they may rely on the current data sheets of the ingredients, unless they know or should know that a sheet is wrong.', src: { cite: '29 CFR 1910.1200(d)', url: HAZCOM }, service: 'classification' },
+          { title: 'A US address on the label', text: 'The label of every shipped container carries the name, the US address and the US telephone number of the manufacturer, the importer or another responsible party. The words “US” were added in 2024; OSHA had read the standard in this way before.', src: { cite: '29 CFR 1910.1200(f)(1)(vi); OSHA, letter of 20 June 2016', url: HAZCOM }, service: 'label_artwork' },
+          { title: 'Your own address may be added', text: 'A foreign address does not take the place of the US one. It may stand next to it in section 1 of the data sheet if this does not confuse the reader, or in section 16.', src: { cite: 'OSHA, letter of interpretation of 18 September 2018, question 1', url: OSHA_2018 } },
+          { title: 'A service company as the contact', text: 'A contracted company may be named as the contact for more information or for an emergency. The importer remains the responsible party for the content of the label and the sheet.', src: { cite: 'OSHA, letter of interpretation of 18 September 2018, questions 8 and 9', url: OSHA_2018 } },
+          { title: 'An emergency number in the United States', text: 'Section 1 of the data sheet also gives an emergency telephone number. OSHA answered that it has to be a US number.', src: { cite: 'OSHA, letter of interpretation of 18 September 2018, question 11', url: OSHA_2018 }, service: 'emergency_telephone' },
+          { title: 'What HazCom leaves to other laws', text: 'It asks for no HazCom label on pesticides, food, drugs, cosmetics, and consumer products while the labelling rules of their own acts apply to them.', src: { cite: '29 CFR 1910.1200(b)(5)', url: HAZCOM } },
+        ],
+      },
+      {
+        tag: 'Transport',
+        regime: 'Hazardous Materials Regulations, 49 CFR parts 171 and 172',
+        rules: [
+          { title: 'The importer tells the shipper abroad', text: 'Whoever imports a hazardous material gives the shipper, and the forwarding agent at the place of entry, timely and complete written information on the US rules that apply to the shipment. Shipments from Canada under the Canadian rules are excepted.', src: { cite: '49 CFR 171.22(f)(1)', url: cfr(49, '171.22') }, service: 'dg_classification' },
+          { title: 'A telephone number that is answered at all times', text: 'The shipping paper carries an emergency number that is monitored for as long as the goods are in transport, by a person who knows the material or can reach one who does. An answering service that calls back is not enough. A number outside the United States is possible with its access and country codes.', src: { cite: '49 CFR 172.604(a)', url: cfr(49, '172.604') }, service: 'emergency_telephone' },
+          { title: 'Papers and marks in English', text: 'The information on the shipping paper and the marks on the package are in English. A second language may stand next to it.', src: { cite: '49 CFR 171.22(f)(3)', url: cfr(49, '171.22') } },
+        ],
+      },
+    ],
+    sdsHeading: 'The safety data sheet and the label for the United States',
+    sdsIntro:
+      'A sheet written for the EU does not become a US sheet by translation: the hazard classes, the address and the content of section 2 follow HazCom. One sheet can serve several countries if it meets HazCom in full and nothing in it contradicts what HazCom requires (OSHA, letter of 18 September 2018, question 12).',
+    sds: [
+      { title: 'One sheet for every hazardous chemical, in English', text: 'The importer obtains or develops a safety data sheet for each hazardous chemical that it imports. The sheet is in English; copies in other languages may be kept next to it.', src: { cite: '29 CFR 1910.1200(g)(1) and (2)', url: HAZCOM }, service: 'sds_authoring' },
+      { title: 'Sixteen sections, of which OSHA enforces twelve', text: 'The order and the headings of the 16 sections are fixed. OSHA does not enforce the content of sections 12 to 15, on ecology, disposal, transport and other regulations, because these fields are outside its jurisdiction.', src: { cite: '29 CFR 1910.1200(g)(2), notes 1 and 2', url: HAZCOM }, service: 'sds_review' },
+      { title: 'With the first shipment, and after every update', text: 'Distributors and employers get the sheet with or before their first shipment, again with the first shipment after an update, and on request.', src: { cite: '29 CFR 1910.1200(g)(6)', url: HAZCOM } },
+      { title: 'Three months for the sheet, six for the label', text: 'Significant new information on the hazards goes into the data sheet within three months, and onto the labels within six.', src: { cite: '29 CFR 1910.1200(g)(5) and (f)(11)(i)', url: HAZCOM }, service: 'sds_review' },
+      { title: 'Six elements on the label', text: 'Product identifier, signal word, hazard statements, pictograms, precautionary statements, and the name with the US address and telephone number. In English; other languages may be added.', src: { cite: '29 CFR 1910.1200(f)(1) and (2)', url: HAZCOM }, service: 'label_artwork' },
+      { title: 'A composition kept as a trade secret', text: 'The identity or the percentage of an ingredient may be withheld from section 3 if the claim can be supported and the sheet says so. A percentage is then given as one of 13 prescribed ranges, the narrowest that fits.', src: { cite: '29 CFR 1910.1200(i)(1)', url: HAZCOM }, service: 'sds_authoring' },
+    ],
+    fees: {
+      heading: 'What EPA charges for a notice',
+      sub: 'A fee is due when something is filed with EPA for a new substance or a significant new use. The certification at the border is a statement to customs and stands in none of these rows. The provider’s own fee and any new tests come on top.',
+      columns: ['Filed with EPA', 'Fee', 'Small business'],
+      byTonnage: false,
+      rows: [
+        { band: 'Premanufacture notice (PMN) for a new substance', amounts: [37000, 6480] },
+        { band: 'Significant new use notice (SNUN)', amounts: [37000, 6480] },
+        { band: 'Low volume exemption (LVE), up to 10,000 kg a year', amounts: [10870, 2180] },
+        { band: 'Low releases and low exposures exemption (LoREX)', amounts: [10870, 2180] },
+      ],
+      srcNote: 'Amounts on EPA’s page on 24 December 2026; the page was last updated on 10 November 2026.',
+      src: { cite: 'EPA, TSCA Fees Table', url: 'https://www.epa.gov/tsca-fees/tsca-fees-table' },
+      notes: [
+        { text: 'The regulation sets these amounts for the fiscal years 2024 to 2026 and then adjusts them for prices every three years, for the first time on 1 October 2026. EPA’s table still showed the old amounts, so ask EPA before you pay.', src: { cite: '40 CFR 700.45(c) and (d)', url: cfr(40, '700.45') } },
+        { text: 'Whether a company is a small business depends on the number of its employees, counted together with its parent companies and the companies it owns; the limit differs by industry.', src: { cite: '40 CFR 700.43', url: cfr(40, '700.43') } },
+        { text: 'EPA may collect the fees until 19 March 2027. In December 2026 Congress passed a bill that moves this date to 31 December 2028; it was with the President for signature.', src: { cite: 'Chemical Processing, December 2026', url: 'https://www.chemicalprocessing.com/industrynews/news/55425364/congress-approves-two-year-extension-of-epas-tsca-fee-authority' } },
+      ],
+    },
+    datesIntro: 'Dates that the sections above set, oldest first. The HazCom dates are those of January 2026, when OSHA moved each of them by four months.',
+    dates: [
+      { date: '2024-07-19', region: 'US', text: 'The revised HazCom takes effect. Until the dates below, a company may follow the text of 2012, the new one, or both.', src: { cite: '29 CFR 1910.1200(j)(1) and (4)', url: HAZCOM } },
+      { date: '2026-05-19', region: 'US', text: 'Manufacturers, importers and distributors follow the revised HazCom for substances.', src: { cite: '29 CFR 1910.1200(j)(2)(i)', url: HAZCOM } },
+      { date: '2026-11-20', region: 'US', text: 'Employers have brought workplace labels, the hazard communication program and training up to date for substances.', src: { cite: '29 CFR 1910.1200(j)(2)(ii)', url: HAZCOM } },
+      { date: '2027-01-31', region: 'US', text: 'The period for the one-time report on PFAS imported since 2011 opens on this day at the latest, and lasts six months.', src: { cite: '40 CFR 705.20(a)', url: cfr(40, '705.20') } },
+      { date: '2027-11-19', region: 'US', text: 'Manufacturers, importers and distributors follow the revised HazCom for mixtures.', src: { cite: '29 CFR 1910.1200(j)(3)(i)', url: HAZCOM } },
+      { date: '2028-05-19', region: 'US', text: 'Employers have brought labels, program and training up to date for mixtures.', src: { cite: '29 CFR 1910.1200(j)(3)(ii)', url: HAZCOM } },
+      { date: '2028-06-01', region: 'US', text: 'The next report on imported and manufactured volumes opens; it closes on 30 September 2028.', src: { cite: '40 CFR 711.20', url: cfr(40, '711.20') } },
+    ],
+    faq: [
+      { q: 'Does the United States have an Only Representative, as REACH does?', a: 'No provision of TSCA or HazCom that we read lets a manufacturer abroad appoint one. OSHA says that whoever imports is the responsible party, and that a contracted company cannot take this place. Under TSCA an agent may help with a notice, but the importer signs it.' },
+      { q: 'Can a foreign company import into the United States in its own name?', a: 'Yes, as far as customs goes: 19 CFR 141.18 asks for a resident agent in the state of the port and for a bond with a US surety. HazCom still looks at the first business with employees in the country, and the notice for a new substance needs a company that is incorporated, licensed or doing business there.' },
+      { q: 'Do I have to register my chemical before I export it to the United States?', a: 'Not if the substance is on the TSCA Inventory and no rule restricts it: the importer then certifies the shipment. A substance that is not on the Inventory needs a premanufacture notice at least 90 days before the import, or an exemption.' },
+      { q: 'What does the TSCA certification say?', a: 'That all chemical substances in the shipment comply with all applicable rules or orders under TSCA, and that no substance is offered for entry in violation of it. For products outside TSCA that are not clearly identified, the certification says that the shipment is not subject to TSCA. Both texts stand in 19 CFR 12.121.' },
+      { q: 'Can I use my EU safety data sheet in the United States?', a: 'Only if it meets HazCom: English, the classification by Appendices A and B, the content of Appendix D, and the name, US address and US telephone number of the responsible party. The importer answers for the content even if the supplier abroad wrote it.' },
+      { q: 'Whose address goes on the label?', a: 'That of the manufacturer, the importer or another responsible party, with a US address and a US telephone number. For imported goods OSHA names the importer.' },
+      { q: 'Which version of HazCom applies today?', a: 'For substances the revised standard of 2024, since 19 May 2026. For mixtures either version until 19 November 2027.' },
+      { q: 'What happens if the TSCA certification is missing?', a: 'The port holds the goods at the importer’s expense. There are 90 days from the notice of detention, or 30 days from a demand for redelivery if that is earlier, to bring the shipment into compliance or to export it.' },
+    ],
+    faqNote: 'For the answers on imported data sheets:',
+    faqSources: [
+      { cite: 'OSHA, letter of 18 September 2018', url: OSHA_2018 },
+      { cite: 'OSHA, letter of 20 June 2016', url: 'https://www.osha.gov/laws-regs/standardinterpretations/2016-06-20' },
+      { cite: 'EPA, TSCA requirements for importing chemicals', url: 'https://www.epa.gov/tsca-import-export-requirements/tsca-requirements-importing-chemicals' },
+    ],
+    industries: [
+      { href: industryHref('cosmetics'), name: 'cosmetics' },
+      { href: industryHref('biocides'), name: 'biocides' },
+      { href: industryHref('agrochemicals'), name: 'pesticides' },
+      { href: industryHref('food-flavourings'), name: 'food ingredients' },
+      { href: industryHref('toys-consumer-articles'), name: 'consumer products' },
+    ],
+    classifierFits: false,
+    tools: [
+      { href: '/ghs-label-maker/osha/', name: 'OSHA label maker' },
+      { href: '/pictogram-selector/', name: 'pictogram selector' },
+      { href: '/p-statements/selector/', name: 'P-statement selector' },
+      { href: '/tools/ate-mixture-calculator/', name: 'ATE mixture calculator' },
+    ],
+    reading: [
+      { href: '/compliance/osha-hcs/', name: 'the Hazard Communication Standard' },
+      { href: '/compliance/osha-hcs/osha-hcs-2024-changes/', name: 'what changed in 2024' },
+      { href: '/compliance/sds/', name: 'safety data sheets' },
+    ],
+    otherRegimes: '',
+  },
+  {
+    slug: 'import-ca',
+    checked: '2026-12-24',
+    lead: (n) =>
+      `Canada has no Only Representative for the data sheet and the label. WHMIS, the system for hazardous products at work, addresses the importer in Canada: the safety data sheet has to be there in English and French on or before the day the goods come in, with the name of a Canadian supplier on it. The Canadian Environmental Protection Act (CEPA) adds a notification for every substance that is new to the country. This page sets out who carries which duty, what the rules ask for, what a notification costs, and lists ${n} providers that prepare these papers, in their own words.`,
+    routesHeading: 'Three ways to bring a chemical into Canada',
+    routesIntro:
+      'The Hazardous Products Act has no duty for a supplier abroad: Health Canada holds the importer in Canada responsible for the sheet and the label. The rules for new substances address the importer as well, but there a company abroad may be the notifier if it names a Canadian Agent.',
+    routes: [
+      {
+        title: 'Your customer imports',
+        text: 'If you sell and ship directly to a customer in Canada, this customer is the importer and the regulated party. If your sheet does not meet the Canadian rules, the customer has to prepare one that does, on or before the import.',
+        src: { cite: 'Hazardous Products Act, section 14, with Health Canada’s discussion', url: WHMIS_GUIDE },
+        service: 'sds_authoring',
+      },
+      {
+        title: 'Your own company in Canada imports',
+        text: 'A company that operates in Canada is the initial supplier: its name, address and telephone number go on the label and the sheet. It keeps the papers in Canada and notifies the new substances that it brings in.',
+        src: { cite: 'Hazardous Products Regulations, section 1(1), initial supplier identifier', url: WHMIS_GUIDE },
+        service: 'label_artwork',
+      },
+      {
+        title: 'You import from abroad, as a non-resident importer',
+        text: 'Customs accepts a non-resident importer that has a business number from the Canada Revenue Agency. For a new substance it names a Canadian Agent. For WHMIS this way does not work on its own: the details of a non-resident importer cannot stand as the initial supplier on the label and the sheet.',
+        src: { cite: 'CBSA, set up your business to import; Health Canada’s guidance on section 1(1)', url: 'https://www.cbsa-asfc.gc.ca/import/guide-4-eng.html' },
+      },
+    ],
+    dutyWords: {
+      heading: 'Who does what, when your customer imports and when your own Canadian company does',
+      without: 'Your customer imports',
+      withOr: 'Your own Canadian company imports',
+      moves: 'Moves',
+      stays: 'Stays',
+    },
+    duties: [
+      { duty: 'Safety data sheet in English and French, on or before the import', without: 'The customer, who may take over a sheet of yours that meets the rules', withOr: 'Your Canadian company', moves: true, src: { cite: 'HPA, section 14(a); HPR, section 6.2(1)', url: WHMIS_GUIDE } },
+      { duty: 'Label in English and French', without: 'The customer', withOr: 'Your Canadian company', moves: true, src: { cite: 'HPA, section 14(b); HPR, section 6.2(1)', url: WHMIS_GUIDE } },
+      { duty: 'Name, address and telephone number of the initial supplier', without: 'The customer’s; yours may stay if the customer uses the product only in its own workplace', withOr: 'Those of your Canadian company', moves: true, src: { cite: 'HPR, sections 3(1)(b), 4(1)(b) and 5.9', url: WHMIS_GUIDE } },
+      { duty: 'Copies of labels, sheets and purchase records for six years', without: 'The customer', withOr: 'Your Canadian company', moves: true, src: { cite: 'HPA, section 14.3', url: WHMIS_GUIDE } },
+      { duty: 'Notification of a substance that is new to Canada', without: 'The customer; you can send confidential data yourself', withOr: 'Your Canadian company', moves: true, src: { cite: 'Guidance for the NSNR, sections 1.4 and 6.2.5', url: NSN_GUIDE } },
+      { duty: 'Training of the workers', without: 'The customer, as the employer', withOr: 'Still the customer, as the employer', moves: false, src: { cite: 'Health Canada’s guidance, WHMIS overview', url: WHMIS_GUIDE } },
+    ],
+    dutiesNote:
+      'HPA is the Hazardous Products Act, HPR the Hazardous Products Regulations, NSNR the New Substances Notification Regulations (Chemicals and Polymers). A service company can prepare the papers; the acts place the duty on the importer.',
+    numbers: [
+      { service: 'sds_authoring', label: 'state SDS authoring' },
+      { service: 'sds_translation', label: 'state SDS translation' },
+      { service: 'label_artwork', label: 'state label content or artwork' },
+    ],
+    hqNumber: { count: 'providers', label: 'have their head office in Canada' },
+    alsoNote:
+      '“What it offers” shows services that the import needs, each stated on the vendor’s own website: safety data sheets (SDS), their review and translation, classification, labels, dangerous goods, an emergency telephone, toxicology and regulatory monitoring. A service may be stated for other markets too, so ask for Canada, and for French, when you write.',
+    outsideNote:
+      'The rules do not say where a data sheet has to be written. They say whose Canadian address stands on it, and in which two languages it is.',
+    rulesHeading: 'What the law asks for before the goods arrive',
+    intro:
+      'WHMIS stands on the Hazardous Products Act and its regulations. We read their sections as Health Canada quotes and explains them in its guidance for suppliers, and the rules for new substances in the guidance document of Environment and Climate Change Canada. The acts themselves are on the Justice Laws website. Where a statement names a service, the card shows how many providers of the list above state it.',
+    groups: [
+      {
+        tag: 'WHMIS',
+        regime: 'Hazardous Products Act (HPA) and Hazardous Products Regulations (HPR), for products used, handled or stored in a workplace',
+        rules: [
+          { title: 'No sheet and no label, no import', text: 'A supplier may not import a hazardous product for a workplace in Canada unless it has a data sheet that meets the regulations on or before the import, and the product carries a label that meets them.', src: { cite: 'HPA, section 14', url: WHMIS_GUIDE }, service: 'sds_authoring' },
+          { title: 'The importer answers, not the supplier abroad', text: 'The act has no duty for a foreign supplier to provide a sheet or a label. The Canadian customer who receives the shipment is the importer and answers for both.', src: { cite: 'Health Canada’s guidance on HPA, section 14', url: WHMIS_GUIDE } },
+          { title: 'No registration under this act', text: 'Hazardous products are not registered or approved before they are sold. The one application under WHMIS is the claim to keep an ingredient confidential.', src: { cite: 'Health Canada’s guidance, WHMIS overview', url: WHMIS_GUIDE } },
+          { title: 'A Canadian name on the label and the sheet', text: 'The initial supplier identifier is the name, address and telephone number of the Canadian manufacturer, or of the importer who operates in Canada. A foreign address may stand next to it. A Canadian distributor may put its own details in its place.', src: { cite: 'HPR, sections 1(1), 3(1)(b), 4(1)(b) and 5.8', url: WHMIS_GUIDE }, service: 'label_artwork' },
+          { title: 'A non-resident importer is not enough', text: 'Health Canada says that the details of a foreign-based or non-resident importer cannot be used as the initial supplier identifier.', src: { cite: 'Health Canada’s guidance on HPR, section 1(1)', url: WHMIS_GUIDE } },
+          { title: 'Import for the customer’s own use', text: 'A customer who imports for its own workplace only and got the sheet from you may leave your name and address on the sheet and the label. The exemption ends when the customer resells the product or writes the sheet itself.', src: { cite: 'HPR, section 5.9', url: WHMIS_GUIDE } },
+          { title: 'Labelling after arrival', text: 'Goods without a Canadian label may come in if they are imported in order to be labelled before they are used or sold. An inspector may ask for proof. There is no such exemption for the data sheet.', src: { cite: 'HPR, section 5.15', url: WHMIS_GUIDE }, service: 'label_artwork' },
+          { title: 'Six years of papers, kept in Canada', text: 'Suppliers keep a true copy of the label and the sheet, the name of the source with quantity, month and year, and the sales by month. They keep them for six years after the end of the year concerned, at their place of business in Canada.', src: { cite: 'HPA, section 14.3', url: WHMIS_GUIDE } },
+          { title: 'Products outside WHMIS', text: 'Pest control products, explosives, cosmetics, medical devices, drugs, food, and consumer products have acts of their own and are left out. So are manufactured articles, tobacco products and hazardous waste.', src: { cite: 'HPA, section 12 and Schedule 1', url: WHMIS_GUIDE } },
+          { title: 'An ingredient kept confidential', text: 'The chemical name, the CAS number or the concentration of an ingredient can be left off the sheet after a claim to Health Canada, which charges a fee for it and decides whether the claim is valid.', src: { cite: 'Hazardous Materials Information Review Act, section 11; guidance, Appendix A', url: WHMIS_GUIDE }, service: 'sds_review' },
+        ],
+      },
+      {
+        tag: 'CEPA',
+        regime: 'New Substances Notification Regulations (Chemicals and Polymers), and the prohibitions under the Canadian Environmental Protection Act, 1999',
+        rules: [
+          { title: 'The Domestic Substances List decides', text: 'A substance that is not on the Domestic Substances List (DSL) is new to Canada, whatever other lists it stands on. A substance on the list needs no notification, unless a flag next to it names a significant new activity.', src: { cite: 'Guidance for the NSNR, sections 2.1.1 and 2.1.4.1', url: NSN_GUIDE } },
+          { title: 'New substance: from 100 kg a year', text: 'The importer notifies at least 5 days before it passes 100 kg in a calendar year, 60 days before 1,000 kg, and 75 days before 10,000 kg. Each step asks for more data.', src: { cite: 'Guidance for the NSNR, Table 1-1 and section 4.5', url: NSN_GUIDE }, service: 'toxicology_assessment' },
+          { title: 'Known abroad: from 1,000 kg a year', text: 'The Non-domestic Substances List (NDSL) names substances that are in commerce elsewhere; it is updated every year from the public part of the US TSCA Inventory. For them the steps are 1,000 kg, with 30 days, and 10,000 kg, with 60 days, and fewer data are asked for.', src: { cite: 'Guidance for the NSNR, sections 2.2 and 4.4', url: NSN_GUIDE } },
+          { title: 'Polymers', text: 'A polymer that is not on the DSL is notified at least 30 days before 1,000 kg a year. If it does not meet the criteria for reduced requirements, a second notification follows 60 days before 10,000 kg.', src: { cite: 'Guidance for the NSNR, sections 4.8 and 4.9', url: NSN_GUIDE } },
+          { title: 'The substance counts, not the mixture', text: 'A mixture itself is not notified, but each new substance in it is. The quantity is that of the substance: 10,000 kg of a product with 13 % of it are 1,300 kg.', src: { cite: 'Guidance for the NSNR, sections 3.2.1 and 4.1.1', url: NSN_GUIDE } },
+          { title: 'The Canadian Agent', text: 'A notifier who is not resident in Canada names a resident who acts on its behalf. The agent receives the letters of the programme, answers for complete and accurate information, and keeps it for five years. The agent cannot be the importer of the substance.', src: { cite: 'Guidance for the NSNR, section 1.4.2', url: NSN_GUIDE } },
+          { title: 'Your data can go to the government directly', text: 'If the technical data are confidential, the supplier abroad can provide them as a third party. The importer files the notification without seeing them.', src: { cite: 'Guidance for the NSNR, section 6.2.5', url: NSN_GUIDE } },
+          { title: 'Articles', text: 'A manufactured item whose use depends on its shape is not a substance and is not notified. A new substance that the item is meant to release, such as an ink or a fragrance, is.', src: { cite: 'Guidance for the NSNR, section 3.2.2 and Table 3-1', url: NSN_GUIDE } },
+          { title: 'Prohibited substances', text: 'Since 30 June 2026 new regulations ban the import of certain toxic substances and of products that contain them, with a few exemptions. The list includes PFOS, PFOA, long-chain PFCAs, HBCD, PBDEs, DBDPE, Dechlorane Plus and short-chain chlorinated alkanes.', src: { cite: 'Prohibition of Certain Toxic Substances Regulations, 2025: overview', url: CA_PROHIBITION }, service: 'regulatory_monitoring' },
+        ],
+      },
+      {
+        tag: 'Transport',
+        regime: 'Transportation of Dangerous Goods Regulations, Part 3',
+        rules: [
+          { title: 'The importer on the shipping document', text: 'For dangerous goods that are imported, the shipping document carries the name and address of the importer in place of a consignor in Canada.', src: { cite: 'Transport Canada, shipping document', url: 'https://tc.canada.ca/en/dangerous-goods/publications/shipping-document' }, service: 'dg_classification' },
+          { title: 'A 24-hour number', text: 'The document names a telephone number where technical information on the goods is available at once while they are in transport. It may be the number of an organisation that holds current and accurate information on them. The number of CANUTEC may be used only with its permission in writing.', src: { cite: 'TDG Regulations, section 3.5(1)(f) and (2)', url: 'https://tc.canada.ca/en/dangerous-goods/part-3' }, service: 'emergency_telephone' },
+        ],
+      },
+    ],
+    sdsHeading: 'The safety data sheet and the label for Canada',
+    sdsIntro:
+      'The Canadian and the US rules are close: Health Canada says that a single label and a single sheet can usually meet both. What Canada adds is French, a Canadian supplier, and some differences in classification and in the data that the sheet shows.',
+    sds: [
+      { title: 'Always in both languages', text: 'The information on the sheet and on the label is in English and French. The sheet is one bilingual document, or two parts, one in each language, that are always supplied together.', src: { cite: 'HPR, section 6.2(1) and (2)', url: WHMIS_GUIDE }, service: 'sds_translation' },
+      { title: 'The same identifiers on both', text: 'The product identifier and the supplier’s details on the sheet are identical to those on the label.', src: { cite: 'HPR, section 4.2', url: WHMIS_GUIDE }, service: 'label_artwork' },
+      { title: 'The sheet goes with the sale', text: 'Whoever sells a hazardous product to a workplace gives the buyer the sheet at the sale, on paper or in electronic form.', src: { cite: 'HPA, section 13(1)(a.1); guidance on Part 4 of the HPR', url: WHMIS_GUIDE } },
+      { title: 'Correct for the shipment at hand', text: 'The sheet has to be right on the day of the sale or the import. Significant new data may first go out as a separate written note: for up to 90 days with the sheet, and for up to 180 days with the label.', src: { cite: 'HPR, section 5.12; guidance, WHMIS overview', url: WHMIS_GUIDE }, service: 'sds_review' },
+      { title: 'An emergency number, which need not be Canadian', text: 'Section 1 of the sheet gives an emergency telephone number, with its hours, or says that there is none. If it is answered in neither English nor French, the sheet says that too. The number of CANUTEC may not be used here.', src: { cite: 'HPR, Schedule 1, item 1(e), with Health Canada’s discussion', url: WHMIS_GUIDE }, service: 'emergency_telephone' },
+      { title: 'Not misleading', text: 'It is prohibited to import a hazardous product with a label or a sheet that is false, misleading or likely to create a wrong impression.', src: { cite: 'HPA, section 14.2', url: WHMIS_GUIDE }, service: 'classification' },
+    ],
+    fees: {
+      heading: 'What the government charges for a notification',
+      sub: 'The fee depends on the schedule of the notification and on the notifier’s annual sales in Canada. A data sheet and a label are not filed, so WHMIS has no fee, except for a claim to keep an ingredient confidential. The provider’s own fee and any new tests come on top.',
+      columns: ['Notification, and the quantity a year', 'Sales up to CAD 13 million', '13 to 26 million', '26 to 40 million', 'Over 40 million'],
+      byTonnage: false,
+      bySize: true,
+      rows: [
+        { band: 'Schedule 4: over 100 kg, or 1,000 kg if on the NDSL', amounts: [51, 102, 187.75, 250.5] },
+        { band: 'Schedule 5: over 1,000 kg, or 10,000 kg if on the NDSL', amounts: [626, 1252, 1879, 2505] },
+        { band: 'Schedule 6: over 10,000 kg', amounts: [1096, 2192, 3288, 4384] },
+        { band: 'Schedule 9: polymers over 1,000 kg', amounts: [127.75, 313, 469.75, 626] },
+        { band: 'Schedules 10 and 11: other polymers over 10,000 kg', amounts: [1096, 2192, 3288, 4384] },
+      ],
+      srcNote: 'Fees from 1 April 2026 to 31 March 2027, in Canadian dollars.',
+      src: { cite: 'Environment and Climate Change Canada, fees table 2026-2027', url: NSN_FEES_TABLE },
+      notes: [
+        { text: 'The amounts follow the consumer price index and change every year on 1 April.', src: { cite: 'New substances notification fees', url: NSN_FEES } },
+        { text: 'Other services cost extra: a search of the confidential parts of the DSL and NDSL from CAD 63.75 to CAD 313, a masked name from CAD 187.75 to CAD 751.', src: { cite: 'Fees table 2026-2027', url: NSN_FEES_TABLE } },
+        { text: 'No fee is due for biochemicals, biopolymers and substances for research and development.', src: { cite: 'Guidance for the NSNR, section 1.5.3', url: NSN_GUIDE } },
+      ],
+    },
+    datesIntro: 'Dates that the sources above set, oldest first.',
+    dates: [
+      { date: '2022-12-15', region: 'CA', text: 'The amended Hazardous Products Regulations come into force, with a transition of three years.', src: { cite: 'Health Canada, amended HPR', url: CA_AMENDED } },
+      { date: '2025-12-14', region: 'CA', text: 'The transition ends. Classifications, sheets and labels follow the amended regulations.', src: { cite: 'Health Canada, amended HPR', url: CA_AMENDED } },
+      { date: '2026-06-30', region: 'CA', text: 'The Prohibition of Certain Toxic Substances Regulations, 2025 replace those of 2012.', src: { cite: 'Government of Canada, overview of the regulations', url: CA_PROHIBITION } },
+      { date: '2027-04-01', region: 'CA', text: 'New fees for the notification of new substances apply.', src: { cite: 'New substances notification fees', url: NSN_FEES } },
+      { date: '2027-11-19', region: 'CA', text: 'Until this day Health Canada puts the weight on helping suppliers to comply with the amended regulations; after it, the usual risk-based enforcement applies. It may act at any time before. The day is the US deadline for mixtures.', src: { cite: 'Health Canada, compliance and enforcement approach', url: CA_AMENDED } },
+    ],
+    faq: [
+      { q: 'Does Canada have an Only Representative?', a: 'Not for WHMIS: the act addresses the importer in Canada, and the supplier abroad has no duty under it. For a new substance a company abroad may be the notifier through a Canadian Agent, who has to be resident in Canada and cannot be the importer.' },
+      { q: 'Does the safety data sheet have to be in French?', a: 'Yes, in English and in French. Section 6.2 of the Hazardous Products Regulations asks for both languages on the sheet and on the label.' },
+      { q: 'Can I use my US safety data sheet in Canada?', a: 'It is a good start, because the two systems are aligned. It still needs French, the name, address and telephone number of the Canadian supplier, and a check of the differences in classification and content.' },
+      { q: 'Can my address abroad stand on the label?', a: 'Next to the Canadian one, yes. Alone only if the customer imports the product for its own workplace and keeps your sheet, or if the goods are labelled in Canada before they are used or sold.' },
+      { q: 'Is a substance on the US TSCA Inventory allowed in Canada?', a: 'That is not enough. The Domestic Substances List decides. A substance from the public part of the TSCA Inventory may stand on the Non-domestic Substances List, and then the notification starts at 1,000 kg a year in place of 100 kg.' },
+      { q: 'What applies below 100 kg a year?', a: 'No notification of a new substance under the NSNR. The data sheet and the label of a hazardous product do not depend on this quantity, and neither do the prohibitions.' },
+      { q: 'Is Health Canada enforcing the new rules already?', a: 'They are in force without a transition since 15 December 2025. Until 19 November 2027 Health Canada says that it focuses on promoting compliance, and keeps the right to act at any time.' },
+      { q: 'Can a foreign company be the importer of record?', a: 'Yes. It gets a business number from the Canada Revenue Agency and registers with customs (CBSA). It still needs a Canadian Agent for new substances, and a Canadian supplier on the label and the data sheet.' },
+    ],
+    faqNote: 'For the answers:',
+    faqSources: [
+      { cite: 'Health Canada, guidance on the WHMIS supplier requirements', url: WHMIS_GUIDE },
+      { cite: 'Guidance document for the New Substances Notification Regulations', url: NSN_GUIDE },
+      { cite: 'CBSA, set up your business to import', url: 'https://www.cbsa-asfc.gc.ca/import/guide-4-eng.html' },
+    ],
+    industries: [],
+    classifierFits: false,
+    tools: [
+      { href: '/ghs-label-maker/whmis-canada/', name: 'WHMIS label maker' },
+      { href: '/pictogram-selector/', name: 'pictogram selector' },
+      { href: '/p-statements/selector/', name: 'P-statement selector' },
+      { href: '/tools/ate-mixture-calculator/', name: 'ATE mixture calculator' },
+    ],
+    reading: [
+      { href: '/compliance/un-ghs/un-ghs-implementation-by-country/', name: 'GHS by country, with Canada' },
+      { href: '/compliance/sds/', name: 'safety data sheets' },
+      { href: '/compliance/osha-hcs/', name: 'the US standard next door' },
+    ],
+    otherRegimes: '',
+  },
 ]
 
 export const importRulesBySlug = (slug: string): ImportRules | undefined => IMPORT_RULES.find((r) => r.slug === slug)
@@ -688,6 +1066,8 @@ export function importRulesProblems(): string[] {
     for (const x of r.faqSources) if (!https(x)) out.push(`${r.slug}: a source of the questions is not a link`)
     r.fees.rows.forEach((f, i) => {
       if (f.amounts.some((v) => !(v > 0))) out.push(`${r.slug}: ${f.band}: an amount is missing`)
+      if (f.amounts.length !== r.fees.columns.length - 1) out.push(`${r.slug}: ${f.band}: ${f.amounts.length} amounts under ${r.fees.columns.length - 1} columns`)
+      if (r.fees.bySize && f.amounts.some((v, k) => k > 0 && v <= f.amounts[k - 1])) out.push(`${r.slug}: ${f.band}: the fee does not rise with the size of the company`)
       if (!r.fees.byTonnage) return
       if (f.amounts[1] >= f.amounts[0]) out.push(`${r.slug}: ${f.band}: the joint fee is not below the individual one`)
       if (i > 0 && f.amounts[0] <= r.fees.rows[i - 1].amounts[0]) out.push(`${r.slug}: ${f.band}: the fee does not rise with the tonnage`)

@@ -9257,14 +9257,14 @@ const CHECKS: Check[] = [
   {
     id: 'dir-import',
     group: 'Directory',
-    title: 'Import pages (s131-s133): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
+    title: 'Import pages (s131-s134): one page per market at or above the threshold; rows = live entries with a printable service for the regime of the market or, where its law has no representative, with paperwork services and a confirmed line that names the law, in directory order; every quoted line, office, statement, duty, fee and date equals the data and has its source; an adviser is never shown as a representative; ways in and links between the markets agree',
     run: async () => {
       const rows = await selectAll<{
         id: number; slug: string; category: string; state: string; tier: string; title: string; hq_country: string | null
         claimed_on: string | null; owner_confirmed_on: string | null; featured_until: string | null
       }>('directory_entries', 'id, slug, category, state, tier, title, hq_country, claimed_on, owner_confirmed_on, featured_until', (q) => q.order('id'))
       const rawFacts = await selectAll<any>(
-        'directory_facts', 'id, entry_id, kind, label, value, detail, evidence, confirmed, source_kind, provided_by, status', (q) => q.in('kind', ['service_scope', 'offices']).order('id'))
+        'directory_facts', 'id, entry_id, kind, label, value, detail, evidence, confirmed, source_kind, provided_by, status', (q) => q.in('kind', ['service_scope', 'offices', 'jurisdiction', 'regulation']).order('id'))
       const serviceFacts = rawFacts.filter((f) => f.kind === 'service_scope')
       const problems: string[] = []
       const SITE_URL = 'https://ghspictograms.com'
@@ -9321,6 +9321,12 @@ const CHECKS: Check[] = [
           if (office) offices++
           quoted += said.length
         })
+        // s134: where the law has no Only Representative, nobody is shown as one and every row names a law of the market.
+        if (page.law) {
+          if (want.some((r) => r.acts)) problems.push(`${rel}: a representative on the page of a market without one`)
+          for (const words of ['act as Only Representative', 'providers say they act as one', 'With an Only Representative']) if (html.includes(words)) problems.push(`${rel}: the page says «${words}», its law has no representative`)
+          for (const w of want) if (!w.said.length) problems.push(`${rel}: entry #${w.entry.id} names no law`)
+        }
         const market = new Set(page.market)
         const outside = want.filter((r) => (r.entry as any).hq_country && !market.has((r.entry as any).hq_country)).length
         const flags = (html.match(/data-imp-outside(?=[\s>])/g) ?? []).length
@@ -9340,6 +9346,8 @@ const CHECKS: Check[] = [
           for (const [code, k] of [['only_representative', want.filter((r) => r.acts).length], ['registration_dossiers', want.filter((r) => r.registers).length]] as const) {
             for (const m of html.matchAll(new RegExp(`data-imp-svc="${code}"[^>]*><strong[^>]*>(\\d+)<`, 'g'))) if (Number(m[1]) !== k) problems.push(`${rel}: a card counts ${m[1]} providers for ${code}, the regime gives ${k}`)
           }
+          const naming = want.filter((r) => r.said.some((x) => x.service === 'law_chemicals')).length
+          for (const m of html.matchAll(/data-imp-svc="law_chemicals"[^>]*><strong[^>]*>(\d+)</g)) if (Number(m[1]) !== naming) problems.push(`${rel}: a card counts ${m[1]} providers that name the law on chemicals, the database gives ${naming}`)
           if (count(/\sdata-imp-route(?=[\s>])/g) !== rules.routes.length) problems.push(`${rel}: the ways into the market differ from the data`)
           if (count(/\sdata-imp-duty(?=[\s>])/g) !== rules.duties.length) problems.push(`${rel}: the table of duties differs from the data`)
           if (count(/\sdata-imp-date="\d{4}-\d{2}-\d{2}"/g) !== rules.dates.length) problems.push(`${rel}: the dates differ from the data`)
@@ -9351,7 +9359,7 @@ const CHECKS: Check[] = [
         // The other markets are linked from this one.
         for (const o of built) if (o.page.slug !== page.slug && !html.includes(`href="${dirImportHref(o.page.slug)}" data-dir-cta="import-other"`)) problems.push(`${rel}: no link to ${o.page.slug}`)
 
-        // Ways in: header and footer of every page, the directory home and the subsection of representatives.
+        // Ways in: header and footer of every page, the directory home and the subsection that the market belongs to.
         let missing = 0
         let seen = 0
         for (const { html: p } of allPages()) {
@@ -9362,9 +9370,12 @@ const CHECKS: Check[] = [
         if (missing) problems.push(`${missing} pages without a link to ${href} in the header or the footer`)
         const home = readPage('directory/index.html') ?? ''
         if (!home.includes(`data-dir-hub-import="${page.slug}"`)) problems.push(`directory home: no card of ${page.slug}`)
-        const sub = readPage(`directory/${DIR_SUB_PARENT}/registration-or-pcn/index.html`) ?? ''
-        if (!sub.includes(`data-dir-sub-import="${page.slug}"`)) problems.push(`registration-or-pcn: no link to ${page.slug}`)
-        summary.push(`${page.slug}: ${want.length} providers, ${want.filter((r) => r.acts).length} representatives, ${quoted} lines with their source, ${outside} head offices outside the market, ${offices} of them with an office inside, requirements read ${rules?.checked ?? '-'}; linked from ${seen} pages`)
+        for (const at of ['registration-or-pcn', 'sds-authoring-north-america']) {
+          const sub = readPage(`directory/${DIR_SUB_PARENT}/${at}/index.html`) ?? ''
+          const has = sub.includes(`data-dir-sub-import="${page.slug}"`)
+          if (has !== (page.sub === at)) problems.push(`${at}: ${has ? 'a link to' : 'no link to'} ${page.slug}`)
+        }
+        summary.push(`${page.slug}: ${want.length} providers, ${page.law ? 'no representative in its law' : `${want.filter((r) => r.acts).length} representatives`}, ${quoted} lines with their source, ${outside} head offices outside the market, ${offices} of them with an office inside, requirements read ${rules?.checked ?? '-'}; linked from ${seen} pages`)
       }
       return {
         id: 'dir-import', group: 'Directory', ok: problems.length === 0,

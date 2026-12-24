@@ -171,7 +171,7 @@ const jsonLd = {
             <h3 class="hub-h2" id="g-imports">By the market you sell into <span class="dir-cat-n">{imports.length}</span></h3>
             <p class="dir-group-rule">
               For manufacturers outside a market and for their first importers there: the rules at import, each with its article,
-              and the providers that can act for you, in their own words.
+              and the providers that can act for you or prepare the papers, in their own words.
             </p>
           </div>
           <div class="hub-cards">
@@ -180,7 +180,7 @@ const jsonLd = {
                 <p class="tag">Market entry</p>
                 <h3>{i.short}</h3>
                 <p class="copy">{i.hubText}</p>
-                <p class="dir-cat-n">{i.n} providers · {i.acts} representatives</p>
+                <p class="dir-cat-n">{i.n} providers{i.acts > 0 && ` · ${i.acts} representatives`}</p>
               </a>
             ))}
           </div>

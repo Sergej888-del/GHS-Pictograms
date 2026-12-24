@@ -1,6 +1,6 @@
 /**
  * src/lib/directoryImport.ts — import pages of the directory: /directory/import-eu/ (s131), /directory/import-gb/ (s132),
- * /directory/import-tr/ (s133).
+ * /directory/import-tr/ (s133), /directory/import-us/ and /directory/import-ca/ (s134).
  *
  * The reader is a company OUTSIDE the market (or its first importer inside it): "I make a chemical in Türkiye, India or
  * the United States - who can act for me in the EU, and what does the law ask for". One page per MARKET, not one per
@@ -27,15 +27,41 @@
  *      cannot act there: a group may act through another company. The page says so, and nothing is rated. Where the
  *      provider's own website states an office inside the market (an `offices` fact), marketOffice() prints that too.
  *   7. The requirements live in directoryImportRules.ts: each statement was read in its primary source.
+ *   8. MARKETS WITHOUT A REPRESENTATIVE (s134: the United States, Canada). Their law has no Only Representative, so there
+ *      is nothing to select by rule 1. A page with `law` lists the providers whose own websites (a) sell one of
+ *      DOCUMENT_SERVICES or a registration for the regime of the page, and (b) name the law of the market: a confirmed
+ *      `regulation` fact, or a confirmed `jurisdiction` fact with the country in its codes. Both are facts about the
+ *      vendor's words. The page never says that such a provider represents anybody, and `acts` is false for all of them.
  */
 import { DIRECTORY_BASE, printable, type DirectoryEntry, type DirectoryFact } from './directoryModel'
 import { EEA_EXTRA, EU_MEMBERS } from './directoryGeo'
 import { codeLabel } from './directoryVocab'
 
+/** Rule 8. What a vendor's website has to name to stand on the page of a market without an Only Representative. */
+export interface ImportLaw {
+  /** Country code in `detail` of a jurisdiction fact. */
+  country: string
+  /** The law on classification, labels and data sheets at work: values of `regulation` facts, and the words by which a
+   *  quoted line names it. A line that names only the country gets the chip `market` and not the name of the law. */
+  workplace: { name: string; regulation: RegExp; words: RegExp }
+  /** «Names the US»: the chip of a line that names the country and no law. */
+  market: string
+  /** The law on chemicals, matched in `regulation` and in `jurisdiction` values; `code` = its code in `label` of a
+   *  `regulation` fact. Null where no vendor names it. */
+  chemicals: { name: string; code: string; value: RegExp } | null
+  /** Jurisdiction values that name the country for another law, such as consumer product labels. */
+  otherLaw: RegExp | null
+}
+
 export interface ImportPage {
   slug: string
-  /** Regime code of directoryNumbers.SERVICE_REGIMES that makes the page. */
-  regime: string
+  /** Regime code of directoryNumbers.SERVICE_REGIMES: it makes the page, or counts registrations on a page with `law`.
+   *  Null where the vocabulary has no regime for the market. */
+  regime: string | null
+  /** Set for a market whose law has no Only Representative (rule 8). */
+  law?: ImportLaw
+  /** The subsection of services that links to the page. */
+  sub: 'registration-or-pcn' | 'sds-authoring-north-america'
   /** The regime, the place and the authority as the text names them. */
   regimeName: string
   place: string
@@ -54,21 +80,23 @@ export interface ImportPage {
   market: readonly string[]
   /** Services that the rest of the import work needs in this market: the "Also states" column (codes of ALSO_SHORT). */
   also: readonly string[]
-  /** The card on the directory home and the line on the subsection of representatives. */
+  /** The card on the directory home and the line on the subsection. `n` = providers, `acts` = representatives. */
   hubText: string
   subAsk: string
-  subText: (acts: number) => string
+  subText: (acts: number, n: number) => string
 }
 
 export const IMPORT_MIN_ENTRIES = 8
 export const importHref = (slug: string) => `${DIRECTORY_BASE}${slug}/`
 /** One spelling of an amount for the page and for the guard. */
-export const importMoney = (page: Pick<ImportPage, 'currency'>, v: number) => `${page.currency}${v.toLocaleString('en-US')}`
+export const importMoney = (page: Pick<ImportPage, 'currency'>, v: number) =>
+  `${page.currency}${v.toLocaleString('en-US', Number.isInteger(v) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 export const IMPORT_PAGES: readonly ImportPage[] = [
   {
     slug: 'import-eu',
     regime: 'eu_reach',
+    sub: 'registration-or-pcn',
     regimeName: 'EU REACH',
     place: 'the EU',
     authority: 'ECHA',
@@ -90,6 +118,7 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     // that is the word people type; the page says at once what it covers.
     slug: 'import-gb',
     regime: 'uk_reach',
+    sub: 'registration-or-pcn',
     regimeName: 'UK REACH',
     place: 'Great Britain',
     authority: 'HSE',
@@ -111,6 +140,7 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     // s133. The text says Türkiye, the title says Turkey: that is the word people type, and the one of the country lists.
     slug: 'import-tr',
     regime: 'tr_kkdik',
+    sub: 'registration-or-pcn',
     regimeName: 'KKDIK',
     place: 'Türkiye',
     authority: 'Ministry',
@@ -127,11 +157,71 @@ export const IMPORT_PAGES: readonly ImportPage[] = [
     subAsk: 'Selling into Türkiye?',
     subText: (acts) => `Who carries which duty, what the Ministry charges, and all ${acts} providers that act as Only Representative there`,
   },
+  {
+    // s134. No Only Representative in either act: see rule 8. The importer carries the duties.
+    slug: 'import-us',
+    regime: 'us_tsca',
+    law: {
+      country: 'US',
+      workplace: { name: 'HazCom', regulation: /^(?:29 CFR 1910\.1200|OSHA HCS \d{4})$/, words: /OSHA|Haz ?Com|\bHCS\b|Hazard Commun|1910\.1200/i },
+      market: 'the US',
+      chemicals: { name: 'TSCA', code: 'us_tsca', value: /\bTSCA\b/ },
+      otherLaw: /\bFHSA\b/,
+    },
+    sub: 'sds-authoring-north-america',
+    regimeName: 'HazCom and TSCA',
+    place: 'the United States',
+    authority: 'EPA',
+    currency: '$',
+    outsideLabel: 'outside the US',
+    short: 'Importing into the United States',
+    h1: 'Importing chemicals into the United States: TSCA, HazCom, and who prepares the papers',
+    title: 'Importing Chemicals into the US: TSCA, HazCom & SDS Help',
+    description:
+      'What TSCA and OSHA HazCom ask for before a chemical enters the US: import certification, new substances, US address, SDS, EPA fees, and who can help.',
+    market: ['US'],
+    also: ['sds_authoring', 'sds_review', 'sds_translation', 'classification', 'label_artwork', 'dg_classification', 'emergency_telephone', 'toxicology_assessment', 'us_pesticide_registration', 'regulatory_monitoring'],
+    hubText: 'No Only Representative here: the importer signs the TSCA certification and stands on the label with a US address. The rules, the EPA fees, the HazCom dates to 2028, and who writes the data sheet.',
+    subAsk: 'Selling into the United States?',
+    subText: (_acts, n) => `Who carries which duty, what EPA charges, and ${n} providers for the papers, in their own words`,
+  },
+  {
+    // s134. WHMIS (HPA and HPR) and the new substances rules of CEPA. No vendor names CEPA with a confirmed fact yet.
+    slug: 'import-ca',
+    regime: null,
+    law: {
+      country: 'CA',
+      workplace: { name: 'WHMIS', regulation: /^(?:WHMIS \d{4}|Hazardous Products Regulations)$/, words: /WHMIS|WHIMIS|Hazardous Products|\bHPR/i },
+      market: 'Canada',
+      chemicals: null,
+      otherLaw: /\bCEPA\b/,
+    },
+    sub: 'sds-authoring-north-america',
+    regimeName: 'WHMIS',
+    place: 'Canada',
+    authority: 'Government',
+    currency: 'CAD ',
+    outsideLabel: 'outside Canada',
+    short: 'Importing into Canada',
+    h1: 'Importing chemicals into Canada: WHMIS, new substances, and who prepares the papers',
+    title: 'Importing Chemicals into Canada: WHMIS, NSNR & SDS Help',
+    description:
+      'What WHMIS and the new substances rules ask for before a chemical enters Canada: bilingual SDS and label, Canadian supplier, notification, fees, help.',
+    market: ['CA'],
+    also: ['sds_authoring', 'sds_review', 'sds_translation', 'classification', 'label_artwork', 'dg_classification', 'emergency_telephone', 'toxicology_assessment', 'regulatory_monitoring'],
+    hubText: 'A data sheet and a label in English and French before the goods cross the border, a Canadian name on both, and a notification for every substance that is new to Canada.',
+    subAsk: 'Selling into Canada?',
+    subText: (_acts, n) => `Who carries which duty, what a notification costs, and ${n} providers for the papers, in their own words`,
+  },
 ]
 
 /** The services that put a provider on an import page, in the order the page prints them. */
 export const IMPORT_SERVICES = ['only_representative', 'or_appointment_support', 'registration_dossiers'] as const
-export type ImportService = (typeof IMPORT_SERVICES)[number]
+/** Rule 8 (a): work on the papers of the import. One of them, or a registration for the regime, is needed. */
+export const DOCUMENT_SERVICES = ['sds_authoring', 'sds_review', 'sds_translation', 'classification', 'label_artwork'] as const
+/** What a line of a row states: a service for the regime, or a law that the vendor's website names (rule 8). */
+export type ImportService = (typeof IMPORT_SERVICES)[number] | 'law_workplace' | 'law_market' | 'law_chemicals'
+const LINE_ORDER: readonly ImportService[] = [...IMPORT_SERVICES, 'law_workplace', 'law_market', 'law_chemicals']
 
 /** Short names of the "Also states" column; the full label of the vocabulary is the title of the chip. */
 export const ALSO_SHORT: Readonly<Record<string, string>> = {
@@ -146,6 +236,10 @@ export const ALSO_SHORT: Readonly<Record<string, string>> = {
   ufi_generation: 'UFI',
   scip_notification: 'SCIP',
   regulatory_monitoring: 'Monitoring',
+  dg_classification: 'Dangerous goods',
+  emergency_telephone: 'Emergency phone',
+  toxicology_assessment: 'Toxicology',
+  us_pesticide_registration: 'FIFRA',
 }
 
 type EntryRow = Pick<DirectoryEntry, 'id' | 'state'>
@@ -157,7 +251,7 @@ type FactRow = Pick<DirectoryFact, 'id' | 'entry_id' | 'kind' | 'value' | 'detai
 export const serviceIs = (value: string, code: string): boolean => value === code || value === codeLabel('service_scope', code)
 export const regimesOf = (f: Pick<DirectoryFact, 'detail'>): string[] => (f.detail ?? '').split(',').map((c) => c.trim()).filter(Boolean)
 
-const serviceOf = (value: string): ImportService | null => IMPORT_SERVICES.find((c) => serviceIs(value, c)) ?? null
+const serviceOf = (value: string): (typeof IMPORT_SERVICES)[number] | null => IMPORT_SERVICES.find((c) => serviceIs(value, c)) ?? null
 
 /** Rule 5. `other` names a different regime; `own` names this one, its place or its authority, or a bare "REACH". */
 const QUOTE_RULES: Readonly<Record<string, { other: RegExp; own: RegExp }>> = {
@@ -175,11 +269,23 @@ const QUOTE_RULES: Readonly<Record<string, { other: RegExp; own: RegExp }>> = {
     own: /\bKKD[Iİ]K\b|\bSEA\b|\bKKS\b|\bMBDF\b|\bT[uü]rk|\bTurchia\b/i,
   },
 }
+/** Rule 8: the words are printed only if they name the market or its law, and say more than the chip in front of them. */
+const LAW_WORDS: Readonly<Record<string, RegExp>> = {
+  US: /\b(?:US|USA|U\.S\.A?\.?|United States|Verenigde Staten|North America|OSHA|Haz ?Com|HCS|Hazard Commun|TSCA|Toxic Substances|1910\.1200)/i,
+  CA: /\b(?:Canad|Kanada|North America|WHMIS|WHIMIS|Hazardous Products|HPR)/i,
+}
+const BARE_NAME = /^\W*(?:OSHA|WHMIS|TSCA|HCS|US|USA|Canada|(?:29 CFR )?1910\.1200)\W*$/i
+
 /** False when the quoted words name only another regime. A page whose regime has no rule here does not build. */
-export function quoteFits(regime: string, evidence: string | null | undefined): boolean {
+export function quoteFits(page: Pick<ImportPage, 'regime' | 'law'>, evidence: string | null | undefined): boolean {
   if (!evidence) return false
-  const rule = QUOTE_RULES[regime]
-  if (!rule) throw new Error(`directoryImport: no quote rule for the regime ${regime}`)
+  if (page.law) {
+    const words = LAW_WORDS[page.law.country]
+    if (!words) throw new Error(`directoryImport: no words of the law for ${page.law.country}`)
+    return words.test(evidence) && !BARE_NAME.test(evidence)
+  }
+  const rule = QUOTE_RULES[page.regime ?? '']
+  if (!rule) throw new Error(`directoryImport: no quote rule for the regime ${page.regime}`)
   const rest = evidence.replace(rule.other, '')
   return rest === evidence || rule.own.test(rest)
 }
@@ -202,7 +308,7 @@ export function marketOffice<F extends FactRow>(page: ImportPage, hq: string | n
 
 export interface ImportRow<E, F> {
   entry: E
-  /** Printable service facts of the page's regime, in the order of IMPORT_SERVICES. */
+  /** The facts that put the provider on the page, in the order of LINE_ORDER. */
   said: { fact: F; service: ImportService }[]
   /** States that it acts as Only Representative for the regime. */
   acts: boolean
@@ -210,18 +316,67 @@ export interface ImportRow<E, F> {
   registers: boolean
 }
 
-/** Live entries that state one of the services for the regime of the page, in the order the entries came in. */
-export function importRows<E extends EntryRow, F extends FactRow>(page: ImportPage, entries: readonly E[], facts: readonly F[]): ImportRow<E, F>[] {
-  const byEntry = new Map<number, { fact: F; service: ImportService }[]>()
+/**
+ * Rule 8. One line on work for the market and one on the law on chemicals. Of several facts the line takes the one that
+ * names the law of the workplace, then the one whose words can be printed and say most, then the lowest id.
+ * ⚠ A `regulation` fact «TSCA» is a sector act of vocabulary v2.2, collected for the report only (Sergej, 2026-12-06), so
+ *   printable() refuses it here too. If that changes, the lines and the counts of the page follow by themselves.
+ */
+function lawLines<F extends FactRow>(page: ImportPage, law: ImportLaw, facts: readonly F[]): Map<number, { fact: F; service: ImportService }[]> {
+  const sells = new Set<number>()
+  const best = new Map<string, { entry: number; fact: F; service: ImportService }>()
+  const better = (a: F, b: F) => {
+    const score = (f: F) =>
+      (law.workplace.words.test(f.evidence ?? '') ? 10000 : 0) + (quoteFits(page, f.evidence) ? 1000 + Math.min((f.evidence ?? '').length, 900) : 0)
+    return score(a) - score(b) || b.id - a.id
+  }
+  const take = (fact: F, service: ImportService) => {
+    const key = `${fact.entry_id}|${service}`
+    const had = best.get(key)
+    if (!had || better(fact, had.fact) > 0) best.set(key, { entry: fact.entry_id, fact, service })
+  }
   for (const fact of facts) {
-    if (fact.kind !== 'service_scope' || !printable(fact) || !regimesOf(fact).includes(page.regime)) continue
+    // `jurisdiction` prints on a card without the check; here only a confirmed line counts, whatever its kind.
+    if (fact.confirmed !== true || !printable(fact)) continue
+    if (fact.kind === 'service_scope') {
+      if (DOCUMENT_SERVICES.some((c) => serviceIs(fact.value, c))) sells.add(fact.entry_id)
+      if (page.regime && serviceIs(fact.value, 'registration_dossiers') && regimesOf(fact).includes(page.regime)) {
+        sells.add(fact.entry_id)
+        take(fact, 'registration_dossiers')
+      }
+    } else if (fact.kind === 'regulation') {
+      if (law.workplace.regulation.test(fact.value)) take(fact, 'law_workplace')
+      else if (law.chemicals?.value.test(fact.value)) take(fact, 'law_chemicals')
+    } else if (fact.kind === 'jurisdiction' && regimesOf(fact).includes(law.country)) {
+      if (law.chemicals?.value.test(fact.value)) take(fact, 'law_chemicals')
+      else if (!law.otherLaw?.test(fact.value)) take(fact, 'law_workplace')
+    }
+  }
+  const out = new Map<number, { fact: F; service: ImportService }[]>()
+  for (const { entry, fact, service: kept } of best.values()) {
+    if (!sells.has(entry)) continue
+    // A registration under the law on chemicals names that law already.
+    if (kept === 'law_chemicals' && best.has(`${entry}|registration_dossiers`)) continue
+    const service = kept === 'law_workplace' && !law.workplace.words.test(fact.evidence ?? '') ? 'law_market' : kept
+    const list = out.get(entry)
+    if (list) list.push({ fact, service })
+    else out.set(entry, [{ fact, service }])
+  }
+  return out
+}
+
+/** Live entries that state one of the services for the regime of the page (or, with `law`, rule 8), in the order given. */
+export function importRows<E extends EntryRow, F extends FactRow>(page: ImportPage, entries: readonly E[], facts: readonly F[]): ImportRow<E, F>[] {
+  const byEntry = page.law ? lawLines(page, page.law, facts) : new Map<number, { fact: F; service: ImportService }[]>()
+  for (const fact of page.law || !page.regime ? [] : facts) {
+    if (fact.kind !== 'service_scope' || !printable(fact) || !regimesOf(fact).includes(page.regime!)) continue
     const service = serviceOf(fact.value)
     if (!service) continue
     const list = byEntry.get(fact.entry_id)
     if (list) list.push({ fact, service })
     else byEntry.set(fact.entry_id, [{ fact, service }])
   }
-  const rank = (s: ImportService) => IMPORT_SERVICES.indexOf(s)
+  const rank = (s: ImportService) => LINE_ORDER.indexOf(s)
   const rows: ImportRow<E, F>[] = []
   for (const entry of entries) {
     if (entry.state !== 'live') continue

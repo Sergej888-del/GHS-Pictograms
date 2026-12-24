@@ -6,7 +6,11 @@
 // Selection, names and navigation texts: src/lib/directoryImport.ts. Requirements and every sentence that names the law
 // of one market: src/lib/directoryImportRules.ts. Nothing about one market is written in this file.
 //
-// Who stands here: live entries whose own website states Only Representative, support with the appointment of one, or
+// Markets without an Only Representative (s134: the United States, Canada) have `page.law`; the few sentences that differ
+// for them are chosen by `law` below. There a provider stands on the page because it does the paperwork of the import and
+// names the law of the market (rule 8 of directoryImport.ts), and nothing says that it represents anybody.
+//
+// Who stands here otherwise: live entries whose own website states Only Representative, support with the appointment of one, or
 // registration dossiers FOR THE REGIME OF THE PAGE (a confirmed, printable `service_scope` fact with that regime). Each
 // row quotes the vendor's own words with a link to the page they were read on. Order is orderEntries; ORDER_NOTE is
 // printed verbatim. Nothing is rated, and the country of the head office is a fact, not a verdict.
@@ -40,6 +44,7 @@ const built = builtImports(orderEntries(entries.filter((e) => e.state === 'live'
 const mine = built.find((x) => x.page.slug === SLUG)
 if (!mine) throw new Error(`directory: import page ${SLUG} has fewer than ${IMPORT_MIN_ENTRIES} entries`)
 const { page } = mine
+const law = page.law ?? null
 const aRegime = `${page.regimeName.startsWith('EU') ? 'an' : 'a'} ${page.regimeName}`
 const others = built.filter((x) => x.page.slug !== SLUG).map((x) => x.page)
 const rules = importRulesBySlug(SLUG)
@@ -73,27 +78,50 @@ const outsideNames = [...new Set(outside.map((r) => countryName(r.entry.hq_count
 const outsideActing = outside.filter((r) => r.acts).length
 const outsideOffice = outside.filter((r) => r.office)
 const listOf = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
-const ARTICLE = new Set(['GB', 'NL'])
+const ARTICLE = new Set(['GB', 'NL', 'US'])
 const officeIn = (countries: readonly string[]) => listOf(countries.map((c) => `${ARTICLE.has(c) ? 'the ' : ''}${countryName(c) ?? c}`))
 const ROLE: Record<ImportService, string> = {
   only_representative: 'Only Representative',
   or_appointment_support: 'Supports the appointment',
-  registration_dossiers: 'Registration dossiers',
+  registration_dossiers: law ? `${law.chemicals?.name ?? ''} registration`.trim() : 'Registration dossiers',
+  law_workplace: `Names ${law?.workplace.name ?? ''}`,
+  law_market: `Names ${law?.market ?? ''}`,
+  law_chemicals: `Names ${law?.chemicals?.name ?? ''}`,
 }
+/** Rows with a line of one kind: how many name the law on workplaces or the law on chemicals. The second is counted only
+ *  while the facts that name it may be printed: a number that leaves most of them out would mislead. */
+const naming = (code: ImportService) => rows.filter((r) => r.said.some((x) => x.service === code)).length
+const chemicalsPrinted = !!law?.chemicals && printable({ kind: 'regulation', label: law.chemicals.code, value: law.chemicals.name, confirmed: true, source_kind: null })
+/** An evidence string can stop inside a bracket. The dots say that the vendor's sentence goes on. */
+const quoted = (e: string | null) => (e && (e.match(/\(/g) ?? []).length > (e.match(/\)/g) ?? []).length ? `${e} …` : e)
 
 const serviceCount = (code?: string) => {
   if (!code) return null
+  // s134: a rule of the law on chemicals counts the providers that name this law.
+  if (code === 'law_chemicals') {
+    const k = chemicalsPrinted ? naming('law_chemicals') : 0
+    return k > 0 ? { k, label: law?.chemicals?.name ?? '', names: true } : null
+  }
   const label = codeLabel('service_scope', code)
   if (!label) throw new Error(`directory: import rules name the service code ${code}, which is not in the vocabulary`)
   // The three services of the page are counted for its own regime only: a provider that represents under another regime
   // alone states "Only Representative" too, and would inflate the number next to a rule of this market.
   const forRegime = (IMPORT_SERVICES as readonly string[]).includes(code)
   const k = rows.filter((r) => (forRegime ? r.said.some((x) => x.service === code) : states(r, code))).length
-  return k > 0 ? { k, label } : null
+  return k > 0 ? { k, label, names: false } : null
 }
+const svcWords = (sc: { label: string; names: boolean }) => (sc.names ? `providers here name ${sc.label} on their websites` : `providers here state: ${sc.label}`)
 const numbers = [
-  { n, label: `providers state ${aRegime} service` },
-  { n: acting, label: 'act as Only Representative' },
+  ...(law
+    ? [
+        { n, label: `providers for the papers of an import into ${page.place}` },
+        { n: naming('law_workplace'), label: `name ${law.workplace.name} in their own words` },
+        { n: chemicalsPrinted ? naming('law_chemicals') : 0, label: `name ${law.chemicals?.name ?? ''}` },
+      ]
+    : [
+        { n, label: `providers state ${aRegime} service` },
+        { n: acting, label: 'act as Only Representative' },
+      ]),
   { n: rules.hqNumber.count === 'countries' ? marketCountries : rows.filter(inMarket).length, label: rules.hqNumber.label },
   ...rules.numbers.map((x) => ({ n: serviceCount(x.service)?.k ?? 0, label: x.label })),
 ].filter((x) => x.n > 0)
@@ -125,6 +153,12 @@ const menu = [
   { id: 'dates', label: 'Dates', n: ruleDates.length },
   { id: 'questions', label: 'Questions', n: rules.faq.length },
 ]
+
+const duty = rules.dutyWords ?? {
+  heading: 'What an Only Representative takes over, and what stays with the importer',
+  without: 'Without a representative', withOr: 'With an Only Representative', moves: 'Moves', stays: 'Stays',
+}
+if (law && !rules.dutyWords) throw new Error(`directory: import page ${SLUG} has no words for its table of duties`)
 
 const lastVerified = rows.map((r) => r.entry.last_verified).sort().at(-1) ?? null
 const canonical = `${SITE}${importHref(SLUG)}`
@@ -206,23 +240,23 @@ const faqLd = {
               <p class="dir-rule-text">{x.text}</p>
               <div class="dir-rule-foot">
                 <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
-                {sc && <a class="dir-rule-tool" href="#providers">{x.service === 'only_representative' ? `${acting} providers say they act as one` : `${rows.filter((r) => r.registers).length} providers state registration dossiers`} →</a>}
+                {sc && <a class="dir-rule-tool" href="#providers">{law ? `${sc.k} ${svcWords(sc)}` : x.service === 'only_representative' ? `${acting} providers say they act as one` : `${rows.filter((r) => r.registers).length} providers state registration dossiers`} →</a>}
               </div>
             </li>
           )
         })}
       </ol>
 
-      <h3 class="dir-imp-h3">What an Only Representative takes over, and what stays with the importer</h3>
+      <h3 class="dir-imp-h3">{duty.heading}</h3>
       <div class="dir-table-wrap">
         <table class="dir-table dir-table-duty" data-imp-duties={rules.duties.length}>
-          <thead><tr><th>Duty</th><th>Without a representative</th><th>With an Only Representative</th><th>Source</th></tr></thead>
+          <thead><tr><th>Duty</th><th>{duty.without}</th><th>{duty.withOr}</th><th>Source</th></tr></thead>
           <tbody>
             {rules.duties.map((d) => (
               <tr class={d.moves === null ? 'is-none' : d.moves ? 'is-moved' : 'is-stays'} data-imp-duty>
                 <td class="c-duty">{d.duty}</td>
                 <td>{d.without}</td>
-                <td class="c-or"><span class="dir-imp-move">{d.moves === null ? 'No duty' : d.moves ? 'Moves' : 'Stays'}</span>{d.withOr}</td>
+                <td class="c-or"><span class="dir-imp-move">{d.moves === null ? 'No duty' : d.moves ? duty.moves : duty.stays}</span>{d.withOr}</td>
                 <td><a class="dir-src" href={d.src.url} rel="noopener" target="_blank">{d.src.cite}</a></td>
               </tr>
             ))}
@@ -236,14 +270,15 @@ const faqLd = {
   <section class="hub-sec-a" id="providers">
     <div class="hub-wrap">
       <p class="hub-eyebrow">02 · Providers</p>
-      <h2 class="hub-h2">{n} providers that state {aRegime} service</h2>
+      <h2 class="hub-h2">{law ? `${n} providers that name ${page.place} or its law, and prepare SDS, labels or classifications` : `${n} providers that state ${aRegime} service`}</h2>
       <ul class="dir-ind-nums" data-imp-numbers>
         {numbers.map((x) => <li><strong>{x.n}</strong><span>{x.label}</span></li>)}
       </ul>
       <p class="hub-sub">
         <span data-dir-order-note>{ORDER_NOTE}</span> The quoted words are the vendor’s own, with the page we read them on; open a
-        name for the full card with the source of every line. To see representatives only, choose the service “Only
-        Representative” and the regime “{SERVICE_REGIMES[page.regime]}”.
+        name for the full card with the source of every line. {law
+          ? 'To narrow the list, choose a service, for example “SDS translation”, or a country where the provider is based.'
+          : `To see representatives only, choose the service “Only Representative” and the regime “${SERVICE_REGIMES[page.regime ?? '']}”.`}
       </p>
 
       <DirectoryFilters total={n} hq={hqOpts} ops={opsOpts} opsStated={opsStated} services={svcOpts.services} regimes={svcOpts.regimes} svcStated={n} />
@@ -251,7 +286,7 @@ const faqLd = {
       <div class="dir-table-wrap">
         <table class="dir-table dir-table-all dir-table-ind dir-table-imp" data-imp-table={SLUG}>
           <thead>
-            <tr><th class="c-cmp">Compare</th><th>Name</th><th>Based in</th><th>For {page.regimeName}, in the vendor’s words</th><th>Also states</th><th>Website</th></tr>
+            <tr><th class="c-cmp">Compare</th><th>Name</th><th>Based in</th><th>{law ? 'The law or market it names' : `For ${page.regimeName}`}, in the vendor’s words</th><th>{law ? 'What it offers' : 'Also states'}</th><th>Website</th></tr>
           </thead>
           <tbody>
             {rows.map((r, i) => {
@@ -294,7 +329,7 @@ const faqLd = {
                     {r.said.map(({ fact, service }) => (
                       <span class="dir-ind-said" data-imp-said={fact.id}>
                         <span class={`dir-imp-role is-${service === 'only_representative' ? 'or' : 'other'}`}>{ROLE[service]}</span>
-                        {quoteFits(page.regime, fact.evidence) && <>“{fact.evidence}”</>}<a class="dir-src" href={fact.source_url} rel="nofollow noopener" target="_blank">source</a>
+                        {quoteFits(page, fact.evidence) && <>“{quoted(fact.evidence)}”</>}<a class="dir-src" href={fact.source_url} rel="nofollow noopener" target="_blank">source</a>
                       </span>
                     ))}
                   </td>
@@ -322,8 +357,9 @@ const faqLd = {
       </p>
       {outside.length > 0 && (
         <p class="hub-note" data-imp-outside-note={outside.length}>
-          <strong>{outside.length} of the {n} have their head office {page.outsideLabel}</strong> ({outsideNames.join(', ')}),
-          and {outsideActing} of them say that they act as Only Representative. {rules.outsideNote}
+          <strong>{outside.length} of the {n} have their head office {page.outsideLabel}</strong> ({outsideNames.join(', ')}){law
+            ? '. '
+            : `, and ${outsideActing} of them say that they act as Only Representative. `}{rules.outsideNote}{' '}
           {outsideOffice.length > 0
             ? `Under the country of the head office the table prints an office in ${page.place} where the provider’s own website states one: ${outsideOffice.length} of the ${outside.length} do.`
             : 'The table prints the country of the head office and nothing more.'}
@@ -357,7 +393,7 @@ const faqLd = {
                   <p class="dir-rule-text">{x.text}</p>
                   <div class="dir-rule-foot">
                     <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
-                    {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} providers here state: {c.sc.label}</span>}
+                    {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} {svcWords(c.sc)}</span>}
                     {c.kind.tool && <a class="dir-rule-tool" href={c.kind.href}>Free tool: {c.kind.tool} →</a>}
                   </div>
                 </li>
@@ -394,7 +430,7 @@ const faqLd = {
               <p class="dir-rule-text">{x.text}</p>
               <div class="dir-rule-foot">
                 <a href={x.src.url} rel="noopener" target="_blank" data-ind-rule-src>{x.src.cite}</a>
-                {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} providers here state: {c.sc.label}</span>}
+                {c.sc && <span class="dir-rule-svc" data-imp-svc={x.service}><strong>{c.sc.k}</strong> of {n} {svcWords(c.sc)}</span>}
               </div>
             </li>
           )
@@ -418,14 +454,14 @@ const faqLd = {
       <p class="hub-eyebrow">05 · {page.authority} fees</p>
       <h2 class="hub-h2">{rules.fees.heading}</h2>
       <p class="hub-sub">{rules.fees.sub}</p>
-      <div class="dir-table-wrap dir-imp-fees">
+      <div class:list={['dir-table-wrap', 'dir-imp-fees', rules.fees.columns.length > 3 && 'is-wide']}>
         <table class="dir-table dir-table-fees" data-imp-fees={rules.fees.rows.length}>
           <thead><tr>{rules.fees.columns.map((c, i) => <th class={i > 0 ? 'c-eur' : undefined}>{c}</th>)}</tr></thead>
           <tbody>
             {rules.fees.rows.map((f) => (
               <tr data-imp-fee>
                 <td>{f.band}</td>
-                {f.amounts.map((v) => <td class="c-eur">{importMoney(page, v)}</td>)}
+                {f.amounts.map((v, i) => <td class="c-eur" data-under={rules.fees.columns[i + 1]}>{importMoney(page, v)}</td>)}
               </tr>
             ))}
           </tbody>
@@ -466,7 +502,7 @@ const faqLd = {
   <section class:list={['hub-sec-white', ACC_REG]} id="questions">
     <div class="hub-wrap">
       <p class="hub-eyebrow">07 · Questions</p>
-      <h2 class="hub-h2">Short answers, with the article they come from</h2>
+      <h2 class="hub-h2">Short answers, with the {law ? 'provision' : 'article'} they come from</h2>
       <div class="dir-ind-faq" data-imp-faq={rules.faq.length}>
         {rules.faq.map((f) => (
           <div class="dir-ind-faq-item">
@@ -485,15 +521,25 @@ const faqLd = {
     <div class="hub-wrap">
       <p class="hub-eyebrow navy">08 · How this list is built</p>
       <h2 class="hub-h2">Only what the vendor’s own website says</h2>
+      {law ? (
+        <p class="hub-sub">
+          A provider stands on this page for two reasons: its own website offers to write, review or translate safety data sheets, to
+          classify, or to prepare labels{law.chemicals && `, or registrations under ${law.chemicals.name}`}; and it names {law.workplace.name}{law.chemicals && ` or ${law.chemicals.name}`}, or {page.place} as a market it works for.
+          We found those words when we last checked. Naming a law is not a promise about one product, and none of these providers is
+          shown as a representative. We have not used them, and nothing here is a recommendation. No position is paid for.
+        </p>
+      ) : (
+        <p class="hub-sub">
+          A provider stands on this page for one reason: its own website states Only Representative, support with the appointment of
+          one, or registration dossiers for {page.regimeName}, and we found those words on the page when we last checked. Advising on the
+          appointment is not counted as acting as a representative. We have not used these providers, and nothing here is a
+          recommendation. No position is paid for.
+        </p>
+      )}
       <p class="hub-sub">
-        A provider stands on this page for one reason: its own website states Only Representative, support with the appointment of
-        one, or registration dossiers for {page.regimeName}, and we found those words on the page when we last checked. Advising on the
-        appointment is not counted as acting as a representative. We have not used these providers, and nothing here is a
-        recommendation. No position is paid for.
-      </p>
-      <p class="hub-sub">
-        Providers whose main business is this work have <a href={subcategoryHref('registration-or-pcn')}>a section of their own</a>,
-        which also covers {rules.otherRegimes}.
+        {law
+          ? <>Providers of data sheets whose home market is North America have <a href={subcategoryHref(page.sub)}>a section of their own</a>. To write the sheet yourself, see the <a href="/directory/sds-authoring-software/">SDS authoring software</a> in the directory.</>
+          : <>Providers whose main business is this work have <a href={subcategoryHref(page.sub)}>a section of their own</a>, which also covers {rules.otherRegimes}.</>}
       </p>
     </div>
   </section>

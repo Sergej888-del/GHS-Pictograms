@@ -1645,6 +1645,8 @@ html.dir-cmp-open body { padding-bottom: 76px; }
 .dir-imp-also li { padding: 1px 7px; border: 1px solid var(--line-b); border-radius: 6px; background: #ffffff; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 
 .dir-imp-fees { max-width: 720px; }
+/* s134: four classes of company size (Canada). On a phone each row becomes a card: the band, then two amounts a line. */
+.dir-imp-fees.is-wide { max-width: none; }
 .dir-table-fees { min-width: 0; }
 .dir-table-fees .c-eur { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dir-table-fees td.c-eur { font-weight: 700; color: var(--ink); }
@@ -1656,4 +1658,11 @@ html.dir-cmp-open body { padding-bottom: 76px; }
 .dir-filters select { max-width: 100%; }
 @media (max-width: 560px) {
   .dir-table-fees th, .dir-table-fees td { padding-left: 8px; padding-right: 8px; }
+  .dir-imp-fees.is-wide thead { display: none; }
+  .dir-imp-fees.is-wide tr { display: grid; grid-template-columns: 1fr 1fr; padding: 12px 6px; border-bottom: 1px solid var(--line); }
+  .dir-imp-fees.is-wide tr:last-child { border-bottom: 0; }
+  .dir-imp-fees.is-wide td { border: 0; padding-top: 4px; padding-bottom: 4px; }
+  .dir-imp-fees.is-wide td:first-child { grid-column: 1 / -1; font-weight: 700; color: var(--ink); }
+  .dir-imp-fees.is-wide td.c-eur { text-align: left; }
+  .dir-imp-fees.is-wide td.c-eur::before { content: attr(data-under); display: block; font-weight: 400; font-size: 12px; color: var(--ink-3); white-space: normal; }
 }

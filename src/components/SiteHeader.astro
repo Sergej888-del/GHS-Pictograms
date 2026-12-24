@@ -169,7 +169,7 @@ const impNav = await importNav()
           <p class="head">Directory</p>
           <a href="/directory/" class="primary" data-dir-cta="header-panel">Tools &amp; services directory — {dirLiveCount} vendors</a>
           {impNav.map((i) => (
-            <a href={i.href} data-dir-cta="header-import" data-dir-cta-cat={i.slug}>{i.short} — rules and {i.acts} representatives</a>
+            <a href={i.href} data-dir-cta="header-import" data-dir-cta-cat={i.slug}>{i.short} — rules and {i.count}</a>
           ))}
           <a href="/directory/all/">All listings by country</a>
           <a href="/directory/map/" data-dir-cta="header-map" data-dir-cta-cat="map">Market map: industries × services</a>
@@ -200,7 +200,7 @@ const impNav = await importNav()
       <a href={indNav.hub} data-dir-cta="header-mobile-industry">Providers by industry · {indNav.items.length} sectors</a>
     )}
     {impNav.map((i) => (
-      <a href={i.href} data-dir-cta="header-mobile-import" data-dir-cta-cat={i.slug}>{i.short} · rules and representatives</a>
+      <a href={i.href} data-dir-cta="header-mobile-import" data-dir-cta-cat={i.slug}>{i.short} · rules and {i.count}</a>
     ))}
     <a href="/about/">About this site</a>
     <a href="/ghs-label-maker/" class="sh-cta mobile-cta">Build a label</a>
