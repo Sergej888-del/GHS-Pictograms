@@ -86,6 +86,8 @@ export const orderCards = (list: ConsultantCardData[]): ConsultantCardData[] =>
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const CONTACT_RE = /[^\s@]+@[^\s@]+\.[^\s@]+|https?:\/\/|\bwww\./i
+/** «100» says nothing to a customer in another country: a sign or a three-letter code has to stand next to the number. */
+const CURRENCY_RE = /\p{Sc}|(?:^|[^\p{L}])(?:eur|euros?|usd|dollars?|gbp|pounds?|chf|pln|inr|rs|rupees?|bdt|taka|pkr|cad|aud|try|cny|jpy|sek|nok|dkk|czk|huf|ron|aed|sgd|myr|zar|brl)(?!\p{L})/iu
 /** Nine digits in a row, with spaces or dashes between them, are a telephone number. A price range is shorter. */
 const PHONE_RE = /\d(?:[\s().-]*\d){8,}/
 /** The site is in English: letters of the Latin script, digits, punctuation, currency signs. */
@@ -94,6 +96,7 @@ const LATIN_RE = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u
 const PLATFORM_RE = /(^|\.)(upwork|fiverr|freelancer|guru|peopleperhour|malt)\.[a-z.]+$/i
 
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max + 1) : '')
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 const codes = (v: unknown, list: readonly Option[]): string[] =>
   Array.isArray(v) ? list.map((x) => x.code).filter((c) => v.includes(c)) : []
 
@@ -135,7 +138,7 @@ export function readProfile(raw: unknown, withEmail: boolean): { value: ProfileI
     link: cleanLink(r.link),
     services: codes(r.services, WORK),
     markets: codes(r.markets, RULE_SETS),
-    languages: text(r.languages, LIMIT.languages),
+    languages: capital(text(r.languages, LIMIT.languages)),
     since_year: year ? Number(year) : null,
     price: text(r.price, LIMIT.price),
     turnaround: text(r.turnaround, LIMIT.turnaround),
@@ -158,6 +161,7 @@ export function readProfile(raw: unknown, withEmail: boolean): { value: ProfileI
     return no('Please enter the year as four digits, for example 2016.')
   }
   if (value.price.length > LIMIT.price || value.turnaround.length > LIMIT.turnaround) return no(`Please shorten the price and the time to ${LIMIT.price} characters.`)
+  if (/\d/.test(value.price) && !CURRENCY_RE.test(value.price)) return no('Please add the currency to the price, for example 100 EUR.')
   if (value.proofs.some((p) => !p)) return no('One of the links to a certificate or publication is not a web address.')
   const free = [value.name, value.country, value.languages, value.price, value.turnaround]
   if (!free.every((s) => LATIN_RE.test(s))) return no('Please use Latin letters. The site is in English.')
