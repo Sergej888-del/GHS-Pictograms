@@ -3,6 +3,8 @@
 //
 // Who stands here and why: src/lib/directoryIndependents.ts. All other facts come from the cards of the directory and pass
 // the same gates (printable). Order: orderEntries, the same rule as in every list; it is printed on the page.
+// Below them: the cards that consultants have filled in themselves (src/lib/consultantCards.ts), apart from the first list,
+// because there most lines are the consultant's own statement.
 // No partner links here. No HTML comments and no non-English strings in the markup: the build guards read the built pages.
 import Layout from '../../../layouts/Layout.astro'
 import '../../../styles/directory.css'
@@ -12,6 +14,9 @@ import {
 } from '../../../lib/directoryModel'
 import { loadDirectory } from '../../../lib/directoryData'
 import { INDEPENDENTS_HREF, independentEntries, independentOf } from '../../../lib/directoryIndependents'
+import ConsultantCard from '../../../components/ConsultantCard'
+import { loadConsultantCards } from '../../../lib/consultantCards'
+import { CARD_ORDER_NOTE, PROFILE_HREF, takesRequests } from '../../../lib/consultantProfile'
 import { LEGAL_DISCLAIMER } from '../../../lib/directoryLegal'
 import { RULES_HREF } from '../../../lib/requestRules'
 
@@ -23,7 +28,8 @@ const list = orderEntries(independentEntries(entries))
 const n = list.length
 const all = entriesInCategory(entries.filter((e) => e.state === 'live'), SERVICES, facts).length
 const countries = new Set(list.map((e) => e.hq_country).filter(Boolean)).size
-const takers = list.filter((e) => e.rfq_opt_in).length
+const own = await loadConsultantCards()
+const takers = list.filter((e) => e.rfq_opt_in).length + own.filter(takesRequests).length
 const checked = list.map((e) => independentOf(e.id)!.checked).sort().at(0) ?? null
 
 // The rules a card names for data sheets, labels or classification: the four large systems by name, other markets by country.
@@ -108,6 +114,7 @@ const breadcrumb = {
       <div class="hub-hero-chips">
         <span class="hub-hero-chip">{n} consultants and practices</span>
         <span class="hub-hero-chip">{countries} countries</span>
+        {own.length > 0 && <span class="hub-hero-chip">{own.length} {own.length === 1 ? 'card' : 'cards'} filled in by consultants</span>}
         <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
       </div>
       <div class="dir-hero-actions">
@@ -157,9 +164,25 @@ const breadcrumb = {
     </div>
   </section>
 
-  <section class="hub-sec-white" id="ask">
+  <section class="hub-sec-white" id="own" data-consultant-cards={own.length}>
     <div class="hub-wrap">
-      <p class="hub-eyebrow">02 · Two ways to ask</p>
+      <p class="hub-eyebrow">02 · In their own words</p>
+      <h2 class="hub-h2">Cards that consultants have filled in themselves</h2>
+      {own.length > 0 ? (
+        <Fragment>
+          <p class="hub-sub">Each card says what we have checked. The rest is the consultant’s own statement. {CARD_ORDER_NOTE}</p>
+          <div class="cc-list">{own.map((c) => <ConsultantCard card={c} />)}</div>
+        </Fragment>
+      ) : (
+        <p class="hub-sub">Many good consultants have no website. They can fill in a card here, and it says what we have checked. The form opened on 26 December 2026, and there is no such card yet.</p>
+      )}
+      <p class="rr-go"><a href={PROFILE_HREF} data-dir-cta="consultants" data-dir-cta-ctx="independents-own">You are a consultant? Fill in your card →</a></p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="ask">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · Two ways to ask</p>
       <h2 class="hub-h2">Ask once, or write to one of them</h2>
       <div class="rq-ways">
         <a href="/find-a-consultant/" data-dir-cta="request" data-dir-cta-ctx="independents-ways">
@@ -184,9 +207,9 @@ const breadcrumb = {
     </div>
   </section>
 
-  <section class="hub-sec-a" id="before">
+  <section class="hub-sec-white" id="before">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">03 · Before you agree</p>
+      <p class="hub-eyebrow">04 · Before you agree</p>
       <h2 class="hub-h2">What to ask a consultant</h2>
       <ul class="fc-list">
         {ask.map((x) => <li><strong>{x.h}.</strong> {x.p}</li>)}
@@ -198,20 +221,24 @@ const breadcrumb = {
     </div>
   </section>
 
-  <section class="hub-sec-white" id="who">
+  <section class="hub-sec-a" id="who">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">04 · Who is on this page</p>
-      <h2 class="hub-h2">Their own website introduces them</h2>
+      <p class="hub-eyebrow">05 · Who is on this page</p>
+      <h2 class="hub-h2">Two lists, two kinds of check</h2>
       <p class="hub-sub">
-        A provider stands here for one reason: its own website introduces the person who does the work, or the owners who do it.
+        A provider stands in the first list for one reason: its own website introduces the person who does the work, or the owners who do it.
         This is not a certificate, and we do not rate anyone. “Verified by owner” means that the consultant has confirmed
         the facts on the card. A provider that is missing may still work alone; its website does not say so.
       </p>
+      <p class="hub-sub">
+        In the second list, the consultants have written the cards. We check their e-mail address and that the website or public
+        profile they name is theirs. Those who take requests have also solved a practice case or shown us an example of their work.
+      </p>
       <div class="rq-ways">
-        <a href="/for-consultants/#join" data-dir-cta="consultants" data-dir-cta-ctx="independents">
+        <a href={PROFILE_HREF} data-dir-cta="consultants" data-dir-cta-ctx="independents">
           <p class="tag">You are a consultant</p>
           <h3>Get your card on this page</h3>
-          <p>A profile is free, and so are the tools for classification and labels. You can also ask for requests from customers.</p>
+          <p>It is free, takes about five minutes and needs no website of your own. You can also ask for requests from customers.</p>
           <span class="cta">Free profile →</span>
         </a>
       </div>

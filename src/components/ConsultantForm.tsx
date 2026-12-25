@@ -1,5 +1,6 @@
-// ConsultantForm - the form of /for-consultants/ (s140): an independent consultant asks for a profile, for orders, for
-// early access to the workspace, or for any of them.
+// ConsultantForm - the short form of /for-consultants/ (s140): a consultant whose own website shows the work asks for a
+// directory card with sources, and anyone can ask for early access to the workspace. Without a website: the profile that
+// the consultant fills in (ConsultantProfileForm.tsx).
 //
 // No new table: browser -> POST /api/signal (kind 'feedback') -> Turnstile -> IP limit -> record_tool_feedback, with
 // tool = 'for-consultants'. Limits of the RPC: 10 wants, a comment of 500 characters, 3 messages per visitor and day.
@@ -13,7 +14,7 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/
 const MAX_COMMENT = 500
 
 const INTERESTS = [
-  { code: 'want_profile', label: 'A free profile in the directory' },
+  { code: 'want_profile', label: 'A directory card made from my website' },
   { code: 'want_orders', label: 'Requests from customers' },
   { code: 'want_workspace', label: 'Early access to the workspace' },
 ] as const
@@ -34,7 +35,7 @@ export default function ConsultantForm() {
   const [name, setName] = useState('')
   const [link, setLink] = useState('')
   const [country, setCountry] = useState('')
-  const [picked, setPicked] = useState<string[]>(['want_profile'])
+  const [picked, setPicked] = useState<string[]>([])
   const [message, setMessage] = useState('')
   const [state, setState] = useState<SendState>('idle')
   const [error, setError] = useState('')

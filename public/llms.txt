@@ -26,6 +26,7 @@
 - [Independent consultants](https://ghspictograms.com/directory/independent-consultants/): Consultants who work alone and small practices run by their owners, for safety data sheets, CLP and labels, with services, countries and languages and the page that shows who does the work; not ranked
 - [Find a consultant](https://ghspictograms.com/find-a-consultant/): A company describes SDS, classification, translation or label work once; up to three independent consultants can send an offer; free for the company
 - [For independent consultants](https://ghspictograms.com/for-consultants/): The free tools in the order of SDS work, with the limit of each one, a free directory profile and requests from customers; a workspace is planned
+- [Free profile for consultants](https://ghspictograms.com/for-consultants/profile/): An independent SDS, CLP or HazCom consultant fills in a card, no website needed; we check the e-mail address and the public profile, and a practice case before the first customer request
 - [Rules for requests and offers](https://ghspictograms.com/request-rules/): Who receives a customer request, what happens at each step, who pays, who sees which data, and what customers and consultants have to keep to
 
 ## SDS Library

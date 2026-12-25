@@ -1,0 +1,26 @@
+---
+// /for-consultants/my-profile/ (s140) - the personal page of a consultant, opened with the link from our e-mail (key after «#»).
+// Not for search engines: without the key it shows only how to get a new link.
+import Layout from '../../../layouts/Layout.astro'
+import MyConsultantProfile from '../../../components/MyConsultantProfile'
+import '../../../styles/directory.css'
+import { SITE } from '../../../lib/directoryModel'
+import { MY_PROFILE_HREF } from '../../../lib/consultantProfile'
+
+export const prerender = true
+---
+
+<Layout title="Your Consultant Profile" description="The personal page of a consultant: confirm, change or delete your profile." canonical={`${SITE}${MY_PROFILE_HREF}`}>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, follow" />
+    <meta name="referrer" content="origin" />
+  </Fragment>
+  <section class="hub-sec-white">
+    <div class="hub-wrap mp-wrap">
+      <p class="hub-eyebrow">For consultants</p>
+      <h1 class="hub-h2">Your consultant profile</h1>
+      <MyConsultantProfile client:load />
+      <noscript><p class="hub-sub">This page needs JavaScript. You can also write to hello@ghspictograms.com.</p></noscript>
+    </div>
+  </section>
+</Layout>

@@ -15,6 +15,7 @@ import { SITE, categoryHref, entriesInCategory } from '../../lib/directoryModel'
 import { loadDirectory } from '../../lib/directoryData'
 import { INDEPENDENTS_HREF } from '../../lib/directoryIndependents'
 import { FREE_UNTIL, PRICE_NOTICE, RULES_HREF } from '../../lib/requestRules'
+import { PROFILE_HREF } from '../../lib/consultantProfile'
 import { FLAGSHIP_TOOLS } from '../../lib/toolsCatalog'
 
 export const prerender = true
@@ -78,7 +79,9 @@ const orders = [
 const faq = [
   { q: 'What does a profile cost?', a: 'Nothing. The profile, the check of its facts and any later correction are free. Your place in the list cannot be bought.' },
   { q: 'What does a customer request cost?', a: `Sending an offer is free. Until ${FREE_UNTIL} at least, everything else is free too. After that, only the consultant whom the customer chooses pays, once per customer. The fee will depend on the size of the job, and you will see it before you send the offer. Later work with the same customer costs nothing. We will publish the prices at least ${PRICE_NOTICE} before the first paid request.` },
-  { q: 'What do you check?', a: 'We check that you control the website or public profile you name, and that the facts on your card can be found there. This is a check of facts. It is not a certificate or a judgement of your work.' },
+  { q: 'What do you check?', a: 'On a card that you fill in yourself: your e-mail address, and that the website or public profile you name is yours. The card says that the rest is your own statement. On a directory card made from your website: that every fact can be found there. If you want requests and filled in the card yourself, you also solve one practice case. None of this is a certificate or a judgement of your work.' },
+  { q: 'I have no website. Can I join?', a: 'Yes. Fill in the profile yourself and name a public page that you can change, for example your LinkedIn profile.' },
+  { q: 'Does it matter where I live?', a: 'No. The rules are the same for everyone. Your card and your offers name your country, and a customer can ask for consultants from certain countries only.' },
   { q: 'I run a small company. Can I join?', a: 'Yes. If you do the work yourself, you can receive requests like any independent consultant. A larger company can have a free listing in the directory, but we do not send it requests.' },
   { q: 'Where will the workspace keep my data?', a: 'It does not exist yet, so it keeps nothing today. Before it opens, we will publish where the data is stored, who can see it and how you can export and delete it.' },
 ]
@@ -89,7 +92,7 @@ const menu = [
   { id: 'profile', label: 'Free profile' },
   { id: 'requests', label: 'Customer requests' },
   { id: 'workspace', label: 'Workspace' },
-  { id: 'join', label: 'Join' },
+  { id: 'join', label: 'Write to us' },
   { id: 'questions', label: 'Questions' },
 ]
 
@@ -130,7 +133,7 @@ const faqLd = {
         <span class="hub-hero-chip">Workspace: planned</span>
       </div>
       <div class="dir-hero-actions">
-        <a class="hub-hero-cta" href="#join">Get a free profile</a>
+        <a class="hub-hero-cta" href={PROFILE_HREF} data-dir-cta="consultants" data-dir-cta-ctx="for-consultants-hero">Fill in a free profile</a>
         <a class="hub-hero-cta ghost" href="#work">See the tools</a>
       </div>
     </div>
@@ -176,20 +179,25 @@ const faqLd = {
   <section class="hub-sec-white" id="profile">
     <div class="hub-wrap">
       <p class="hub-eyebrow">03 · Open now</p>
-      <h2 class="hub-h2">A free profile that customers can check</h2>
+      <h2 class="hub-h2">A free profile, in one of two ways</h2>
       <p class="hub-sub">
-        A profile is a card in the <a href="/directory/">GHS Tools &amp; Services Directory</a>. It shows your services,
-        languages, markets and prices, if you publish them. Each fact names its source.
+        The profile shows your services, languages, markets and prices, if you publish them. It stands on the
+        page <a href={INDEPENDENTS_HREF} data-dir-cta="independents" data-dir-cta-ctx="for-consultants">Independent consultants</a>.
       </p>
-      <ol class="fc-list">
-        <li><strong>Send us your website or public profile.</strong> Use the form below.</li>
-        <li><strong>We prepare the card and send you its facts.</strong> You confirm or correct every line.</li>
-        <li><strong>Your card says “Verified by owner”.</strong> It moves above the cards that nobody has confirmed, and you get a badge for your website.</li>
-      </ol>
-      <p class="hub-sub">
-        If you work alone or run a small practice, your card also stands on the page
-        <a href={INDEPENDENTS_HREF} data-dir-cta="independents" data-dir-cta-ctx="for-consultants">Independent consultants</a>.
-      </p>
+      <div class="rq-ways">
+        <a href={PROFILE_HREF} data-dir-cta="consultants" data-dir-cta-ctx="for-consultants-self">
+          <p class="tag">No website needed</p>
+          <h3>Fill in the card yourself</h3>
+          <p>About five minutes. We check your e-mail address and your public profile, for example on LinkedIn. The card says that the rest is your own statement.</p>
+          <span class="cta">Fill in the profile →</span>
+        </a>
+        <a href="#join">
+          <p class="tag">Your website shows your work</p>
+          <h3>We prepare a directory card</h3>
+          <p>Send us the address. Every fact on the card names its source, and you confirm or correct every line. The card gets a page of its own and a badge for your website.</p>
+          <span class="cta">Send us your website →</span>
+        </a>
+      </div>
       <p class="hub-note">
         Are you in the directory already? Open your card and choose “Claim this listing”. The
         <a href="/directory/terms/">listing terms</a> apply: no contract, and removal whenever you ask.
@@ -232,9 +240,11 @@ const faqLd = {
 
   <section class="hub-sec-a" id="join">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">06 · Join</p>
-      <h2 class="hub-h2">Tell us about your work</h2>
-      <p class="hub-sub">Two minutes are enough. We reply by e-mail.</p>
+      <p class="hub-eyebrow">06 · Write to us</p>
+      <h2 class="hub-h2">A card made from your website, or early access</h2>
+      <p class="hub-sub">
+        Two minutes are enough. We reply by e-mail. If you have no website, <a href={PROFILE_HREF}>fill in the profile yourself</a>.
+      </p>
       <ConsultantForm client:visible />
     </div>
   </section>

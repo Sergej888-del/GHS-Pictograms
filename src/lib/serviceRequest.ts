@@ -57,6 +57,13 @@ export const COMPOSITIONS: readonly Option[] = [
   { code: 'none', label: 'No' },
 ]
 
+/** Where the consultant may work (scripts/sql/156-consultant-profiles.sql). */
+export const AREAS: readonly Option[] = [
+  { code: 'any', label: 'Anywhere' },
+  { code: 'eea', label: 'In the EU, Iceland, Liechtenstein or Norway' },
+  { code: 'same_country', label: 'In our own country' },
+]
+
 export const labelOf = (list: readonly Option[], code: string): string => list.find((x) => x.code === code)?.label ?? code
 
 export const MAX = { languages: 200, description: 1000, name: 80, company: 120, country: 60, email: 254 } as const
@@ -72,6 +79,7 @@ export interface ServiceRequest {
   deadline: string
   customer_role: string
   composition: string
+  consultant_area: string
   description: string
   name: string
   company: string
@@ -110,6 +118,7 @@ export function readServiceRequest(raw: unknown): { value: ServiceRequest; error
     deadline: one('deadline', DEADLINES),
     customer_role: one('customer_role', ROLES),
     composition: one('composition', COMPOSITIONS),
+    consultant_area: one('consultant_area', AREAS) || 'any',
     description: text(r.description, MAX.description),
     name: text(r.name, MAX.name),
     company: text(r.company, MAX.company),

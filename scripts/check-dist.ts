@@ -105,6 +105,9 @@ import {
   IMPORT_RULES as DIR_IMPORT_RULES, importRuleCount as dirImportRuleCount, importRulesProblems as dirImportRulesProblems,
 } from '../src/lib/directoryImportRules'
 import { compareRows as dirCompareRows, importCompareProblems as dirImportCompareProblems, upcomingDates as dirUpcomingDates } from '../src/lib/directoryImportCompare'
+import { CARD_COLS as OWN_CARD_COLS, orderCards as ownCardOrder, MY_PROFILE_HREF, PROFILE_HREF, RULE_SETS as PROFILE_RULE_SETS, WORK as PROFILE_WORK, takesRequests as ownTakesRequests, type ConsultantCardData } from '../src/lib/consultantProfile'
+import { buildCase } from '../src/lib/practiceCase'
+import { computeRoute as ateComputeRoute, resolveRoute as ateResolveRoute, type CompInput as AteCompInput } from '../src/lib/ate'
 import { INDEPENDENTS as DIR_INDEPENDENTS, independentEntries as dirIndependentEntries } from '../src/lib/directoryIndependents'
 import { MAP_HREF as DIR_MAP_HREF, buildMap as dirBuildMap, cellKey as dirMapCellKey, mapProblems as dirMapProblems } from '../src/lib/directoryMap'
 import {
@@ -4213,6 +4216,72 @@ const CHECKS: Check[] = [
       return {
         id: 'dir-independents', group: 'Directory', ok: problems.length === 0,
         headline: problems.length === 0 ? `${expect.length} consultants and small practices, ${expect.filter((r) => r.rfq_opt_in).length} take requests; linked from ${from.length} pages and the menu` : `problems: ${problems.length}`,
+        detail: problems,
+      }
+    },
+  },
+  // s140: the card that a consultant fills in. The form, the personal page (hidden from search engines), the cards = the
+  // published rows of the database, the practice case = the engine of the public calculator, and the closed doors: the
+  // e-mail addresses and both functions must answer 42501 to the anonymous key (called live, nothing is written).
+  {
+    id: 'consultant-profiles',
+    group: 'About',
+    title: '/for-consultants/profile/ (s140): built, in the sitemap, llms.txt and the menu, offers every service and set of rules; /for-consultants/my-profile/ is noindex and not in the sitemap; the cards equal the published rows; 400 practice cases equal ate.ts and their answers are in no bundle; the private table and the functions are closed to anon',
+    run: async () => {
+      const problems: string[] = []
+      const page = readPage(`${PROFILE_HREF.slice(1)}index.html`) ?? ''
+      const mine = readPage(`${MY_PROFILE_HREF.slice(1)}index.html`) ?? ''
+      const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
+      if (!page.includes('data-consultant-profile-form')) problems.push(`${PROFILE_HREF}: no form`)
+      if (/<meta[^>]+content="noindex/i.test(page)) problems.push(`${PROFILE_HREF}: noindex`)
+      if (/fp_sid=|sponsored/.test(page.slice(page.indexOf('<main'), page.lastIndexOf('</main>')))) problems.push(`${PROFILE_HREF}: a partner link`)
+      for (const o of [...PROFILE_WORK, ...PROFILE_RULE_SETS]) if (!page.includes(o.label)) problems.push(`the form does not offer «${o.label}»`)
+      if (!page.includes(RULE_FREE) || !page.includes(RULE_ANSWER)) problems.push(`${PROFILE_HREF}: the dates of the rules are missing`)
+      for (const file of ['sitemap.xml', 'llms.txt']) if (!(readPage(file) ?? '').includes(`https://ghspictograms.com${PROFILE_HREF}`)) problems.push(`${file}: no ${PROFILE_HREF}`)
+      for (const rel of ['index.html', 'for-consultants/index.html', 'directory/independent-consultants/index.html', 'request-rules/index.html']) {
+        if (!(readPage(rel) ?? '').includes(`href="${PROFILE_HREF}"`)) problems.push(`${rel}: no link to the form`)
+      }
+      if (!mine || !/<meta[^>]+name="robots"[^>]+content="noindex/i.test(mine)) problems.push(`${MY_PROFILE_HREF}: missing or not noindex`)
+      if (sitemap.includes(MY_PROFILE_HREF)) problems.push(`${MY_PROFILE_HREF} is in the sitemap`)
+      // The key of the personal link leaves the address before the first statistics script.
+      const keyAt = mine.indexOf('ghsp_profile_key')
+      if (keyAt < 0 || keyAt > mine.indexOf('googletagmanager.com')) problems.push('the key of the personal link is not taken out of the address first')
+      const privacy = readPage('privacy/index.html') ?? ''
+      if (!privacy.includes('Consultant profiles:') || !privacy.includes('49(1)(b)')) problems.push('/privacy/ does not describe the consultant profiles')
+
+      const list = readPage('directory/independent-consultants/index.html') ?? ''
+      const rows = ownCardOrder(must('consultant_profiles', await supabase.from('consultant_profiles').select(OWN_CARD_COLS).eq('status', 'published').order('id')) as unknown as ConsultantCardData[])
+      const shown = [...list.matchAll(/data-consultant-card="(\d+)"/g)].map((m) => Number(m[1]))
+      if (shown.join() !== rows.map((r) => r.id).join()) problems.push(`cards on the page: ${shown.join()}, published in the database: ${rows.map((r) => r.id).join()}`)
+      const takes = (list.match(/data-consultant-takes/g) ?? []).length
+      if (takes !== rows.filter(ownTakesRequests).length) problems.push(`«Takes requests» on ${takes} cards, the database has ${rows.filter(ownTakesRequests).length}`)
+      if (rows.length > 0 && (list.match(/What we have not checked/g) ?? []).length !== rows.length) problems.push('a card does not say what we have not checked')
+
+      let off = 0
+      for (let no = 10; no < 410; no++) {
+        const { case: c, answer } = buildCase(no)
+        const comps = c.ingredients.map((x) => {
+          const manual: AteCompInput['manual'] = x.ld50 ? { oral: { ate: x.ld50 } } : x.category ? { oral: { cat: x.category } } : {}
+          const known = !x.unknown && !x.ld50 && !x.category
+          return { conc: x.share, resolved: ateResolveRoute({ concentration: x.share, hCodes: null, dbAteOral: null, manual, knownNonhazard: known }, 'oral', 'vapour') }
+        })
+        const r = ateComputeRoute(comps, 'oral', 'oral')
+        if (r.ateMix === null || Math.abs(r.ateMix - answer.ate) > 1e-6 || r.category !== answer.category || answer.wrong.length < 2) off++
+      }
+      if (off) problems.push(`${off} of 400 practice cases differ from ate.ts`)
+      const leak = assetFiles().filter((a) => a.text.includes('Section 8: Handling and storage')).map((a) => a.name)
+      if (leak.length) problems.push(`the answers of the practice case are in a bundle: ${leak.join(', ')}`)
+      if (!assetFiles().some((a) => a.text.includes('/api/consultant-profile'))) problems.push('no bundle calls /api/consultant-profile')
+
+      const closed: [string, { code: string; message: string } | null][] = [
+        ['consultant_profile_private', (await supabase.from('consultant_profile_private').select('profile_id').limit(1)).error],
+        ['submit_consultant_profile', (await supabase.rpc('submit_consultant_profile', { p: {}, p_visitor: '00000000-0000-4000-8000-000000000000', p_token_hash: 'x', p_code: 'x' })).error],
+        ['consultant_profile_action', (await supabase.rpc('consultant_profile_action', { p_token_hash: 'x', p_action: 'open' })).error],
+      ]
+      for (const [name, error] of closed) if (error?.code !== '42501') problems.push(`${name}: expected 42501 for the anonymous key, got ${error ? `${error.code} ${error.message}` : 'an answer'}`)
+      return {
+        id: 'consultant-profiles', group: 'About', ok: problems.length === 0,
+        headline: problems.length === 0 ? `the form and the personal page are in place, ${rows.length} published cards, 400 practice cases equal ate.ts, addresses and functions are closed to anon` : `problems: ${problems.length}`,
         detail: problems,
       }
     },

@@ -6,6 +6,11 @@ export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
 export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
 
 export const CHANGELOG: readonly Change[] = [
+  { date: '2026-12-26', kind: 'Added', text: 'A form for independent consultants without a website: fill in your own card, confirm it with a personal link, change or delete it at any time.', href: '/for-consultants/profile/' },
+  { date: '2026-12-26', kind: 'Changed', text: 'Rules for customer requests: consultants who fill in their card themselves solve a practice case first, each offer names the country of the consultant, and the customer can limit where the consultant works.', href: '/request-rules/' },
+  { date: '2026-12-26', kind: 'Changed', text: 'Privacy policy: what we store about consultants who fill in a profile, and what happens when a customer chooses a consultant outside the EU.', href: '/privacy/' },
+  { date: '2026-12-26', kind: 'Added', text: 'Three more independent consultants in the directory: ALR InSight, Midwest Chemical Safety and Denehurst Chemical Safety.', href: '/directory/independent-consultants/' },
+  { date: '2026-12-26', kind: 'Corrected', text: 'The cards of AidPro, Alchemy Compliance and Petra Laacks did not name some of their services, although their websites do.', href: '/directory/independent-consultants/' },
   { date: '2026-12-25', kind: 'Added', text: 'A page of independent consultants: people who work alone and small practices run by their owners, each with the page of its website that shows it.', href: '/directory/independent-consultants/' },
   { date: '2026-12-25', kind: 'Changed', text: 'Rules for customer requests: small practices in which the owner does the work can take requests too, and the contact details of a customer go to one person, the consultant the customer chooses.', href: '/request-rules/' },
   { date: '2026-12-25', kind: 'Added', text: 'Rules for customer requests: who receives a request, what happens at each step, who pays and who sees which data.', href: '/request-rules/' },

@@ -1,0 +1,91 @@
+---
+// /for-consultants/profile/ (s140) - a consultant fills in the card, no website needed.
+//
+// Fields and checks: src/lib/consultantProfile.ts. Days and rules: src/lib/requestRules.ts.
+// No partner links here. No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../../layouts/Layout.astro'
+import ConsultantProfileForm from '../../../components/ConsultantProfileForm'
+import '../../../styles/directory.css'
+import { SITE } from '../../../lib/directoryModel'
+import { INDEPENDENTS_HREF } from '../../../lib/directoryIndependents'
+import { CASE_ATTEMPTS, PROFILE_HREF } from '../../../lib/consultantProfile'
+import { ANSWER_DAYS, FREE_UNTIL, RULES_HREF } from '../../../lib/requestRules'
+
+export const prerender = true
+
+const brief = [
+  { h: 'Who receives your profile', p: 'We, SIA Basis Assets in Riga, the company that runs this site. Everyone can read the card. Your e-mail address is not on it, and we do not give it to anyone before a customer has chosen you.' },
+  { h: 'Why have a card', p: `Companies that need a data sheet, a classification or a label can find you. The card is free. If you want, we also send you their requests. That is free until ${FREE_UNTIL} at least.` },
+  { h: 'What it does not say', p: 'We check that the address and the page are yours. The rest is your own statement, and the card says so. It is not a certificate.' },
+]
+const steps = [
+  { h: 'Fill in the form', p: 'About five minutes. You need no website of your own, a public LinkedIn profile is enough.' },
+  { h: 'Open the link in our e-mail', p: 'It confirms your address and leads to your personal page. There you can change or delete the card at any time, without an account.' },
+  { h: 'Put a short code on your page', p: 'So we can see that the profile or website is yours. You can remove the code afterwards.' },
+  { h: 'For requests: solve one practice case', p: `A mixture to classify and a draft with mistakes to find. You have ${CASE_ATTEMPTS} attempts and may use any tool. If you only translate, train or advise on transport, we agree on another check with you.` },
+  { h: 'We publish the card', p: `A person looks at it within ${ANSWER_DAYS} after the code is on your page, and writes to you.` },
+]
+
+const title = 'Free Profile for Independent SDS Consultants'
+const description =
+  'Independent SDS, CLP or HazCom consultant? Fill in a free card in five minutes, no website needed. If you want, receive requests from customers.'
+const canonical = `${SITE}${PROFILE_HREF}`
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/for-consultants/">For consultants</a><span class="sep">/</span>Your profile</p>
+      <p class="hub-hero-eyebrow">For independent consultants</p>
+      <h1>Fill in your consultant profile</h1>
+      <p class="hub-hero-sub">
+        You write safety data sheets, classify mixtures or make labels, alone or in your own small practice. Fill in the form
+        and get a card on our page of independent consultants, wherever you live.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">Free</span>
+        <span class="hub-hero-chip">About five minutes</span>
+        <span class="hub-hero-chip">No account</span>
+      </div>
+      <div class="dir-hero-actions">
+        <a class="hub-hero-cta" href="#form">Fill in the form</a>
+        <a class="hub-hero-cta ghost" href={INDEPENDENTS_HREF}>See the page with the cards</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="before">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Before you start</p>
+      <h2 class="hub-h2">Who gets it, why, and what we check</h2>
+      <div class="rq-brief" data-profile-brief>
+        <ul>{brief.map((x) => <li><h3>{x.h}</h3><p>{x.p}</p></li>)}</ul>
+        <p class="all"><a href={`${RULES_HREF}#consultants`} data-dir-cta="request-rules" data-dir-cta-ctx="profile">All rules for consultants →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="form">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · Your profile</p>
+      <h2 class="hub-h2">What customers should know about you</h2>
+      <ConsultantProfileForm client:load />
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="next">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · What happens next</p>
+      <h2 class="hub-h2">From the form to the card</h2>
+      <ol class="fc-steps">{steps.map((s) => <li><h3>{s.h}</h3><p>{s.p}</p></li>)}</ol>
+      <p class="hub-note">
+        Does your own website already describe your services? Then we can make a directory card in which every fact names its
+        source. <a href="/for-consultants/#join">Send us the address</a>. Did you lose your personal link? Fill in the form
+        again with the same e-mail address, and we send you a new one.
+      </p>
+    </div>
+  </section>
+</Layout>

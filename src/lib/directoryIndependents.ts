@@ -39,6 +39,12 @@ export const INDEPENDENTS: readonly Independent[] = [
     says: 'The website names one chemicals adviser.', evidence: 'uverenje o položenom ispitu' },
   { id: 398, slug: 'chemply', checked: '2026-12-25', source: 'https://www.chemply.co/about',
     says: 'The About page introduces the founder, who leads the compliance work.', evidence: 'leads Chemply' },
+  { id: 399, slug: 'alr-insight', checked: '2026-12-25', source: 'https://www.alrinsight.com/about-me',
+    says: 'The page “About me” is written in the first person by the consultant who started the company.', evidence: 'I take a hands-on, detail-oriented approach with every client' },
+  { id: 400, slug: 'midwest-chemical-safety', checked: '2026-12-25', source: 'https://midwestchemsafety.com/',
+    says: 'The home page introduces the founder, who is also named as the owner on the site.', evidence: 'Meet The Founder' },
+  { id: 401, slug: 'denehurst-chemical-safety', checked: '2026-12-25', source: 'https://www.denehurst.co.uk/denehurst-chemical-safety-ltd-home/about-denehurst-profiles/',
+    says: 'The About page introduces the founder, who works as a consultant and trainer.', evidence: 'is a consultant and trainer for the REACHReady helpdesk' },
 ]
 
 export const independentOf = (id: number): Independent | undefined => INDEPENDENTS.find((x) => x.id === id)

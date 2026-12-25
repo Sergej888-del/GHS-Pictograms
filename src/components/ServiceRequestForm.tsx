@@ -5,7 +5,7 @@
 // Boxes can be ticked from a link: /find-a-consultant/#request=classification,eu (requestHref()).
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  COMPOSITIONS, DEADLINES, MARKETS, MAX, PRODUCT_TYPES, PRODUCTS, ROLES, SERVICES, readServiceRequest, type Option,
+  AREAS, COMPOSITIONS, DEADLINES, MARKETS, MAX, PRODUCT_TYPES, PRODUCTS, ROLES, SERVICES, readServiceRequest, type Option,
 } from '../lib/serviceRequest'
 import { ANSWER_DAYS, RULES_HREF } from '../lib/requestRules'
 import { track, visitorId } from '../lib/toolSignals'
@@ -13,7 +13,7 @@ import { getTurnstileToken } from '../lib/turnstile'
 
 const FAILED = 'Your request was not sent. Please try again, or write to hello@ghspictograms.com.'
 const EMPTY = {
-  languages: '', products: '', product_type: '', deadline: '', customer_role: '', composition: '',
+  languages: '', products: '', product_type: '', deadline: '', customer_role: '', composition: '', consultant_area: 'any',
   description: '', name: '', company: '', country: '', email: '',
 }
 type Field = keyof typeof EMPTY
@@ -147,6 +147,9 @@ export default function ServiceRequestForm() {
             <p className="rq-hint">A consultant cannot classify a mixture without its composition. Your supplier or manufacturer is the one to ask.</p>
           ))}
         </div>
+        {select('consultant_area', 'Where may the consultant work?', AREAS, fields.consultant_area === 'any' && (
+          <p className="rq-hint">Each offer names the country of the consultant. If you choose someone outside the EU, your contact details go to that country.</p>
+        ))}
         {select('deadline', 'By when do you need it?', DEADLINES, fields.deadline === '3_days' && (
           <p className="rq-hint">
             We cannot promise an offer that fast. Please also contact a provider

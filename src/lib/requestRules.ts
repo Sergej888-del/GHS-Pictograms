@@ -5,7 +5,7 @@
 //    it. check:dist `service-requests` looks for these words on all three pages.
 // ⛔ A change of a rule: change RULES_DATE and add a line to changelog.ts. A request follows the rules of the day it was sent.
 export const RULES_HREF = '/request-rules/'
-export const RULES_DATE = '25 December 2026'
+export const RULES_DATE = '26 December 2026'
 /** Nobody pays before this date. After it only the consultant whom the customer chooses pays. */
 export const FREE_UNTIL = '31 March 2027'
 export const ANSWER_DAYS = '3 working days'
@@ -23,7 +23,7 @@ export const BRIEF: Record<'customer' | 'consultant', { anchor: string; link: st
     anchor: 'customers', link: 'All rules for customers',
     points: [
       { h: 'Who receives your request', p: 'You send it to us, SIA Basis Assets in Riga, the company that runs this site. We pass the work on, without your name, to independent consultants with a confirmed profile. Your contact details go to one person: the consultant you choose.' },
-      { h: 'Why ask here', p: 'You describe the work once and can compare up to three offers. We have checked the facts on the profile of each consultant. It is free, and you do not have to accept an offer.' },
+      { h: 'Why ask here', p: 'You describe the work once and can compare up to three offers. The card of each consultant says which facts we have checked and which ones are the consultant’s own statement. It is free, and you do not have to accept an offer.' },
       { h: 'What happens next', p: `We answer within ${ANSWER_DAYS}. We collect offers for up to ${COLLECT_DAYS} and send them to you. You choose one, and then you work with the consultant directly.` },
     ],
   },
@@ -32,7 +32,7 @@ export const BRIEF: Record<'customer' | 'consultant', { anchor: string; link: st
     points: [
       { h: 'Who sends the requests', p: 'Companies that make, import or sell chemical products. We, SIA Basis Assets in Riga, read each request and send it to you by e-mail. You learn the name of the customer when you are chosen.' },
       { h: 'Why take part', p: 'You get work that is already described and fits your services and markets. Sending an offer costs nothing, and later work with the same customer is yours.' },
-      { h: 'What you do', p: 'Confirm your profile once. Then answer a request with your price, your deadline and what is included. The first three complete offers go to the customer, who chooses one.' },
+      { h: 'What you do', p: 'Confirm your profile once. If you filled in the card yourself, solve one practice case. Then answer a request with your price, your deadline and what is included. The first three complete offers go to the customer, who chooses one.' },
     ],
   },
 }
@@ -48,6 +48,7 @@ export const CUSTOMER_RULES: readonly Point[] = [
   { h: 'What to write', p: 'What you need, for which products and markets, and by when. Please leave out your company name, the brand, links, personal data of other people and the composition.' },
   { h: 'Our answer', p: `Within ${ANSWER_DAYS} we tell you that the request has gone out, or ask a question, or say why we cannot pass it on.` },
   { h: 'The offers', p: `We collect them until there are three, for ${COLLECT_DAYS} at most, and for less time if your deadline is short. Each offer names the price and the currency, whether VAT is included, the deadline, what is included, what the consultant needs from you and how long the offer is valid.` },
+  { h: 'Where the consultants work', p: 'Each offer names the country of the consultant, which can be outside the EU. In the form you can limit it to the EU, Iceland, Liechtenstein and Norway, or to your own country. If you choose a consultant outside the EU, your contact details go to that country.' },
   { h: 'No ranking', p: 'You get the offers in the order in which they arrived. We do not rate them. We write to you also when there is no offer.' },
   { h: 'One person gets your contact details', p: 'It is the consultant you choose. We do not sell them, and we do not pass them to another provider without asking you first. So nobody you did not choose will call you or write to you because of your request.' },
   { h: 'Your choice', p: `You choose one offer, or none, within ${CHOOSE_DAYS}. After that we close the request. If you give a reason, we pass it on to the consultants without your name.` },
@@ -58,8 +59,9 @@ export const CUSTOMER_RULES: readonly Point[] = [
 
 export const CONSULTANT_RULES: readonly Point[] = [
   { h: 'Who can take requests', p: 'Independent consultants, and small practices in which the owner does the work personally. Larger companies can have a free listing in the directory, but we do not send them requests.' },
-  { h: 'A confirmed profile', p: 'We check that you control the website or public profile you name, and that the facts on your card can be found there. This is a check of facts, not a certificate.' },
-  { h: 'Who gets a request', p: 'Every consultant who has asked for requests and whose profile names the service and the market. All of them get it at the same time.' },
+  { h: 'A confirmed profile', p: 'There are two kinds. For a directory card made from your website, we check that you control the website and that the facts can be found there. For a card that you fill in yourself, we check your e-mail address and that the website or public profile you name is yours. The card says that the rest is your own statement. Neither is a certificate.' },
+  { h: 'A practice case', p: 'If you filled in the card yourself, you solve one practice case before you get requests: you classify a mixture for acute toxicity and find the mistakes in a draft. You have three attempts and may use any tool. If you only translate, train or advise on transport, we agree on another check with you.' },
+  { h: 'Who gets a request', p: 'Every consultant who has asked for requests, whose profile names the service and the market, and who works where the customer allows it. All of them get it at the same time.' },
   { h: 'A complete offer', p: 'It names the price and the currency, whether VAT is included, the deadline, what is included, what you need from the customer and how long the offer is valid. Offer only work that you can do yourself and on time. If someone else will do a part of it, such as the translation, say so.' },
   { h: 'Three offers', p: 'The first three complete offers go to the customer. Then we close the request and tell everyone who received it. Other consultants do not see your offer.' },
   { h: 'Confidentiality', p: 'Use the description only for your offer. Do not publish it or pass it on, and do not try to find or contact the customer before you are chosen.' },
@@ -77,7 +79,7 @@ export const MONEY: readonly { when: string; customer: string; consultant: strin
 
 /** Who sees what. The columns are fixed: we · the consultants who get the request · the chosen one · everyone. */
 export const VISIBLE: readonly { what: string; us: string; all: string; chosen: string; everyone: string }[] = [
-  { what: 'Your answers about the work: its kind, the markets, the products and the deadline', us: 'Yes', all: 'Yes', chosen: 'Yes', everyone: 'Only if you tick the box' },
+  { what: 'Your answers about the work: its kind, the markets, the products, the deadline and where the consultant may work', us: 'Yes', all: 'Yes', chosen: 'Yes', everyone: 'Only if you tick the box' },
   { what: 'Your description', us: 'Yes', all: 'Yes', chosen: 'Yes', everyone: 'Only if you tick the box' },
   { what: 'Your name, company, country and e-mail address', us: 'Yes', all: 'No', chosen: 'Yes', everyone: 'No' },
   { what: 'The composition of your product', us: 'No', all: 'No', chosen: 'You give it directly', everyone: 'No' },

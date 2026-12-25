@@ -77,24 +77,28 @@ export async function rpc<T>(env: Env, name: string, args: Record<string, unknow
 }
 
 /**
- * s140: the contact details of customers live for 180 days (service_request_contacts.delete_after). There is no
- * scheduler in the database, so every stored signal and every new request clears what has expired. The request
- * itself stays, without a name. Called through waitUntil(): nobody waits for it, a failure goes to the log.
+ * s140: what has expired is deleted here. The contact details of customers live for 180 days
+ * (service_request_contacts.delete_after), a consultant profile without a confirmed e-mail address for 7 days. There is no
+ * scheduler in the database, so every stored signal, request and profile clears both. A request itself stays, without a
+ * name. Called through waitUntil(): nobody waits for it, a failure goes to the log.
  */
 export async function purgeExpiredContacts(env: Env): Promise<void> {
-  try {
-    const today = new Date().toISOString().slice(0, 10);
-    const res = await fetch(`${env.PUBLIC_SUPABASE_URL}/rest/v1/service_request_contacts?delete_after=lt.${today}`, {
-      method: 'DELETE',
-      headers: {
-        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        Prefer: 'return=minimal',
-      },
-    });
-    if (!res.ok) console.error('purge of expired contacts failed', res.status);
-  } catch (e) {
-    console.error('purge of expired contacts failed', e instanceof Error ? e.message : 'unknown error');
+  const today = new Date().toISOString().slice(0, 10);
+  const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  for (const filter of [`service_request_contacts?delete_after=lt.${today}`, `consultant_profiles?status=eq.new&created_at=lt.${weekAgo}`]) {
+    try {
+      const res = await fetch(`${env.PUBLIC_SUPABASE_URL}/rest/v1/${filter}`, {
+        method: 'DELETE',
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          Prefer: 'return=minimal',
+        },
+      });
+      if (!res.ok) console.error('purge failed', filter.split('?')[0], res.status);
+    } catch (e) {
+      console.error('purge failed', filter.split('?')[0], e instanceof Error ? e.message : 'unknown error');
+    }
   }
 }
 
@@ -133,7 +137,7 @@ export function clientIp(request: RequestLike): string {
   return request.headers.get('CF-Connecting-IP') ?? request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ?? '';
 }
 
-async function sha256Hex(s: string): Promise<string> {
+export async function sha256Hex(s: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

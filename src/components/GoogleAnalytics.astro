@@ -12,6 +12,13 @@
 ---
 {/* GA4 + Consent Mode v2 */}
 <script is:inline>
+  // s140: the personal link of a consultant (/for-consultants/my-profile/#t=...) carries a key. It moves into the session
+  // storage of this tab and leaves the address before any statistics script starts, so no statistics ever see it.
+  try {
+    var ghsKey = /^#t=([0-9a-f]{64})$/.exec(location.hash);
+    if (ghsKey) { sessionStorage.setItem('ghsp_profile_key', ghsKey[1]); history.replaceState(null, '', location.pathname); }
+  } catch (e) {}
+
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
 
