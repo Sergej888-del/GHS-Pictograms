@@ -34,6 +34,7 @@ export const prerender = true
 
 import Layout from '../../layouts/Layout.astro'
 import CiteTool from '../../components/CiteTool.astro'
+import RequestCta from '../../components/RequestCta.astro'
 import MixtureClassifier from '../../components/MixtureClassifier'
 import SdsManagerCard from '../../components/SdsManagerCard.astro'
 import { supabase } from '../../lib/supabase'
@@ -340,6 +341,14 @@ const breadcrumbJson = JSON.stringify({
       <MixtureClassifier registry={registry} pictograms={pictograms} client:load />
     </div>
   </section>
+
+  {/* s140: below the calculator, above the text about its limits; guard service-requests */}
+  <RequestCta
+    place="classifier"
+    heading="Rather have a consultant do it?"
+    text="Describe the work once and get up to three offers from independent consultants. Please do not send us the composition."
+    preselect={['classification', 'eu']}
+  />
 
   <section class="hub-sec-b">
     <div class="hub-wrap">

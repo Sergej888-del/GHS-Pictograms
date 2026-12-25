@@ -16,7 +16,7 @@
 // ⛔ Тексты для человека — по-английски. Ошибки PostgREST — только в лог.
 
 import type { EventContext } from '@cloudflare/workers-types';
-import { clientIp, fail, json, rateLimit, rpc, tooMany, verifyTurnstile } from './classify/_shared';
+import { clientIp, fail, json, purgeExpiredContacts, rateLimit, rpc, tooMany, verifyTurnstile } from './classify/_shared';
 import { type NotifyEnv, feedbackNote, notifyOwner } from './_notify';
 
 type Kind = 'save' | 'feedback' | 'miss';
@@ -121,6 +121,7 @@ export async function onRequestPost(
         p_tool: body.tool, p_query: body.query, p_visitor: body.visitor, p_page: body.page,
       });
     }
+    context.waitUntil(purgeExpiredContacts(env));
     return json({ ok: true, result });
   } catch {
     return fail(502, 'DB', 'The signal could not be stored. Nothing else is affected.');

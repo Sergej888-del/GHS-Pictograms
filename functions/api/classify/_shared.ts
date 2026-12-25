@@ -76,6 +76,28 @@ export async function rpc<T>(env: Env, name: string, args: Record<string, unknow
   return (await res.json()) as T;
 }
 
+/**
+ * s140: the contact details of customers live for 180 days (service_request_contacts.delete_after). There is no
+ * scheduler in the database, so every stored signal and every new request clears what has expired. The request
+ * itself stays, without a name. Called through waitUntil(): nobody waits for it, a failure goes to the log.
+ */
+export async function purgeExpiredContacts(env: Env): Promise<void> {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const res = await fetch(`${env.PUBLIC_SUPABASE_URL}/rest/v1/service_request_contacts?delete_after=lt.${today}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        Prefer: 'return=minimal',
+      },
+    });
+    if (!res.ok) console.error('purge of expired contacts failed', res.status);
+  } catch (e) {
+    console.error('purge of expired contacts failed', e instanceof Error ? e.message : 'unknown error');
+  }
+}
+
 /* ── Turnstile ───────────────────────────────────────────────────────────── */
 
 export async function verifyTurnstile(env: Env, token: unknown, ip: string): Promise<boolean> {

@@ -71,6 +71,7 @@ import { substanceIndexable, substanceIndexableCount, SUBSTANCE_INDEX_GATE } fro
 import { buildFacts, formatFact, LCSS_FACT_RULE } from '../src/lib/lcssFacts'
 import { AUTHOR_NAME, AUTHOR_LINKEDIN } from '../src/lib/siteIdentity'
 import { CHANGELOG } from '../src/lib/changelog'
+import { MARKETS as REQ_MARKETS, SERVICES as REQ_SERVICES } from '../src/lib/serviceRequest'
 // ⚠ s92 (№148): правила каталога берутся из ТОГО ЖЕ модуля, по которому строятся страницы.
 import {
   CATEGORIES as DIR_CATEGORIES, entryIndexable as dirEntryIndexable, orderEntries as dirOrderEntries,
@@ -4080,7 +4081,7 @@ const CHECKS: Check[] = [
       const main = page.slice(page.indexOf('<main'), page.lastIndexOf('</main>'))
       if (/fp_sid=|sponsored/.test(main)) problems.push('/for-consultants/: a partner link')
       const planned = [...main.matchAll(/<section\b[^>]*data-consultant-planned[^>]*>([\s\S]*?)<\/section>/g)]
-      if (planned.length !== 2 || planned.some((m) => !m[1].includes('Planned'))) problems.push('/for-consultants/: a planned part is not called planned')
+      if (planned.length !== 1 || planned.some((m) => !m[1].includes('Planned'))) problems.push('/for-consultants/: a planned part is not called planned')
       if (!page.includes('data-consultant-form')) problems.push('/for-consultants/: no form')
       // Form messages are forwarded to the mailbox (functions/api/_notify.ts): the policy has to name both carriers.
       const privacy = readPage('privacy/index.html') ?? ''
@@ -4091,6 +4092,68 @@ const CHECKS: Check[] = [
       return {
         id: 'consultants-changelog', group: 'About', ok: problems.length === 0,
         headline: problems.length === 0 ? `both pages in place, ${CHANGELOG.length} changes listed` : `problems: ${problems.length}`,
+        detail: problems,
+      }
+    },
+  },
+  // s140: a customer describes the work, up to three consultants send an offer. The page, its ways in, and the closed door:
+  // the RPC that stores a request must answer 42501 to the anonymous key (called live, nothing is written).
+  {
+    id: 'service-requests',
+    group: 'About',
+    title: '/find-a-consultant/ (s140): built, in the sitemap and llms.txt, in the menu «Experts» and the footer of every page; the form offers every service and market; its links tick known boxes only; the line under the tools, the import pages and the services; the scheme equals /for-consultants/; no partner link; the RPC is closed to anon',
+    run: async () => {
+      const problems: string[] = []
+      const page = readPage('find-a-consultant/index.html') ?? ''
+      if (!page) problems.push('no dist/find-a-consultant/index.html')
+      const main = page.slice(page.indexOf('<main'), page.lastIndexOf('</main>'))
+      if (/<meta[^>]+content="noindex/i.test(page)) problems.push('the page is noindex')
+      if (/fp_sid=|sponsored/.test(main)) problems.push('a partner link on the page')
+      if (!page.includes('data-service-request-form')) problems.push('no form on the page')
+      for (const o of [...REQ_SERVICES, ...REQ_MARKETS]) if (!main.includes(o.label)) problems.push(`the form does not offer «${o.label}»`)
+      const sitemap = existsSync(join(DIST, 'sitemap.xml')) ? readFileSync(join(DIST, 'sitemap.xml'), 'utf8') : ''
+      if (!sitemap.includes('https://ghspictograms.com/find-a-consultant/')) problems.push('not in the sitemap')
+      if (!(readPage('llms.txt') ?? '').includes('https://ghspictograms.com/find-a-consultant/')) problems.push('not in llms.txt')
+
+      // The same promise on both sides of the scheme, and the same number of days in the policy.
+      const other = readPage('for-consultants/index.html') ?? ''
+      for (const [rel, html] of [['find-a-consultant', main], ['for-consultants', other]] as const) {
+        for (const words of ['p to three', '90 days']) if (!html.includes(words)) problems.push(`/${rel}/ does not say «${words}»`)
+      }
+      if (!main.includes('180 days') || !(readPage('privacy/index.html') ?? '').includes('for 180 days after the request')) problems.push('180 days: the page and /privacy/ differ')
+
+      // Ways in: the menu and the footer of every page, and one line under each tool or list.
+      let seen = 0
+      let missing = 0
+      const known = new Set([...REQ_SERVICES, ...REQ_MARKETS].map((o) => o.code))
+      const badLinks = new Set<string>()
+      for (const { rel, html } of allPages()) {
+        for (const m of html.matchAll(/href="\/find-a-consultant\/#request=([^"]*)"/g)) for (const c of m[1].split(',')) if (!known.has(c)) badLinks.add(`${rel}: ${c}`)
+        if (!html.includes('id="nav-mobile-panel"')) continue
+        seen++
+        if (!html.includes('id="nav-exp-btn"') || !html.includes('id="nav-exp-panel"') || !/<a href="\/find-a-consultant\/"[^>]*data-sf-request/.test(html)) missing++
+      }
+      if (missing) problems.push(`${missing} of ${seen} pages without the menu «Experts» or the link in the footer`)
+      if (badLinks.size) problems.push(...[...badLinks].slice(0, 5).map((x) => `unknown box in a link: ${x}`))
+      const lines: Array<[string, string]> = [
+        ['tools/clp-mixture-classifier', 'classifier'], ['ghs-label-maker', 'label-maker'],
+        [`directory/${DIR_SUB_PARENT}`, 'services'],
+        ...DIR_SUBCATEGORIES.map((x): [string, string] => [`directory/${DIR_SUB_PARENT}/${x.slug}`, 'services-section']),
+        ...DIR_IMPORT_PAGES.filter((x) => readPage(`directory/${x.slug}/index.html`)).map((x): [string, string] => [`directory/${x.slug}`, 'import']),
+      ]
+      for (const [rel, place] of lines) {
+        const n = ((readPage(`${rel}/index.html`) ?? '').match(new RegExp(`data-request-cta="${place}"`, 'g')) ?? []).length
+        if (n !== 1) problems.push(`/${rel}/: ${n} lines «get offers», expected 1`)
+      }
+      if (!(readPage('directory/index.html') ?? '').includes('data-dir-experts')) problems.push('directory home: no block for customers and consultants')
+
+      if (!assetFiles().some((a) => a.text.includes('/api/service-request'))) problems.push('the bundle of the form does not call /api/service-request')
+      const { error } = await supabase.rpc('submit_service_request', { p: {}, p_visitor: '00000000-0000-4000-8000-000000000000' })
+      if (!error) problems.push('submit_service_request answers the anonymous key')
+      else if (error.code !== '42501') problems.push(`submit_service_request: expected 42501, got ${error.code} ${error.message}`)
+      return {
+        id: 'service-requests', group: 'About', ok: problems.length === 0,
+        headline: problems.length === 0 ? `the page and its form are in place, menu and footer on ${seen} pages, ${lines.length} lines under tools and lists, the RPC is closed to anon` : `problems: ${problems.length}`,
         detail: problems,
       }
     },

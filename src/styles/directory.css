@@ -1736,3 +1736,22 @@ ul.fc-list { list-style: disc; }
 .ch-kind.is-changed { background: #dbeafe; color: #1e40af; }
 .ch-kind.is-corrected { background: #ffedd5; color: #9a3412; }
 @media (max-width: 560px) { .ch-list li { grid-template-columns: 1fr; gap: 4px; } .ch-kind { justify-self: start; } }
+
+/* ── /find-a-consultant/ (s140): the request form; the two ways in on the directory home ── */
+.rq-form { gap: 18px; max-width: 860px; }
+.rq-form fieldset { margin: 0; min-width: 0; border: 1px solid var(--line-b); border-radius: 14px; background: #ffffff; padding: 18px 20px 20px; display: grid; gap: 14px; }
+.rq-form legend { padding: 0 8px; margin-left: -8px; font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--ink); }
+.rq-form select { width: 100%; }
+.rq-q { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.rq-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 9px 18px; margin-top: -6px; }
+.rq-form .dir-form-check input { flex: none; margin-top: 3px; }
+.rq-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.rq-form label + .rq-hint { margin-top: 6px; }
+.rq-hint a { color: var(--teal-700); }
+.rq-ways { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.rq-ways a { display: block; border: 1px solid #ddd6fe; border-radius: 14px; background: linear-gradient(180deg, #f5f3ff, #ffffff 75%); padding: 20px; text-decoration: none; color: var(--ink-2); }
+.rq-ways a:hover { border-color: #a78bfa; }
+.rq-ways .tag { margin: 0 0 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6d28d9; }
+.rq-ways h3 { margin: 0 0 6px; font-family: var(--font-heading); font-size: 19px; font-weight: 700; color: var(--ink); }
+.rq-ways p { margin: 0; font-size: 14.5px; line-height: 1.6; }
+.rq-ways .cta { display: inline-block; margin-top: 12px; font-size: 14.5px; font-weight: 600; color: #6d28d9; }

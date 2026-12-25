@@ -74,7 +74,7 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
 
     <nav class="sh-nav" aria-label="Main">
       <button type="button" id="nav-tools-btn" aria-expanded="false">Tools<span class="caret">▼</span></button>
-      <button type="button" id="nav-data-btn" aria-expanded="false">Substance data<span class="caret">▼</span></button>
+      <button type="button" id="nav-data-btn" aria-expanded="false">Substances<span class="caret">▼</span></button>
       <a href="/compliance/">Compliance</a>
       <a href="/#pictograms">Pictograms</a>
       {/* ⭐ s93 (№148): каталог — в шапке на всех ~4 600 страницах, не только в подвале главной.
@@ -87,6 +87,8 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
       {impNav.length > 0 && (
         <button type="button" id="nav-imp-btn" aria-expanded="false">Import<span class="caret">▼</span></button>
       )}
+      {/* s140: customers and consultants. The page for consultants stood under «Industries», where even its owner did not find it. */}
+      <button type="button" id="nav-exp-btn" aria-expanded="false">Experts<span class="caret">▼</span></button>
       {/* ⚠ session 87 (№136): «About» в шапке, а не только в подвале — адресат
           письма с просьбой о ссылке ищет «кто это» там, где ищут все. */}
       <a href="/about/">About</a>
@@ -179,7 +181,6 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
           <a href="/directory/all/">All listings by country</a>
           <a href="/directory/map/" data-dir-cta="header-map" data-dir-cta-cat="map">Market map: industries × services</a>
           <a href="/directory/emergency-numbers/">24/7 emergency numbers</a>
-          <a href="/for-consultants/" data-dir-cta="header-consultants">For independent consultants</a>
           <a href="/directory/terms/">Listing terms</a>
         </div>
       </div>
@@ -216,6 +217,22 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
     </div>
   )}
 
+  <div class="sh-panel" id="nav-exp-panel" data-sh-experts>
+    <div class="sh-wrap sh-panel-grid">
+      <div class="sh-panel-col">
+        <p class="head teal">You need the work done</p>
+        <a href="/find-a-consultant/" class="primary" data-dir-cta="request" data-dir-cta-ctx="header">Describe the work and get offers</a>
+        <a href="/directory/authoring-services-consultants/" data-dir-cta="header-experts">All service providers in the directory</a>
+        <a href="/directory/authoring-services-consultants/sds-translation/" data-dir-cta="header-experts">SDS translation services</a>
+      </div>
+      <div class="sh-panel-col">
+        <p class="head teal">You are a consultant</p>
+        <a href="/for-consultants/" class="primary" data-dir-cta="header-consultants">Free profile and customer requests</a>
+        <a href="/for-consultants/#work">Free tools, in the order of the work</a>
+      </div>
+    </div>
+  </div>
+
   <div class="sh-mobile" id="nav-mobile-panel">
     <a href="/tools/">Tools — {TOOL_COUNT} free</a>
     <a href="/sds/">SDS Library — {sdsCount} substances</a>
@@ -245,7 +262,8 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
         </div>
       </div>
     )}
-    <a href="/for-consultants/">For consultants</a>
+    <a href="/find-a-consultant/" data-dir-cta="request" data-dir-cta-ctx="header-mobile">Find a consultant</a>
+    <a href="/for-consultants/" data-dir-cta="header-consultants">For consultants</a>
     <a href="/about/">About this site</a>
     <a href="/ghs-label-maker/" class="sh-cta mobile-cta">Build a label</a>
   </div>
@@ -259,6 +277,7 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
       ['nav-data-btn', 'nav-data-panel'],
       ['nav-ind-btn', 'nav-ind-panel'],
       ['nav-imp-btn', 'nav-imp-panel'],
+      ['nav-exp-btn', 'nav-exp-panel'],
     ]
       .map(function (ids) {
         return { btn: document.getElementById(ids[0]), panel: document.getElementById(ids[1]) }
@@ -383,7 +402,7 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
   .sh-nav {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     flex: 1 1 auto;
     min-width: 0;
   }
@@ -399,7 +418,7 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 500;
-    padding: 9px 9px;
+    padding: 9px 7px;
     border-radius: 8px;
     cursor: pointer;
     transition: all 300ms ease-out;
@@ -546,15 +565,15 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
     padding: 12px;
     font-size: 14px;
   }
-  /* s139: eight items since the Import dropdown (s121: seven). The items sit closer together, and the burger takes over
-     at 1179px (it was 1139), which is where eight items stop fitting in one row. */
-  @media (max-width: 1199px) {
+  /* s140: nine items since the Experts dropdown (s139: eight). To make room, «Substance data» became «Substances» and the
+     items sit closer together. The burger takes over at 1179px, where nine items stop fitting in one row. */
+  @media (max-width: 1219px) {
     .sh-nav {
-      gap: 2px;
+      gap: 0;
     }
     .sh-nav a,
     .sh-nav button {
-      padding: 9px 8px;
+      padding: 9px 6px;
     }
   }
   @media (max-width: 1179px) {

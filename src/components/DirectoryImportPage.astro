@@ -23,6 +23,8 @@ import Layout from '../layouts/Layout.astro'
 import DirectoryFilters from './DirectoryFilters.astro'
 import DirectoryCompareBar from './DirectoryCompareBar.astro'
 import SectionNav from './SectionNav.astro'
+import RequestCta from './RequestCta.astro'
+import { MARKETS as REQUEST_MARKETS } from '../lib/serviceRequest'
 import '../styles/directory.css'
 import {
   ORDER_NOTE, SITE, accentClassOfCategory, buildCard, categoryBySlug, countryName, effectiveTier, entryHref, formatDate, hqTokensOf,
@@ -374,6 +376,13 @@ const faqLd = {
       )}
     </div>
   </section>
+
+  <RequestCta
+    place="import"
+    heading={`Need a data sheet or a label for ${page.place}?`}
+    text="Independent consultants can send you an offer for the data sheet, its translation or the label. For a representative or a registration, contact a provider from the table above."
+    preselect={REQUEST_MARKETS.filter((m) => m.code === SLUG.replace('import-', '')).map((m) => m.code)}
+  />
 
   <section class:list={['hub-sec-a', 'dir-band', ACC_REG]} id="rules" data-imp-rules={importRuleCount(rules)}>
     <div class="hub-wrap">

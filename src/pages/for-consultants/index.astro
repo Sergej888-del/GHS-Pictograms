@@ -1,8 +1,8 @@
 ---
 // /for-consultants/ - the page for independent SDS and GHS consultants (s140): the tools in the order of the work, the
-// free profile, how requests from customers will work, and the waiting list of the workspace.
+// free profile, how requests from customers work, and the waiting list of the workspace.
 //
-// Rules: what does not exist yet is called planned. No partner links here. No price of an order until it is decided.
+// Rules: what does not exist yet is called planned. The scheme has to match /find-a-consultant/. No partner links here. No price of an order until it is decided.
 // The counts of the directory come from the database, the tools from toolsCatalog.ts.
 // No HTML comments and no non-English strings in the markup: the build guards read the built pages.
 import Layout from '../../layouts/Layout.astro'
@@ -73,9 +73,9 @@ const orders = [
 
 const faq = [
   { q: 'What does a profile cost?', a: 'Nothing. The profile, the check of its facts and any later correction are free. Your place in the list cannot be bought.' },
-  { q: 'What will a customer request cost?', a: 'Sending an offer is free. During a trial of 90 days, everything else is free too. After that, only the consultant whom the customer chooses pays, once per customer. The fee will depend on the size of the job, and you will see it before you send the offer. Later work with the same customer costs nothing. We will publish the prices before the first paid request.' },
+  { q: 'What does a customer request cost?', a: 'Sending an offer is free. During a trial of 90 days, everything else is free too. After that, only the consultant whom the customer chooses pays, once per customer. The fee will depend on the size of the job, and you will see it before you send the offer. Later work with the same customer costs nothing. We will publish the prices before the first paid request.' },
   { q: 'What do you check?', a: 'We check that you control the website or public profile you name, and that the facts on your card can be found there. This is a check of facts. It is not a certificate or a judgement of your work.' },
-  { q: 'I run a small company. Can I join?', a: 'Yes, a company can have a free listing in the directory. Requests from customers will start with independent consultants.' },
+  { q: 'I run a small company. Can I join?', a: 'Yes, a company can have a free listing in the directory. Requests from customers start with independent consultants.' },
   { q: 'Where will the workspace keep my data?', a: 'It does not exist yet, so it keeps nothing today. Before it opens, we will publish where the data is stored, who can see it and how you can export and delete it.' },
 ]
 
@@ -91,7 +91,7 @@ const menu = [
 
 const title = 'Free Tools and Profile for Independent SDS Consultants'
 const description =
-  'For independent SDS and GHS consultants: free classification, label and P-statement tools, a free directory profile, and customer requests in preparation.'
+  'For independent SDS and GHS consultants: free classification, label and P-statement tools, a free directory profile and requests from customers.'
 const canonical = `${SITE}/for-consultants/`
 const faqLd = {
   '@context': 'https://schema.org',
@@ -117,12 +117,13 @@ const faqLd = {
       <h1>Free tools and a free profile for independent SDS consultants</h1>
       <p class="hub-hero-sub">
         You write safety data sheets, classify mixtures or make labels for several customers. Use our free tools for the work,
-        and add a profile so that customers can find you. We are also preparing customer requests and a workspace.
+        and add a profile so that customers can find you. Companies can now describe their work here, and we pass it on to consultants.
       </p>
       <div class="hub-hero-chips">
         <span class="hub-hero-chip">Tools: open now, no account</span>
         <span class="hub-hero-chip">Profile: open now, free</span>
-        <span class="hub-hero-chip">Requests and workspace: planned</span>
+        <span class="hub-hero-chip">Requests: just started</span>
+        <span class="hub-hero-chip">Workspace: planned</span>
       </div>
       <div class="dir-hero-actions">
         <a class="hub-hero-cta" href="#join">Get a free profile</a>
@@ -188,11 +189,14 @@ const faqLd = {
     </div>
   </section>
 
-  <section class="hub-sec-a" id="requests" data-consultant-planned>
+  <section class="hub-sec-a" id="requests">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">04 · Planned</p>
-      <h2 class="hub-h2">How customer requests will work</h2>
-      <p class="hub-sub">This part is not open yet. We will invite consultants with a confirmed profile first.</p>
+      <p class="hub-eyebrow">04 · Just started</p>
+      <h2 class="hub-h2">How customer requests work</h2>
+      <p class="hub-sub">
+        Companies describe their work on <a href="/find-a-consultant/">this page</a>. For now we pass on every request by
+        e-mail, to consultants with a confirmed profile first. We cannot promise how many there will be.
+      </p>
       <ol class="fc-steps">
         {orders.map((o) => <li><h3>{o.h}</h3><p>{o.p}</p></li>)}
       </ol>

@@ -1,0 +1,156 @@
+---
+// /find-a-consultant/ - a customer describes SDS or GHS work and gets up to three offers (s140).
+//
+// Rules: say what is done by hand and what we cannot promise. The scheme has to match /for-consultants/ (#requests).
+// No partner links here. No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../layouts/Layout.astro'
+import SectionNav from '../../components/SectionNav.astro'
+import ServiceRequestForm from '../../components/ServiceRequestForm'
+import '../../styles/directory.css'
+import { SITE, categoryHref, entriesInCategory } from '../../lib/directoryModel'
+import { loadDirectory } from '../../lib/directoryData'
+import { LEGAL_DISCLAIMER } from '../../lib/directoryLegal'
+
+export const prerender = true
+
+const { entries, facts } = await loadDirectory()
+const services = entriesInCategory(entries.filter((e) => e.state === 'live'), 'authoring-services-consultants', facts).length
+
+const steps = [
+  { h: 'You describe the work', p: 'The form takes a few minutes. A person reads your request and checks that nothing in the description names you.' },
+  { h: 'Consultants send offers', p: 'Up to three independent consultants tell you their price, their deadline and what is included. We send you the offers by e-mail.' },
+  { h: 'You choose one, or none', p: 'You do not have to accept an offer. If you give us a reason, we pass it on to the consultants without your name.' },
+  { h: 'You work together directly', p: 'We pass on the contact details to the two of you. The contract, the payment and the result are between you and the consultant.' },
+]
+
+const ready = [
+  { h: 'The composition', p: 'Each ingredient with its CAS number and its concentration or range.' },
+  { h: 'Data sheets of the raw materials', p: 'The current version from each of your suppliers.' },
+  { h: 'Measured properties', p: 'What you have: flash point, pH, density, physical state.' },
+  { h: 'The product as you sell it', p: 'Its use, the pack sizes, the countries and the languages.' },
+]
+
+const other = [
+  { tag: 'Do it yourself', h: 'Classify a mixture', copy: 'A free calculator for the EU rules, with the rule behind every line.', href: '/tools/clp-mixture-classifier/' },
+  { tag: 'Do it yourself', h: 'Make a label', copy: 'Free, for the EU, Great Britain, the United States and Canada.', href: '/ghs-label-maker/' },
+  { tag: `${services} listings`, h: 'Contact a provider directly', copy: 'Companies and consultants for data sheets, translations and registrations.', href: categoryHref('authoring-services-consultants') },
+]
+
+const faq = [
+  { q: 'What does it cost me?', a: 'Nothing. You pay only the consultant you choose, at the price in the offer.' },
+  { q: 'How does this site earn money from it?', a: 'Not at all during a trial of 90 days. After that, the consultant you choose will pay us a fee. You will not.' },
+  { q: 'Who are the consultants?', a: 'Independent consultants with a profile in our directory. We check that they control the website or public profile they name, and that the facts on their card can be found there. This is a check of facts, not a certificate and not a judgement of their work.' },
+  { q: 'When will I get an offer?', a: 'We cannot promise a time, or that there will be an offer. The service is new and we pass on every request by hand. If nobody answers, we tell you.' },
+  { q: 'Do you need my composition?', a: 'No, please do not send it here. Give it to the consultant after you have chosen one, and agree on confidentiality first.' },
+  { q: 'Who sees my contact details?', a: 'We do, and the consultant you choose. We delete them 180 days after your request.' },
+  { q: 'Who is responsible for the data sheet?', a: 'In the EU, the company that supplies the product stays responsible for it, also when a consultant has written the data sheet.' },
+]
+
+const menu = [
+  { id: 'request', label: 'Your request' },
+  { id: 'how', label: 'How it works' },
+  { id: 'prepare', label: 'What to prepare' },
+  { id: 'other-ways', label: 'Other ways' },
+  { id: 'questions', label: 'Questions' },
+]
+
+const title = 'Find an SDS Consultant: Describe the Work, Get Offers'
+const description =
+  'Need a safety data sheet, a classification, a translation or a label? Describe the work once and get up to three offers from independent consultants. Free.'
+const canonical = `${SITE}/find-a-consultant/`
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  </Fragment>
+
+  <SectionNav items={menu} />
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/">Home</a><span class="sep">/</span>Find a consultant</p>
+      <p class="hub-hero-eyebrow">For manufacturers, importers and brands</p>
+      <h1>Find a consultant for your safety data sheet or label</h1>
+      <p class="hub-hero-sub">
+        Describe the work once. Up to three independent consultants can send you an offer, and you choose. They do not
+        see your name or company until then.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">Free for you</span>
+        <span class="hub-hero-chip">Up to three offers</span>
+        <span class="hub-hero-chip">No account</span>
+      </div>
+      <div class="dir-hero-actions">
+        <a class="hub-hero-cta" href="#request">Describe the work</a>
+        <a class="hub-hero-cta ghost" href="/for-consultants/">I am a consultant</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="request">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Your request</p>
+      <h2 class="hub-h2">What do you need?</h2>
+      <p class="hub-sub">This service is new, and we pass on every request by hand. We write to you in any case, also when nobody sends an offer.</p>
+      <ServiceRequestForm client:load />
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="how">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · How it works</p>
+      <h2 class="hub-h2">From your request to the finished work</h2>
+      <ol class="fc-steps">
+        {steps.map((s) => <li><h3>{s.h}</h3><p>{s.p}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="prepare">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · What to prepare</p>
+      <h2 class="hub-h2">What the consultant will ask you for</h2>
+      <p class="hub-sub">Do not send these to us. Have them ready for the consultant you choose: it saves both of you time.</p>
+      <ul class="fc-list">
+        {ready.map((r) => <li><strong>{r.h}.</strong> {r.p}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="other-ways">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">04 · Other ways</p>
+      <h2 class="hub-h2">You may not need a consultant</h2>
+      <div class="hub-cards">
+        {other.map((o) => (
+          <a class="hub-card" href={o.href}>
+            <p class="tag">{o.tag}</p>
+            <h3>{o.h}</h3>
+            <p class="copy">{o.copy}</p>
+            <span class="cta">Open →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="questions">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">05 · Questions</p>
+      <h2 class="hub-h2">Short answers</h2>
+      <div class="dir-ind-faq">
+        {faq.map((f) => <div class="dir-ind-faq-item"><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      </div>
+      <p class="hub-fine">The texts of the law: <a href={`${categoryHref('authoring-services-consultants')}#who-is-responsible`}>who is responsible for an SDS</a>. {LEGAL_DISCLAIMER} Who runs this site: <a href="/about/">About</a>.</p>
+    </div>
+  </section>
+</Layout>

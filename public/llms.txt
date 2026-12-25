@@ -23,7 +23,8 @@
 - [Listings by country](https://ghspictograms.com/directory/all/): All live listings, with filters by country and region
 - [Emergency telephone numbers](https://ghspictograms.com/directory/emergency-numbers/): Poison centres and national emergency lines for SDS Section 1.4, each with its official source and the date it was checked
 - [Listing terms](https://ghspictograms.com/directory/terms/): Free listing, no contract, removal on request, order never sold
-- [For independent consultants](https://ghspictograms.com/for-consultants/): The free tools in the order of SDS work, with the limit of each one, and a free directory profile; customer requests and a workspace are planned
+- [Find a consultant](https://ghspictograms.com/find-a-consultant/): A company describes SDS, classification, translation or label work once; up to three independent consultants can send an offer; free for the company
+- [For independent consultants](https://ghspictograms.com/for-consultants/): The free tools in the order of SDS work, with the limit of each one, a free directory profile and requests from customers; a workspace is planned
 
 ## SDS Library
 

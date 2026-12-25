@@ -1,0 +1,38 @@
+---
+// src/components/RequestCta.astro (s140) - one quiet line under a tool or a list: «you can also give this work away».
+//
+// ⛔ It stands BELOW the tool or the list, never above or inside: the free tool comes first, and so do the providers who
+//    are listed for free. No partner link here. Clicks: data-dir-cta -> `directory_cta` (GoogleAnalytics.astro).
+import { requestHref } from '../lib/serviceRequest'
+interface Props {
+  /** Where it stands, for the statistics: request-classifier, request-label, … */
+  place: string
+  heading: string
+  text: string
+  /** Boxes of the form that are ticked for the reader: codes of services and markets from serviceRequest.ts. */
+  preselect?: string[]
+}
+const { place, heading, text, preselect = [] } = Astro.props
+---
+
+<section class="hub-sec-white rq-cta-sec">
+  <div class="hub-wrap">
+    <div class="rq-cta" data-request-cta={place}>
+      <div>
+        <p class="h">{heading}</p>
+        <p>{text}</p>
+      </div>
+      <a href={requestHref(...preselect)} data-dir-cta="request" data-dir-cta-ctx={place}>Get offers, free</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rq-cta-sec { padding-top: 28px; padding-bottom: 28px; }
+  .rq-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; border: 1px solid #ddd6fe; border-radius: 14px; background: linear-gradient(180deg, #f5f3ff, #ffffff 80%); padding: 18px 20px; }
+  .rq-cta div { flex: 1 1 420px; }
+  .rq-cta p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+  .rq-cta .h { margin-bottom: 4px; font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--ink); }
+  .rq-cta a { flex: 0 0 auto; border-radius: 8px; background: #6d28d9; padding: 11px 18px; font-size: 14.5px; font-weight: 600; color: #ffffff; text-decoration: none; }
+  .rq-cta a:hover { background: #5b21b6; }
+</style>

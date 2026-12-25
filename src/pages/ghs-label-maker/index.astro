@@ -27,6 +27,7 @@ import { H_CODES, P_CODES } from '../../lib/siteCounts'
 import Layout from '../../layouts/Layout.astro'
 import CiteTool from '../../components/CiteTool.astro'
 import LabelConstructorLoader from '../../components/LabelConstructorLoader'
+import RequestCta from '../../components/RequestCta.astro'
 import {
   SITE, STEPS, ANATOMY, HUB_FAQ, CROSS_LINKS, TEMPLATES,
   JURISDICTION_BRANCHES, PURPOSE_BRANCHES,
@@ -118,6 +119,13 @@ const jsonLd = [
       <LabelConstructorLoader client:load />
     </div>
   </section>
+
+  <RequestCta
+    place="label-maker"
+    heading="Not sure what belongs on your label?"
+    text="An independent consultant can classify the product and prepare the label. Describe the work once and get up to three offers."
+    preselect={['label']}
+  />
 
   {/* ── НАВИГАЦИЯ ПО СТРАНИЦЕ ─────────────────────────────────────────────
        Страница длинная по замыслу. Чистые якоря, без JavaScript. */}

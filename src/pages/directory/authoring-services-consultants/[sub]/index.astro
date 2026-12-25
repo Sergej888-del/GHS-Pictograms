@@ -13,6 +13,7 @@
 import DirectoryIndustryStrip from '../../../../components/DirectoryIndustryStrip.astro'
 import Layout from '../../../../layouts/Layout.astro'
 import DirectoryListing from '../../../../components/DirectoryListing.astro'
+import RequestCta from '../../../../components/RequestCta.astro'
 import '../../../../styles/directory.css'
 import {
   SITE, SPONSORED_MAX, SUBCATEGORIES, SUBCATEGORY_PARENT, buildCard, categoryBySlug, categoryHref, effectiveTier,
@@ -110,6 +111,12 @@ const breadcrumb = {
   </section>
 
   <DirectoryListing cards={cards} sponsoredCards={sponsoredCards} groups={[{ id: 'entries', title: '', cards }]} isClosed={false} inCategory={SUBCATEGORY_PARENT} />
+
+  <RequestCta
+    place="services-section"
+    heading="Prefer to ask once?"
+    text="Describe the work and get up to three offers from independent consultants. The providers in this list can be contacted directly."
+  />
 
   <section class="hub-sec-white" id="who-is-responsible">
     <div class="hub-wrap">

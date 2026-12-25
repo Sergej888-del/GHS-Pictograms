@@ -13,7 +13,7 @@ const MAX_COMMENT = 500
 
 const INTERESTS = [
   { code: 'want_profile', label: 'A free profile in the directory' },
-  { code: 'want_orders', label: 'Requests from customers, once they open' },
+  { code: 'want_orders', label: 'Requests from customers' },
   { code: 'want_workspace', label: 'Early access to the workspace' },
 ] as const
 

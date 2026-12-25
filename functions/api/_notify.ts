@@ -8,6 +8,9 @@
 // ⛔ Plain text only. The message is written by a stranger, so it must not reach the mailbox as HTML.
 // ⚠ What is sent here has to match /privacy/ (Brevo and Zoho rows of section 4).
 import { type Env, rpc } from './classify/_shared';
+import {
+  COMPOSITIONS, DEADLINES, MARKETS, PRODUCT_TYPES, PRODUCTS, ROLES, SERVICES, labelOf, type ServiceRequest,
+} from '../../src/lib/serviceRequest';
 
 export interface NotifyEnv extends Env {
   BREVO_API_KEY?: string;
@@ -85,4 +88,23 @@ export function feedbackNote(m: {
     m.email ? 'Reply to this e-mail to answer the sender.' : 'The sender left no e-mail, so there is nobody to answer.',
   ];
   return { subject: `New message: ${form}${m.email ? `, ${m.email}` : ''}`, text: lines.join('\n'), replyTo: m.email };
+}
+
+/** A new customer request: its number and the kind of work. ⛔ No name, no address, no description (see service-request.ts). */
+export function requestNote(id: number, r: ServiceRequest): OwnerNote {
+  const services = r.services.map((c) => labelOf(SERVICES, c)).join('; ');
+  const lines = [
+    `New customer request no. ${id}`,
+    '',
+    `Work: ${services}`,
+    `Markets: ${r.markets.map((c) => labelOf(MARKETS, c)).join(', ')}`,
+    `Products: ${labelOf(PRODUCTS, r.products)} (${labelOf(PRODUCT_TYPES, r.product_type)})`,
+    `Deadline: ${labelOf(DEADLINES, r.deadline)}`,
+    `Customer: ${labelOf(ROLES, r.customer_role)}`,
+    `Composition available: ${labelOf(COMPOSITIONS, r.composition)}`,
+    `May be shown outside the site: ${r.share_outside ? 'yes' : 'no'}`,
+    '',
+    `The description and the contact details are only in the database, under number ${id}.`,
+  ];
+  return { subject: `New request no. ${id}: ${services}`, text: lines.join('\n') };
 }

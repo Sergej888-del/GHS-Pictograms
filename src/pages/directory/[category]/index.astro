@@ -16,6 +16,7 @@
 import DirectoryIndustryStrip from '../../../components/DirectoryIndustryStrip.astro'
 import Layout from '../../../layouts/Layout.astro'
 import DirectoryListing from '../../../components/DirectoryListing.astro'
+import RequestCta from '../../../components/RequestCta.astro'
 import type { ListingGroup } from '../../../components/DirectoryListing.astro'
 import '../../../styles/directory.css'
 import {
@@ -123,6 +124,14 @@ const jsonLd = {
   </section>
 
   <DirectoryListing cards={cards} sponsoredCards={sponsoredCards} groups={groups} isClosed={isClosed} inCategory={category.slug} />
+
+  {isServices && (
+    <RequestCta
+      place="services"
+      heading="Prefer to ask once?"
+      text="Describe the work and get up to three offers from independent consultants. The providers in this list can be contacted directly."
+    />
+  )}
 
   {category.responsibility && (
     <section class="hub-sec-white" id="who-is-responsible">
