@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import {
   COMPOSITIONS, DEADLINES, MARKETS, MAX, PRODUCT_TYPES, PRODUCTS, ROLES, SERVICES, readServiceRequest, type Option,
 } from '../lib/serviceRequest'
+import { ANSWER_DAYS, RULES_HREF } from '../lib/requestRules'
 import { track, visitorId } from '../lib/toolSignals'
 import { getTurnstileToken } from '../lib/turnstile'
 
@@ -108,7 +109,7 @@ export default function ServiceRequestForm() {
       <div className="dir-form dir-form-done" role="status" tabIndex={-1} ref={done}>
         <p className="dir-form-h">Thank you. Your request has arrived.</p>
         <p>
-          A person reads it first. Then we pass the work on to consultants, without your name and company. We write
+          A person reads it and answers within {ANSWER_DAYS}. Then we pass the work on to consultants, without your name and company. We write
           to <strong>{fields.email.trim()}</strong> from hello@ghspictograms.com when there is an offer, and also when there is none.
         </p>
       </div>
@@ -185,7 +186,8 @@ export default function ServiceRequestForm() {
       <div className="dir-form-actions">
         <button type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send the request'}</button>
         <span className="dir-form-fine">
-          Free, and you do not have to accept an offer. We delete your contact details after 180 days. <a href="/privacy/">Privacy</a>
+          Free, and you do not have to accept an offer. By sending the request you accept
+          the <a href={`${RULES_HREF}#customers`}>rules for customers</a>. We delete your contact details after 180 days. <a href="/privacy/">Privacy</a>
         </span>
       </div>
     </form>

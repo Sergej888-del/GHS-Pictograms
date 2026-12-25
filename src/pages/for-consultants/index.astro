@@ -2,15 +2,18 @@
 // /for-consultants/ - the page for independent SDS and GHS consultants (s140): the tools in the order of the work, the
 // free profile, how requests from customers work, and the waiting list of the workspace.
 //
-// Rules: what does not exist yet is called planned. The scheme has to match /find-a-consultant/. No partner links here. No price of an order until it is decided.
+// Rules: what does not exist yet is called planned. Days, dates and
+// money of the requests come from src/lib/requestRules.ts, the same as /find-a-consultant/ and /request-rules/. No partner links here. No price of an order until it is decided.
 // The counts of the directory come from the database, the tools from toolsCatalog.ts.
 // No HTML comments and no non-English strings in the markup: the build guards read the built pages.
 import Layout from '../../layouts/Layout.astro'
 import SectionNav from '../../components/SectionNav.astro'
 import ConsultantForm from '../../components/ConsultantForm'
+import RequestBrief from '../../components/RequestBrief.astro'
 import '../../styles/directory.css'
 import { SITE, categoryHref, entriesInCategory } from '../../lib/directoryModel'
 import { loadDirectory } from '../../lib/directoryData'
+import { FREE_UNTIL, PRICE_NOTICE, RULES_HREF } from '../../lib/requestRules'
 import { FLAGSHIP_TOOLS } from '../../lib/toolsCatalog'
 
 export const prerender = true
@@ -73,7 +76,7 @@ const orders = [
 
 const faq = [
   { q: 'What does a profile cost?', a: 'Nothing. The profile, the check of its facts and any later correction are free. Your place in the list cannot be bought.' },
-  { q: 'What does a customer request cost?', a: 'Sending an offer is free. During a trial of 90 days, everything else is free too. After that, only the consultant whom the customer chooses pays, once per customer. The fee will depend on the size of the job, and you will see it before you send the offer. Later work with the same customer costs nothing. We will publish the prices before the first paid request.' },
+  { q: 'What does a customer request cost?', a: `Sending an offer is free. Until ${FREE_UNTIL} at least, everything else is free too. After that, only the consultant whom the customer chooses pays, once per customer. The fee will depend on the size of the job, and you will see it before you send the offer. Later work with the same customer costs nothing. We will publish the prices at least ${PRICE_NOTICE} before the first paid request.` },
   { q: 'What do you check?', a: 'We check that you control the website or public profile you name, and that the facts on your card can be found there. This is a check of facts. It is not a certificate or a judgement of your work.' },
   { q: 'I run a small company. Can I join?', a: 'Yes, a company can have a free listing in the directory. Requests from customers start with independent consultants.' },
   { q: 'Where will the workspace keep my data?', a: 'It does not exist yet, so it keeps nothing today. Before it opens, we will publish where the data is stored, who can see it and how you can export and delete it.' },
@@ -194,9 +197,10 @@ const faqLd = {
       <p class="hub-eyebrow">04 · Just started</p>
       <h2 class="hub-h2">How customer requests work</h2>
       <p class="hub-sub">
-        Companies describe their work on <a href="/find-a-consultant/">this page</a>. For now we pass on every request by
-        e-mail, to consultants with a confirmed profile first. We cannot promise how many there will be.
+        Companies describe their work on <a href="/find-a-consultant/">this page</a>. We pass on every request by e-mail, to
+        consultants with a confirmed profile. We cannot promise how many there will be.
       </p>
+      <RequestBrief side="consultant" />
       <ol class="fc-steps">
         {orders.map((o) => <li><h3>{o.h}</h3><p>{o.p}</p></li>)}
       </ol>
@@ -237,7 +241,7 @@ const faqLd = {
       <div class="dir-ind-faq">
         {faq.map((f) => <div class="dir-ind-faq-item"><h3>{f.q}</h3><p>{f.a}</p></div>)}
       </div>
-      <p class="hub-fine">Who runs this site: <a href="/about/">About</a>. What changed lately: <a href="/changelog/">Changelog</a>.</p>
+      <p class="hub-fine">The rules of customer requests: <a href={RULES_HREF}>for customers and consultants</a>. Who runs this site: <a href="/about/">About</a>. What changed lately: <a href="/changelog/">Changelog</a>.</p>
     </div>
   </section>
 </Layout>

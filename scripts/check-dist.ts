@@ -72,6 +72,7 @@ import { buildFacts, formatFact, LCSS_FACT_RULE } from '../src/lib/lcssFacts'
 import { AUTHOR_NAME, AUTHOR_LINKEDIN } from '../src/lib/siteIdentity'
 import { CHANGELOG } from '../src/lib/changelog'
 import { MARKETS as REQ_MARKETS, SERVICES as REQ_SERVICES } from '../src/lib/serviceRequest'
+import { ANSWER_DAYS as RULE_ANSWER, COLLECT_DAYS as RULE_COLLECT, CONSULTANT_RULES as RULES_CONSULTANT, CONTACT_DAYS as RULE_CONTACT, CUSTOMER_RULES as RULES_CUSTOMER, FREE_UNTIL as RULE_FREE, RULES_DATE as RULE_DATE } from '../src/lib/requestRules'
 // ⚠ s92 (№148): правила каталога берутся из ТОГО ЖЕ модуля, по которому строятся страницы.
 import {
   CATEGORIES as DIR_CATEGORIES, entryIndexable as dirEntryIndexable, orderEntries as dirOrderEntries,
@@ -4101,7 +4102,7 @@ const CHECKS: Check[] = [
   {
     id: 'service-requests',
     group: 'About',
-    title: '/find-a-consultant/ (s140): built, in the sitemap and llms.txt, in the menu «Experts» and the footer of every page; the form offers every service and market; its links tick known boxes only; the line under the tools, the import pages and the services; the scheme equals /for-consultants/; no partner link; the RPC is closed to anon',
+    title: '/find-a-consultant/ (s140): built, in the sitemap and llms.txt, in the menu «Experts» and the footer of every page; the form offers every service and market; its links tick known boxes only; the line under the tools, the import pages and the services; /request-rules/ prints every rule, and the three pages promise the same days, dates and money; no partner link; the RPC is closed to anon',
     run: async () => {
       const problems: string[] = []
       const page = readPage('find-a-consultant/index.html') ?? ''
@@ -4117,9 +4118,19 @@ const CHECKS: Check[] = [
 
       // The same promise on both sides of the scheme, and the same number of days in the policy.
       const other = readPage('for-consultants/index.html') ?? ''
-      for (const [rel, html] of [['find-a-consultant', main], ['for-consultants', other]] as const) {
-        for (const words of ['p to three', '90 days']) if (!html.includes(words)) problems.push(`/${rel}/ does not say «${words}»`)
+      const rules = readPage('request-rules/index.html') ?? ''
+      if (!rules) problems.push('no dist/request-rules/index.html')
+      for (const [rel, html, all] of [['find-a-consultant', main, [RULE_ANSWER, RULE_COLLECT]], ['for-consultants', other, []], ['request-rules', rules, [RULE_ANSWER, RULE_COLLECT, RULE_CONTACT, RULE_DATE]]] as const) {
+        for (const words of ['three', RULE_FREE, ...all]) if (!html.includes(words)) problems.push(`/${rel}/ does not say «${words}»`)
+        if (rel !== 'request-rules' && (!html.includes('data-request-brief="') || !html.includes('href="/request-rules/#'))) problems.push(`/${rel}/: no short answers «who, why, how» or no link to the rules`)
       }
+      for (const [side, list] of [['customer', RULES_CUSTOMER], ['consultant', RULES_CONSULTANT]] as const) {
+        const block = rules.split(`data-request-rules="${side}"`)[1]?.split('</ol>')[0] ?? ''
+        const n = (block.match(/<li\b/g) ?? []).length
+        if (n !== list.length) problems.push(`/request-rules/: ${n} rules for the ${side}, requestRules.ts has ${list.length}`)
+      }
+      if (/fp_sid=|sponsored/.test(rules.slice(rules.indexOf('<main'), rules.lastIndexOf('</main>')))) problems.push('/request-rules/: a partner link')
+      for (const file of ['sitemap.xml', 'llms.txt']) if (!(readPage(file) ?? '').includes('https://ghspictograms.com/request-rules/')) problems.push(`${file}: no /request-rules/`)
       if (!main.includes('180 days') || !(readPage('privacy/index.html') ?? '').includes('for 180 days after the request')) problems.push('180 days: the page and /privacy/ differ')
 
       // Ways in: the menu and the footer of every page, and one line under each tool or list.
@@ -4131,7 +4142,7 @@ const CHECKS: Check[] = [
         for (const m of html.matchAll(/href="\/find-a-consultant\/#request=([^"]*)"/g)) for (const c of m[1].split(',')) if (!known.has(c)) badLinks.add(`${rel}: ${c}`)
         if (!html.includes('id="nav-mobile-panel"')) continue
         seen++
-        if (!html.includes('id="nav-exp-btn"') || !html.includes('id="nav-exp-panel"') || !/<a href="\/find-a-consultant\/"[^>]*data-sf-request/.test(html)) missing++
+        if (!html.includes('id="nav-exp-btn"') || !html.includes('id="nav-exp-panel"') || !/<a href="\/find-a-consultant\/"[^>]*data-sf-request/.test(html) || !/<a href="\/request-rules\/"[^>]*data-sf-rules/.test(html)) missing++
       }
       if (missing) problems.push(`${missing} of ${seen} pages without the menu «Experts» or the link in the footer`)
       if (badLinks.size) problems.push(...[...badLinks].slice(0, 5).map((x) => `unknown box in a link: ${x}`))

@@ -6,6 +6,7 @@
 // Report: select created_at::date, wants, comment, email from public.tool_feedback
 //         where tool = 'for-consultants' order by created_at desc;
 import { useState, type FormEvent } from 'react'
+import { RULES_HREF } from '../lib/requestRules'
 import { recordToolFeedback, track } from '../lib/toolSignals'
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/
@@ -123,7 +124,8 @@ export default function ConsultantForm() {
       <div className="dir-form-actions">
         <button type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send'}</button>
         <span className="dir-form-fine">
-          We use your details only to reply about this page. No newsletter, no sale of data. <a href="/privacy/">Privacy</a>
+          We use your details only for what you have ticked. No newsletter, no sale of data. For customer requests,
+          the <a href={`${RULES_HREF}#consultants`}>rules for consultants</a> apply. <a href="/privacy/">Privacy</a>
         </span>
       </div>
     </form>

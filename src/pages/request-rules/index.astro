@@ -1,0 +1,159 @@
+---
+// /request-rules/ - the rules for customers who leave a request and for consultants who answer it (s140, asked for by Sergej).
+//
+// Every rule, date and number of days comes from src/lib/requestRules.ts. The page supplements /terms/.
+// No partner links. No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../layouts/Layout.astro'
+import SectionNav from '../../components/SectionNav.astro'
+import '../../styles/directory.css'
+import { SITE } from '../../lib/directoryModel'
+import { COMPANY_REG_NO } from '../../lib/siteIdentity'
+import {
+  CONSULTANT_RULES, CONTACT_DAYS, CUSTOMER_RULES, MONEY, PRICE_NOTICE, PROBLEMS, ROLES_IN_IT, RULES_DATE, VISIBLE,
+} from '../../lib/requestRules'
+
+export const prerender = true
+
+const menu = [
+  { id: 'roles', label: 'Who does what' },
+  { id: 'customers', label: 'For customers' },
+  { id: 'consultants', label: 'For consultants' },
+  { id: 'money', label: 'Money' },
+  { id: 'data', label: 'Who sees what' },
+  { id: 'problems', label: 'Problems' },
+  { id: 'changes', label: 'Changes' },
+]
+
+const title = 'Rules for SDS Work Requests: Customers and Consultants'
+const description =
+  'Who receives a request for SDS or GHS work, what happens at each step, who pays, who sees which data, and what customers and consultants have to keep to.'
+const canonical = `${SITE}/request-rules/`
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <SectionNav items={menu} />
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/">Home</a><span class="sep">/</span>Request rules</p>
+      <p class="hub-hero-eyebrow">For customers and consultants</p>
+      <h1>The rules for requests and offers</h1>
+      <p class="hub-hero-sub">
+        Customers describe their work, independent consultants send offers, and we pass on both. Here is who receives what,
+        what happens at each step and what everyone has to keep to.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">In force since {RULES_DATE}</span>
+      </div>
+      <div class="dir-hero-actions">
+        <a class="hub-hero-cta" href="#customers">I need the work done</a>
+        <a class="hub-hero-cta ghost" href="#consultants">I am a consultant</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="roles">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Who does what</p>
+      <h2 class="hub-h2">Three sides</h2>
+      <div class="rq-brief"><ul>{ROLES_IN_IT.map((x) => <li><h3>{x.h}</h3><p>{x.p}</p></li>)}</ul></div>
+      <p class="hub-note">
+        This site is run by SIA Basis Assets, Riga, Latvia{COMPANY_REG_NO && `, registration number ${COMPANY_REG_NO}`}.
+        You reach us at <a href="mailto:hello@ghspictograms.com">hello@ghspictograms.com</a>. More about us: <a href="/about/">About</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="customers">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · For customers</p>
+      <h2 class="hub-h2">If you leave a request</h2>
+      <ol class="rr-list" data-request-rules="customer">
+        {CUSTOMER_RULES.map((x) => <li><h3>{x.h}</h3><p>{x.p}</p></li>)}
+      </ol>
+      <p class="rr-go"><a href="/find-a-consultant/#request" data-dir-cta="request" data-dir-cta-ctx="rules">Describe the work →</a></p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="consultants">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · For consultants</p>
+      <h2 class="hub-h2">If you want to answer requests</h2>
+      <ol class="rr-list" data-request-rules="consultant">
+        {CONSULTANT_RULES.map((x) => <li><h3>{x.h}</h3><p>{x.p}</p></li>)}
+      </ol>
+      <p class="rr-go"><a href="/for-consultants/#join" data-dir-cta="consultants" data-dir-cta-ctx="rules">Get a free profile →</a></p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="money">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">04 · Money</p>
+      <h2 class="hub-h2">Who pays, and when</h2>
+      <table class="rr-table">
+        <thead><tr><th>When</th><th>Customer</th><th>Consultant</th></tr></thead>
+        <tbody>
+          {MONEY.map((m) => (
+            <tr><th scope="row">{m.when}</th><td data-label="Customer">{m.customer}</td><td data-label="Consultant">{m.consultant}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="hub-note">
+        We publish the prices, and the rules for refunds, at least {PRICE_NOTICE} before the first paid request. A request that
+        was sent before that date stays free for both sides. The price of the work itself is agreed between the customer and the consultant.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="data">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">05 · Who sees what</p>
+      <h2 class="hub-h2">What a customer sends, and who sees it</h2>
+      <table class="rr-table is-five">
+        <thead><tr><th>What</th><th>We</th><th>Consultants who get the request</th><th>The chosen consultant</th><th>Everyone</th></tr></thead>
+        <tbody>
+          {VISIBLE.map((v) => (
+            <tr>
+              <th scope="row">{v.what}</th>
+              <td data-label="We">{v.us}</td>
+              <td data-label="Consultants who get the request">{v.all}</td>
+              <td data-label="The chosen consultant">{v.chosen}</td>
+              <td data-label="Everyone">{v.everyone}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="hub-note">
+        We delete the contact details of a customer {CONTACT_DAYS} after the request. The box for showing the description
+        outside this site is in the form, and it is empty until you tick it. The full text is in the <a href="/privacy/">privacy policy</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="problems">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">06 · Problems</p>
+      <h2 class="hub-h2">When something goes wrong</h2>
+      <ul class="rr-list is-plain">
+        {PROBLEMS.map((x) => <li><h3>{x.h}</h3><p>{x.p}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="changes">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">07 · Changes</p>
+      <h2 class="hub-h2">If these rules change</h2>
+      <p class="hub-sub">
+        We change the date at the top and add a line to the <a href="/changelog/">changelog</a>. A request follows the rules of
+        the day on which it was sent.
+      </p>
+      <p class="hub-fine">
+        Working days are Monday to Friday, except public holidays in Latvia. These rules supplement the <a href="/terms/">Terms of Service</a>.
+      </p>
+    </div>
+  </section>
+</Layout>

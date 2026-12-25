@@ -25,6 +25,7 @@
 - [Listing terms](https://ghspictograms.com/directory/terms/): Free listing, no contract, removal on request, order never sold
 - [Find a consultant](https://ghspictograms.com/find-a-consultant/): A company describes SDS, classification, translation or label work once; up to three independent consultants can send an offer; free for the company
 - [For independent consultants](https://ghspictograms.com/for-consultants/): The free tools in the order of SDS work, with the limit of each one, a free directory profile and requests from customers; a workspace is planned
+- [Rules for requests and offers](https://ghspictograms.com/request-rules/): Who receives a customer request, what happens at each step, who pays, who sees which data, and what customers and consultants have to keep to
 
 ## SDS Library
 

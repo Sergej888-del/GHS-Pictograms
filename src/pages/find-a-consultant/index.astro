@@ -1,15 +1,18 @@
 ---
 // /find-a-consultant/ - a customer describes SDS or GHS work and gets up to three offers (s140).
 //
-// Rules: say what is done by hand and what we cannot promise. The scheme has to match /for-consultants/ (#requests).
+// Who receives a request, why, the days and the money: src/lib/requestRules.ts, the same words as /request-rules/ and
+// /for-consultants/. Say what is done by hand and what we cannot promise.
 // No partner links here. No HTML comments and no non-English strings in the markup: the build guards read the built pages.
 import Layout from '../../layouts/Layout.astro'
 import SectionNav from '../../components/SectionNav.astro'
+import RequestBrief from '../../components/RequestBrief.astro'
 import ServiceRequestForm from '../../components/ServiceRequestForm'
 import '../../styles/directory.css'
 import { SITE, categoryHref, entriesInCategory } from '../../lib/directoryModel'
 import { loadDirectory } from '../../lib/directoryData'
 import { LEGAL_DISCLAIMER } from '../../lib/directoryLegal'
+import { ANSWER_DAYS, CHOOSE_DAYS, COLLECT_DAYS, FREE_UNTIL, RULES_HREF } from '../../lib/requestRules'
 
 export const prerender = true
 
@@ -17,9 +20,9 @@ const { entries, facts } = await loadDirectory()
 const services = entriesInCategory(entries.filter((e) => e.state === 'live'), 'authoring-services-consultants', facts).length
 
 const steps = [
-  { h: 'You describe the work', p: 'The form takes a few minutes. A person reads your request and checks that nothing in the description names you.' },
-  { h: 'Consultants send offers', p: 'Up to three independent consultants tell you their price, their deadline and what is included. We send you the offers by e-mail.' },
-  { h: 'You choose one, or none', p: 'You do not have to accept an offer. If you give us a reason, we pass it on to the consultants without your name.' },
+  { h: 'You describe the work', p: `The form takes a few minutes. A person reads your request, checks that nothing in the description names you, and answers within ${ANSWER_DAYS}.` },
+  { h: 'Consultants send offers', p: `We collect them for up to ${COLLECT_DAYS}. Up to three independent consultants tell you their price, their deadline and what is included. We send you the offers by e-mail.` },
+  { h: 'You choose one, or none', p: `You have ${CHOOSE_DAYS} and do not have to accept an offer. If you give us a reason, we pass it on to the consultants without your name.` },
   { h: 'You work together directly', p: 'We pass on the contact details to the two of you. The contract, the payment and the result are between you and the consultant.' },
 ]
 
@@ -38,15 +41,16 @@ const other = [
 
 const faq = [
   { q: 'What does it cost me?', a: 'Nothing. You pay only the consultant you choose, at the price in the offer.' },
-  { q: 'How does this site earn money from it?', a: 'Not at all during a trial of 90 days. After that, the consultant you choose will pay us a fee. You will not.' },
+  { q: 'How does this site earn money from it?', a: `Not at all until ${FREE_UNTIL} at least. After that, the consultant you choose will pay us a fee. You will not.` },
   { q: 'Who are the consultants?', a: 'Independent consultants with a profile in our directory. We check that they control the website or public profile they name, and that the facts on their card can be found there. This is a check of facts, not a certificate and not a judgement of their work.' },
-  { q: 'When will I get an offer?', a: 'We cannot promise a time, or that there will be an offer. The service is new and we pass on every request by hand. If nobody answers, we tell you.' },
+  { q: 'When will I get an offer?', a: `We answer within ${ANSWER_DAYS} and collect offers for up to ${COLLECT_DAYS}. We cannot promise that there will be one: the service is new, and there are still few consultants. If nobody answers, we tell you.` },
   { q: 'Do you need my composition?', a: 'No, please do not send it here. Give it to the consultant after you have chosen one, and agree on confidentiality first.' },
   { q: 'Who sees my contact details?', a: 'We do, and the consultant you choose. We delete them 180 days after your request.' },
   { q: 'Who is responsible for the data sheet?', a: 'In the EU, the company that supplies the product stays responsible for it, also when a consultant has written the data sheet.' },
 ]
 
 const menu = [
+  { id: 'before', label: 'Who, why, how' },
   { id: 'request', label: 'Your request' },
   { id: 'how', label: 'How it works' },
   { id: 'prepare', label: 'What to prepare' },
@@ -96,9 +100,17 @@ const faqLd = {
     </div>
   </section>
 
+  <section class="hub-sec-a" id="before">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Before you write</p>
+      <h2 class="hub-h2">Who gets your request, and why ask here</h2>
+      <RequestBrief side="customer" />
+    </div>
+  </section>
+
   <section class="hub-sec-white" id="request">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">01 · Your request</p>
+      <p class="hub-eyebrow">02 · Your request</p>
       <h2 class="hub-h2">What do you need?</h2>
       <p class="hub-sub">This service is new, and we pass on every request by hand. We write to you in any case, also when nobody sends an offer.</p>
       <ServiceRequestForm client:load />
@@ -107,7 +119,7 @@ const faqLd = {
 
   <section class="hub-sec-a" id="how">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">02 · How it works</p>
+      <p class="hub-eyebrow">03 · How it works</p>
       <h2 class="hub-h2">From your request to the finished work</h2>
       <ol class="fc-steps">
         {steps.map((s) => <li><h3>{s.h}</h3><p>{s.p}</p></li>)}
@@ -117,7 +129,7 @@ const faqLd = {
 
   <section class="hub-sec-white" id="prepare">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">03 · What to prepare</p>
+      <p class="hub-eyebrow">04 · What to prepare</p>
       <h2 class="hub-h2">What the consultant will ask you for</h2>
       <p class="hub-sub">Do not send these to us. Have them ready for the consultant you choose: it saves both of you time.</p>
       <ul class="fc-list">
@@ -128,7 +140,7 @@ const faqLd = {
 
   <section class="hub-sec-a" id="other-ways">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">04 · Other ways</p>
+      <p class="hub-eyebrow">05 · Other ways</p>
       <h2 class="hub-h2">You may not need a consultant</h2>
       <div class="hub-cards">
         {other.map((o) => (
@@ -145,12 +157,12 @@ const faqLd = {
 
   <section class="hub-sec-white" id="questions">
     <div class="hub-wrap">
-      <p class="hub-eyebrow">05 · Questions</p>
+      <p class="hub-eyebrow">06 · Questions</p>
       <h2 class="hub-h2">Short answers</h2>
       <div class="dir-ind-faq">
         {faq.map((f) => <div class="dir-ind-faq-item"><h3>{f.q}</h3><p>{f.a}</p></div>)}
       </div>
-      <p class="hub-fine">The texts of the law: <a href={`${categoryHref('authoring-services-consultants')}#who-is-responsible`}>who is responsible for an SDS</a>. {LEGAL_DISCLAIMER} Who runs this site: <a href="/about/">About</a>.</p>
+      <p class="hub-fine">The texts of the law: <a href={`${categoryHref('authoring-services-consultants')}#who-is-responsible`}>who is responsible for an SDS</a>. {LEGAL_DISCLAIMER} The rules: <a href={RULES_HREF}>for customers and consultants</a>. Who runs this site: <a href="/about/">About</a>.</p>
     </div>
   </section>
 </Layout>

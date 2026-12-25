@@ -1,0 +1,15 @@
+---
+// src/components/RequestBrief.astro (s140) - who receives it, why, how it works: three short answers next to a form, with
+// the link to the full rules. The words are in src/lib/requestRules.ts, the same for all pages.
+import { BRIEF, RULES_HREF } from '../lib/requestRules'
+interface Props { side: 'customer' | 'consultant' }
+const { side } = Astro.props
+const b = BRIEF[side]
+---
+
+<div class="rq-brief" data-request-brief={side}>
+  <ul>
+    {b.points.map((x) => <li><h3>{x.h}</h3><p>{x.p}</p></li>)}
+  </ul>
+  <p class="all"><a href={`${RULES_HREF}#${b.anchor}`} data-dir-cta="request-rules" data-dir-cta-ctx={side}>{b.link} →</a></p>
+</div>

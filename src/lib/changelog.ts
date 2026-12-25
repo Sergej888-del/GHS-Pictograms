@@ -6,6 +6,8 @@ export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
 export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
 
 export const CHANGELOG: readonly Change[] = [
+  { date: '2026-12-25', kind: 'Added', text: 'Rules for customer requests: who receives a request, what happens at each step, who pays and who sees which data.', href: '/request-rules/' },
+  { date: '2026-12-25', kind: 'Corrected', text: 'Terms of Service: the site is run by SIA Basis Assets, Riga. The page named only GHS Pictograms.', href: '/terms/' },
   { date: '2026-12-25', kind: 'Added', text: 'A form for companies that need a data sheet, a classification, a translation or a label: describe the work once, get up to three offers from independent consultants.', href: '/find-a-consultant/' },
   { date: '2026-12-25', kind: 'Corrected', text: 'Privacy policy: our mailbox provider, Zoho Mail, was missing from the list of service providers. Messages sent through a form now also reach us by e-mail.', href: '/privacy/' },
   { date: '2026-12-24', kind: 'Corrected', text: 'Privacy policy: our database is hosted in Zurich, Switzerland. The page said European Union.', href: '/privacy/' },
