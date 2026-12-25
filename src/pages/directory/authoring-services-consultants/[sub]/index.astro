@@ -21,6 +21,7 @@ import {
 } from '../../../../lib/directoryModel'
 import { loadDirectory } from '../../../../lib/directoryData'
 import { importNav } from '../../../../lib/directoryImportNav'
+import { INDEPENDENTS_HREF } from '../../../../lib/directoryIndependents'
 import { LEGAL_QUOTES, LEGAL_SUMMARY, LEGAL_DISCLAIMER, LEGAL_CHECKED } from '../../../../lib/directoryLegal'
 
 export const prerender = true
@@ -103,6 +104,9 @@ const breadcrumb = {
           {i.subAsk} <a href={i.href} data-dir-cta="sub-import" data-dir-cta-cat={i.slug}>{i.subText} →</a>
         </p>
       ))}
+      <p class="dir-ind-jump" data-dir-independents-link>
+        Prefer one person to a company? <a href={INDEPENDENTS_HREF} data-dir-cta="independents" data-dir-cta-ctx="services-section">Independent consultants →</a>
+      </p>
       <nav class="dir-subnav" aria-label="Other sections" data-dir-subnav>
         <a href={categoryHref(parent.slug)}>All {parent.short.toLowerCase()} →</a>
         {siblings.map((s) => <a href={subcategoryHref(s.slug)}>{s.short}</a>)}

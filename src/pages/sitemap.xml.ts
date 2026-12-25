@@ -19,6 +19,7 @@ import { CATEGORIES, SUBCATEGORIES, categoryHref, entryHref, entryIndexable, sub
 import { loadDirectory } from '../lib/directoryData';
 import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../lib/directoryIndustries';
 import { MAP_HREF } from '../lib/directoryMap';
+import { INDEPENDENTS_HREF } from '../lib/directoryIndependents';
 import { IMPORTS_HREF, builtImports, importHref } from '../lib/directoryImport';
 import { emergencyPageExists } from '../lib/emergencyData';
 // s114: the report preview joins the sitemap only once it is public (same flag that drops its noindex) and built
@@ -369,6 +370,8 @@ async function fetchDirectorySitemapEntries() {
     { url: '/directory/', changefreq: 'weekly', priority: '0.8' },
     // s110: public listing terms — the conditions vendors ask about before claiming
     { url: '/directory/terms/', changefreq: 'yearly', priority: '0.4' },
+    // s140: the consultants who do the work themselves
+    { url: INDEPENDENTS_HREF, changefreq: 'weekly', priority: '0.75' },
     ...(emergencyBuilt ? [{ url: '/directory/emergency-numbers/', changefreq: 'monthly', priority: '0.6' }] : []),
     ...(industries.length ? [{ url: INDUSTRIES_HREF, changefreq: 'weekly', priority: '0.7' }] : []),
     ...industries.map((x) => ({ url: industryHref(x.industry.slug), changefreq: 'weekly', priority: '0.7' })),

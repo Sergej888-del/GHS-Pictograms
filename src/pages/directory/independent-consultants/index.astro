@@ -1,0 +1,245 @@
+---
+// /directory/independent-consultants/ (s140) - the consultants who do the work themselves, on one page.
+//
+// Who stands here and why: src/lib/directoryIndependents.ts. All other facts come from the cards of the directory and pass
+// the same gates (printable). Order: orderEntries, the same rule as in every list; it is printed on the page.
+// No partner links here. No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../../layouts/Layout.astro'
+import '../../../styles/directory.css'
+import {
+  ORDER_NOTE, OWNER_FACT_NOTE, SITE, buildCard, categoryHref, countryName, effectiveTier, entriesInCategory, entryHref, formatDate,
+  languageFacts, languageText, orderEntries, outboundLink, ownerStated, printable,
+} from '../../../lib/directoryModel'
+import { loadDirectory } from '../../../lib/directoryData'
+import { INDEPENDENTS_HREF, independentEntries, independentOf } from '../../../lib/directoryIndependents'
+import { LEGAL_DISCLAIMER } from '../../../lib/directoryLegal'
+import { RULES_HREF } from '../../../lib/requestRules'
+
+export const prerender = true
+
+const SERVICES = 'authoring-services-consultants'
+const { entries, facts } = await loadDirectory()
+const list = orderEntries(independentEntries(entries))
+const n = list.length
+const all = entriesInCategory(entries.filter((e) => e.state === 'live'), SERVICES, facts).length
+const countries = new Set(list.map((e) => e.hq_country).filter(Boolean)).size
+const takers = list.filter((e) => e.rfq_opt_in).length
+const checked = list.map((e) => independentOf(e.id)!.checked).sort().at(0) ?? null
+
+// The rules a card names for data sheets, labels or classification: the four large systems by name, other markets by country.
+const RULES: Record<string, string> = { EU: 'EU CLP', EEA: 'EU CLP', GB: 'GB CLP', US: 'US HazCom', CA: 'Canada WHMIS' }
+const rulesOf = (card: ReturnType<typeof buildCard>) => {
+  const codes = (card.facts.jurisdiction ?? [])
+    .filter((f) => printable(f) && ['sds_format', 'label', 'classification'].includes(f.label ?? ''))
+    .flatMap((f) => (f.detail ?? '').split(',').map((c) => c.trim()).filter(Boolean))
+  const names = codes.map((c) => RULES[c] ?? countryName(c) ?? c)
+  const large = [...new Set(Object.values(RULES))]
+  return [...large.filter((x) => names.includes(x)), ...[...new Set(names)].filter((x) => !large.includes(x)).sort()]
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+const rows = list.map((e) => {
+  const c = buildCard(e, facts)
+  return {
+    e, why: independentOf(e.id)!, tier: effectiveTier(e), out: outboundLink(e),
+    services: [...new Set((c.facts.service_scope ?? []).filter(printable).map((f) => f.value))],
+    covers: rulesOf(c),
+    langs: languageFacts(c.facts.language).map((f) => ({ text: cap(languageText(f)), stated: ownerStated(f) })),
+    price: (c.facts.price ?? []).filter(printable).find((f) => f.basket === 'sds_author_1') ?? null,
+  }
+})
+
+const ask = [
+  { h: 'The price', p: 'For how many products, in which currency, and whether VAT is included.' },
+  { h: 'What you get', p: 'The data sheet only, or also the classification report, the label text and the poison centre notification.' },
+  { h: 'Corrections', p: 'How many rounds are included, and until when.' },
+  { h: 'Languages', p: 'Who translates the data sheet, and who checks the translation.' },
+  { h: 'Your composition', p: 'Agree on confidentiality before you send it.' },
+  { h: 'Later changes', p: 'What an update costs when your formula or the law changes, and whether you get the file in an editable format.' },
+]
+
+const title = 'Independent SDS Consultants and Freelance SDS Authors'
+const description =
+  'Independent consultants and small practices for safety data sheets, CLP and labels: services, countries and languages, each fact with its source. Not ranked.'
+const canonical = `${SITE}${INDEPENDENTS_HREF}`
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Independent SDS and CLP consultants',
+  description,
+  url: canonical,
+  isPartOf: { '@type': 'CollectionPage', name: 'GHS Tools & Services Directory', url: `${SITE}/directory/` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: n,
+    itemListOrder: 'https://schema.org/ItemListUnordered',
+    itemListElement: list.map((e, i) => ({ '@type': 'ListItem', position: i + 1, name: e.title, url: `${SITE}${entryHref(e)}` })),
+  },
+}
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'GHS Tools & Services Directory', item: `${SITE}/directory/` },
+    { '@type': 'ListItem', position: 2, name: 'Independent consultants', item: canonical },
+  ],
+}
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumb)} />
+  </Fragment>
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/directory/">GHS Tools &amp; Services Directory</a><span class="sep">/</span>Independent consultants</p>
+      <p class="hub-hero-eyebrow">Directory · Experts</p>
+      <h1>Independent consultants for safety data sheets and labels</h1>
+      <p class="hub-hero-sub">
+        Consultants who work alone, and small practices run by their owners. Each card shows what their own website says,
+        with the source.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">{n} consultants and practices</span>
+        <span class="hub-hero-chip">{countries} countries</span>
+        <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
+      </div>
+      <div class="dir-hero-actions">
+        <a class="hub-hero-cta" href="/find-a-consultant/" data-dir-cta="request" data-dir-cta-ctx="independents">Ask once, get offers</a>
+        <a class="hub-hero-cta ghost" href="#list">See the list</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="list">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · The list</p>
+      <h2 class="hub-h2">{n} consultants and small practices</h2>
+      <p class="hub-sub"><span data-dir-order-note>{ORDER_NOTE}</span></p>
+      <div class="ind-list" data-independents={n}>
+        {rows.map(({ e, why, tier, out, services, covers, langs, price }) => (
+          <article class:list={['ind-card', { 'is-verified': tier !== 'listed' }]} id={`e-${e.slug}`} data-independent={e.id}>
+            <header>
+              <h3><a href={entryHref(e)}>{e.title}</a></h3>
+              <p class="where">{countryName(e.hq_country)}</p>
+              {(tier !== 'listed' || e.rfq_opt_in) && (
+                <p class="marks">
+                  {tier !== 'listed' && <span class="ok" data-independent-verified>Verified by owner · {formatDate(e.owner_confirmed_on ?? e.claimed_on)}</span>}
+                  {e.rfq_opt_in && <span class="req" data-independent-takes>Takes requests</span>}
+                </p>
+              )}
+            </header>
+            <p class="desc">{e.description}</p>
+            <dl>
+              {services.length > 0 && <div class="wide"><dt>Services</dt><dd>{services.join(' · ')}</dd></div>}
+              {covers.length > 0 && <div><dt>Rules and markets</dt><dd>{covers.join(' · ')}</dd></div>}
+              {langs.length > 0 && <div><dt>Languages</dt><dd>{langs.map((l) => <span class="line">{l.text}{l.stated && <em> ({OWNER_FACT_NOTE})</em>}</span>)}</dd></div>}
+              {price && <div><dt>Price for one data sheet</dt><dd>{price.value}{price.detail && <span class="more">{price.detail}</span>}</dd></div>}
+              <div class="wide"><dt>Who does the work</dt><dd>{why.says}<a class="dir-src" href={why.source} rel="nofollow noopener" target="_blank">source</a></dd></div>
+            </dl>
+            <p class="go">
+              <a href={entryHref(e)}>All facts and sources →</a>
+              {out && <a href={out.href} rel={out.rel} target="_blank" data-dir-out={e.slug} data-dir-cat={e.category} data-dir-tier={tier} data-dir-place="card">Website ↗</a>}
+            </p>
+          </article>
+        ))}
+      </div>
+      <p class="hub-fine">
+        We read the page behind “Who does the work” on {formatDate(checked)}. The dates of the other facts are on each card.
+        For larger companies, see <a href={categoryHref(SERVICES)}>all {all} service providers</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="ask">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · Two ways to ask</p>
+      <h2 class="hub-h2">Ask once, or write to one of them</h2>
+      <div class="rq-ways">
+        <a href="/find-a-consultant/" data-dir-cta="request" data-dir-cta-ctx="independents-ways">
+          <p class="tag">Compare offers</p>
+          <h3>Describe the work once</h3>
+          <p>Up to three consultants can send you an offer. Your contact details go to one person: the consultant you choose. Free for you.</p>
+          <span class="cta">Describe the work →</span>
+        </a>
+        <a href="#list">
+          <p class="tag">You have found the right one</p>
+          <h3>Write to the consultant directly</h3>
+          <p>Open the website from the card. We take no part in it, and nobody pays us for it.</p>
+          <span class="cta">Back to the list →</span>
+        </a>
+      </div>
+      <p class="hub-note" data-independents-takers={takers}>
+        {takers > 0
+          ? 'The mark “Takes requests” on a card means that the consultant has asked us to pass on requests from customers.'
+          : 'A consultant who asks us for requests gets the mark “Takes requests”. The service started on 25 December 2026, and no card has the mark yet. We cannot promise you an offer. If nobody answers, we tell you.'}
+        {' '}<a href={`${RULES_HREF}#customers`} data-dir-cta="request-rules" data-dir-cta-ctx="independents">The rules for customers</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="before">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · Before you agree</p>
+      <h2 class="hub-h2">What to ask a consultant</h2>
+      <ul class="fc-list">
+        {ask.map((x) => <li><strong>{x.h}.</strong> {x.p}</li>)}
+      </ul>
+      <p class="hub-note">
+        In the EU, the company that supplies the product stays responsible for its safety data sheet, also when a consultant has written it.
+        The texts of the law: <a href={`${categoryHref(SERVICES)}#who-is-responsible`}>who is responsible for an SDS</a>. {LEGAL_DISCLAIMER}
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="who">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">04 · Who is on this page</p>
+      <h2 class="hub-h2">Their own website introduces them</h2>
+      <p class="hub-sub">
+        A provider stands here for one reason: its own website introduces the person who does the work, or the owners who do it.
+        This is not a certificate, and we do not rate anyone. “Verified by owner” means that the consultant has confirmed
+        the facts on the card. A provider that is missing may still work alone; its website does not say so.
+      </p>
+      <div class="rq-ways">
+        <a href="/for-consultants/#join" data-dir-cta="consultants" data-dir-cta-ctx="independents">
+          <p class="tag">You are a consultant</p>
+          <h3>Get your card on this page</h3>
+          <p>A profile is free, and so are the tools for classification and labels. You can also ask for requests from customers.</p>
+          <span class="cta">Free profile →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .ind-list { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+  .ind-card { display: flex; flex-direction: column; gap: 12px; border: 1px solid #ddd6fe; border-radius: 14px; background: linear-gradient(180deg, #f5f3ff, #ffffff 120px); padding: 18px 20px; scroll-margin-top: 104px; }
+  .ind-card.is-verified { grid-column: 1 / -1; border-color: #a78bfa; }
+  .ind-card h3 { margin: 0; font-family: var(--font-heading); font-size: 19px; font-weight: 700; line-height: 1.3; }
+  .ind-card h3 a { color: var(--ink); text-decoration: none; }
+  .ind-card h3 a:hover { color: #6d28d9; text-decoration: underline; }
+  .ind-card .where { margin: 2px 0 0; font-size: 14px; color: var(--ink-3); }
+  .ind-card .marks { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ind-card .marks span { border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; }
+  .ind-card .marks .ok { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
+  .ind-card .marks .req { background: #6d28d9; color: #ffffff; }
+  .ind-card .desc { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+  .ind-card dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 18px; border-top: 1px solid #ede9fe; padding-top: 12px; }
+  .ind-card.is-verified dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+  .ind-card dl .wide { grid-column: 1 / -1; }
+  .ind-card dt { font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+  .ind-card dd { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
+  .ind-card dd .line { display: block; }
+  .ind-card dd em { font-style: normal; color: var(--ink-3); }
+  .ind-card dd .more { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
+  .ind-card .go { margin: auto 0 0; padding-top: 4px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14.5px; font-weight: 600; }
+  .ind-card .go a { color: #6d28d9; }
+</style>

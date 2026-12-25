@@ -6,6 +6,8 @@ export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
 export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
 
 export const CHANGELOG: readonly Change[] = [
+  { date: '2026-12-25', kind: 'Added', text: 'A page of independent consultants: people who work alone and small practices run by their owners, each with the page of its website that shows it.', href: '/directory/independent-consultants/' },
+  { date: '2026-12-25', kind: 'Changed', text: 'Rules for customer requests: small practices in which the owner does the work can take requests too, and the contact details of a customer go to one person, the consultant the customer chooses.', href: '/request-rules/' },
   { date: '2026-12-25', kind: 'Added', text: 'Rules for customer requests: who receives a request, what happens at each step, who pays and who sees which data.', href: '/request-rules/' },
   { date: '2026-12-25', kind: 'Corrected', text: 'Terms of Service: the site is run by SIA Basis Assets, Riga. The page named only GHS Pictograms.', href: '/terms/' },
   { date: '2026-12-25', kind: 'Added', text: 'A form for companies that need a data sheet, a classification, a translation or a label: describe the work once, get up to three offers from independent consultants.', href: '/find-a-consultant/' },

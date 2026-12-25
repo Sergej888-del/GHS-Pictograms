@@ -22,7 +22,7 @@ export const BRIEF: Record<'customer' | 'consultant', { anchor: string; link: st
   customer: {
     anchor: 'customers', link: 'All rules for customers',
     points: [
-      { h: 'Who receives your request', p: 'You send it to us, SIA Basis Assets in Riga, the company that runs this site. We pass the work on, without your name, to independent consultants with a confirmed profile. Only the one you choose gets your contact details.' },
+      { h: 'Who receives your request', p: 'You send it to us, SIA Basis Assets in Riga, the company that runs this site. We pass the work on, without your name, to independent consultants with a confirmed profile. Your contact details go to one person: the consultant you choose.' },
       { h: 'Why ask here', p: 'You describe the work once and can compare up to three offers. We have checked the facts on the profile of each consultant. It is free, and you do not have to accept an offer.' },
       { h: 'What happens next', p: `We answer within ${ANSWER_DAYS}. We collect offers for up to ${COLLECT_DAYS} and send them to you. You choose one, and then you work with the consultant directly.` },
     ],
@@ -39,7 +39,7 @@ export const BRIEF: Record<'customer' | 'consultant', { anchor: string; link: st
 
 export const ROLES_IN_IT: readonly Point[] = [
   { h: 'The customer', p: 'A company or a self-employed person who needs a safety data sheet, a classification, a translation or a label for their business.' },
-  { h: 'The consultant', p: 'An independent consultant who does the work personally and whose profile in our directory is confirmed.' },
+  { h: 'The consultant', p: 'An independent consultant, or a small practice in which the owner does the work personally. The profile in our directory is confirmed.' },
   { h: 'This site', p: 'We read the requests, pass them on and send the offers back. We do not write data sheets, do not recommend anyone and are not a party to the contract between the two.' },
 ]
 
@@ -49,6 +49,7 @@ export const CUSTOMER_RULES: readonly Point[] = [
   { h: 'Our answer', p: `Within ${ANSWER_DAYS} we tell you that the request has gone out, or ask a question, or say why we cannot pass it on.` },
   { h: 'The offers', p: `We collect them until there are three, for ${COLLECT_DAYS} at most, and for less time if your deadline is short. Each offer names the price and the currency, whether VAT is included, the deadline, what is included, what the consultant needs from you and how long the offer is valid.` },
   { h: 'No ranking', p: 'You get the offers in the order in which they arrived. We do not rate them. We write to you also when there is no offer.' },
+  { h: 'One person gets your contact details', p: 'It is the consultant you choose. We do not sell them, and we do not pass them to another provider without asking you first. So nobody you did not choose will call you or write to you because of your request.' },
   { h: 'Your choice', p: `You choose one offer, or none, within ${CHOOSE_DAYS}. After that we close the request. If you give a reason, we pass it on to the consultants without your name.` },
   { h: 'The contract', p: 'You make it directly with the consultant, and you pay the consultant. We do not hold money and do not check the result. Agree on confidentiality before you send the composition.' },
   { h: 'Your duties stay with you', p: 'In the EU, the company that supplies the product stays responsible for its safety data sheet and label, also when a consultant has prepared them.' },
@@ -56,10 +57,10 @@ export const CUSTOMER_RULES: readonly Point[] = [
 ]
 
 export const CONSULTANT_RULES: readonly Point[] = [
-  { h: 'Who can take requests', p: 'Independent consultants who do the work themselves. Companies can have a free listing in the directory, but for now we do not send them requests.' },
+  { h: 'Who can take requests', p: 'Independent consultants, and small practices in which the owner does the work personally. Larger companies can have a free listing in the directory, but we do not send them requests.' },
   { h: 'A confirmed profile', p: 'We check that you control the website or public profile you name, and that the facts on your card can be found there. This is a check of facts, not a certificate.' },
   { h: 'Who gets a request', p: 'Every consultant who has asked for requests and whose profile names the service and the market. All of them get it at the same time.' },
-  { h: 'A complete offer', p: 'It names the price and the currency, whether VAT is included, the deadline, what is included, what you need from the customer and how long the offer is valid. Offer only work that you can do yourself and on time.' },
+  { h: 'A complete offer', p: 'It names the price and the currency, whether VAT is included, the deadline, what is included, what you need from the customer and how long the offer is valid. Offer only work that you can do yourself and on time. If someone else will do a part of it, such as the translation, say so.' },
   { h: 'Three offers', p: 'The first three complete offers go to the customer. Then we close the request and tell everyone who received it. Other consultants do not see your offer.' },
   { h: 'Confidentiality', p: 'Use the description only for your offer. Do not publish it or pass it on, and do not try to find or contact the customer before you are chosen.' },
   { h: 'If you are chosen', p: `Confirm within ${CONFIRM_DAYS}. Then both of you get the contact details, and you write to the customer within another ${CONFIRM_DAYS}. If you do not confirm, the customer can choose another offer.` },

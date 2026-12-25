@@ -20,6 +20,7 @@ import {
 } from '../../../../lib/directoryModel'
 import { loadDirectory } from '../../../../lib/directoryData'
 import { IMPORTS_HREF, entryImports } from '../../../../lib/directoryImportNav'
+import { INDEPENDENTS_HREF, independentOf } from '../../../../lib/directoryIndependents'
 import { accentClass } from '../../../../lib/sectionAccent'
 
 export const prerender = true
@@ -104,6 +105,11 @@ const breadcrumb = {
         product and do not rate it. In <a href={listHref}>{listName}</a>, verified listings come first, most recently
         confirmed at the top, then listed ones alphabetically; that order is not for sale.
       </p>
+      {entry.state === 'live' && independentOf(entry.id) && (
+        <p class="hub-fine" data-dir-entry-independent>
+          {entry.title} also stands on our page of <a href={`${INDEPENDENTS_HREF}#e-${entry.slug}`} data-dir-cta="independents" data-dir-cta-ctx="entry">independent consultants</a>.
+        </p>
+      )}
     </div>
   </section>
 

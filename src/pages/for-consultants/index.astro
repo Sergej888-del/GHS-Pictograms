@@ -13,6 +13,7 @@ import RequestBrief from '../../components/RequestBrief.astro'
 import '../../styles/directory.css'
 import { SITE, categoryHref, entriesInCategory } from '../../lib/directoryModel'
 import { loadDirectory } from '../../lib/directoryData'
+import { INDEPENDENTS_HREF } from '../../lib/directoryIndependents'
 import { FREE_UNTIL, PRICE_NOTICE, RULES_HREF } from '../../lib/requestRules'
 import { FLAGSHIP_TOOLS } from '../../lib/toolsCatalog'
 
@@ -78,7 +79,7 @@ const faq = [
   { q: 'What does a profile cost?', a: 'Nothing. The profile, the check of its facts and any later correction are free. Your place in the list cannot be bought.' },
   { q: 'What does a customer request cost?', a: `Sending an offer is free. Until ${FREE_UNTIL} at least, everything else is free too. After that, only the consultant whom the customer chooses pays, once per customer. The fee will depend on the size of the job, and you will see it before you send the offer. Later work with the same customer costs nothing. We will publish the prices at least ${PRICE_NOTICE} before the first paid request.` },
   { q: 'What do you check?', a: 'We check that you control the website or public profile you name, and that the facts on your card can be found there. This is a check of facts. It is not a certificate or a judgement of your work.' },
-  { q: 'I run a small company. Can I join?', a: 'Yes, a company can have a free listing in the directory. Requests from customers start with independent consultants.' },
+  { q: 'I run a small company. Can I join?', a: 'Yes. If you do the work yourself, you can receive requests like any independent consultant. A larger company can have a free listing in the directory, but we do not send it requests.' },
   { q: 'Where will the workspace keep my data?', a: 'It does not exist yet, so it keeps nothing today. Before it opens, we will publish where the data is stored, who can see it and how you can export and delete it.' },
 ]
 
@@ -185,6 +186,10 @@ const faqLd = {
         <li><strong>We prepare the card and send you its facts.</strong> You confirm or correct every line.</li>
         <li><strong>Your card says “Verified by owner”.</strong> It moves above the cards that nobody has confirmed, and you get a badge for your website.</li>
       </ol>
+      <p class="hub-sub">
+        If you work alone or run a small practice, your card also stands on the page
+        <a href={INDEPENDENTS_HREF} data-dir-cta="independents" data-dir-cta-ctx="for-consultants">Independent consultants</a>.
+      </p>
       <p class="hub-note">
         Are you in the directory already? Open your card and choose “Claim this listing”. The
         <a href="/directory/terms/">listing terms</a> apply: no contract, and removal whenever you ask.

@@ -105,6 +105,7 @@ import {
   IMPORT_RULES as DIR_IMPORT_RULES, importRuleCount as dirImportRuleCount, importRulesProblems as dirImportRulesProblems,
 } from '../src/lib/directoryImportRules'
 import { compareRows as dirCompareRows, importCompareProblems as dirImportCompareProblems, upcomingDates as dirUpcomingDates } from '../src/lib/directoryImportCompare'
+import { INDEPENDENTS as DIR_INDEPENDENTS, independentEntries as dirIndependentEntries } from '../src/lib/directoryIndependents'
 import { MAP_HREF as DIR_MAP_HREF, buildMap as dirBuildMap, cellKey as dirMapCellKey, mapProblems as dirMapProblems } from '../src/lib/directoryMap'
 import {
   COMPARE_DATA_HREF as DIR_COMPARE_DATA_HREF, COMPARE_EMPTY_NOTE as DIR_COMPARE_EMPTY_NOTE, COMPARE_HREF as DIR_COMPARE_HREF, COMPARE_MAX as DIR_COMPARE_MAX,
@@ -4165,6 +4166,53 @@ const CHECKS: Check[] = [
       return {
         id: 'service-requests', group: 'About', ok: problems.length === 0,
         headline: problems.length === 0 ? `the page and its form are in place, menu and footer on ${seen} pages, ${lines.length} lines under tools and lists, the RPC is closed to anon` : `problems: ${problems.length}`,
+        detail: problems,
+      }
+    },
+  },
+  // s140: the consultants who do the work themselves. The page = the list in directoryIndependents.ts and the live cards of the
+  // database, in the order printed on the page; every row says who does the work and where that can be read; the mark
+  // «Takes requests» stands only on cards whose owner has asked for it.
+  {
+    id: 'dir-independents',
+    group: 'Directory',
+    title: '/directory/independent-consultants/ (s140): the live cards of directoryIndependents.ts in the order of every list, each with the source of «Who does the work»; the marks = the database; no partner link; in the sitemap, llms.txt, the menu, the directory home, the services pages, /find-a-consultant/ and on each card',
+    run: async () => {
+      const problems: string[] = []
+      const REL = 'directory/independent-consultants'
+      const html = readPage(`${REL}/index.html`) ?? ''
+      if (!html) return { id: 'dir-independents', group: 'Directory', ok: false, headline: `no dist/${REL}/index.html`, detail: [] }
+      const rows = await selectAll<{ id: number; slug: string; category: string; state: string; tier: string; title: string; claimed_on: string | null; owner_confirmed_on: string | null; featured_until: string | null; rfq_opt_in: boolean }>(
+        'directory_entries', 'id, slug, category, state, tier, title, claimed_on, owner_confirmed_on, featured_until, rfq_opt_in', (q) => q.order('id'))
+      const main = html.slice(html.indexOf('<main'), html.lastIndexOf('</main>'))
+      const expect = dirOrderEntries(dirIndependentEntries(rows as any) as any) as any as typeof rows
+      const actual = [...main.matchAll(/data-independent="(\d+)"/g)].map((m) => Number(m[1]))
+      if (actual.join(',') !== expect.map((r) => r.id).join(',')) problems.push(`the page shows ${actual.join(',')}, expected ${expect.map((r) => r.id).join(',')}`)
+      const gone = DIR_INDEPENDENTS.filter((x) => !expect.some((r) => r.id === x.id))
+      if (gone.length) problems.push(`in the list but not live: ${gone.map((x) => x.slug).join(', ')}`)
+      if (new Set(DIR_INDEPENDENTS.map((x) => x.id)).size !== DIR_INDEPENDENTS.length) problems.push('directoryIndependents.ts: an id twice')
+      for (const r of expect) {
+        const card = main.split(`data-independent="${r.id}"`)[1]?.split('</article>')[0] ?? ''
+        const why = DIR_INDEPENDENTS.find((x) => x.id === r.id)!
+        if (!card.includes(`href="${why.source}" rel="nofollow noopener"`)) problems.push(`${r.slug}: no source of «Who does the work»`)
+        if (!card.includes(`href="/directory/${r.category}/${r.slug}/"`)) problems.push(`${r.slug}: no link to its card`)
+        if (card.includes('data-independent-verified') !== (r.tier !== 'listed')) problems.push(`${r.slug}: the mark «Verified by owner» differs from the database`)
+        if (card.includes('data-independent-takes') !== r.rfq_opt_in) problems.push(`${r.slug}: the mark «Takes requests» differs from the database`)
+        if (!(readPage(`directory/${r.category}/${r.slug}/index.html`) ?? '').includes('data-dir-entry-independent')) problems.push(`${r.slug}: its own page does not link here`)
+      }
+      if (!main.includes(DIR_ORDER_NOTE)) problems.push('no sentence about the order')
+      if (/fp_sid=|sponsored/.test(main)) problems.push('a partner link on the page')
+      if (/<meta[^>]+content="noindex/i.test(html)) problems.push('the page is noindex')
+      for (const file of ['sitemap.xml', 'llms.txt']) if (!(readPage(file) ?? '').includes(`https://ghspictograms.com/${REL}/`)) problems.push(`${file}: not listed`)
+      const from = ['directory', 'find-a-consultant', 'for-consultants', `directory/${DIR_SUB_PARENT}`, ...DIR_SUBCATEGORIES.map((x) => `directory/${DIR_SUB_PARENT}/${x.slug}`)]
+      for (const rel of from) {
+        const page = readPage(`${rel}/index.html`) ?? ''
+        if (!page.slice(page.indexOf('<main')).includes(`href="/${REL}/"`)) problems.push(`/${rel}/: no link to the page`)
+      }
+      if (!html.includes('data-sh-independents')) problems.push('not in the menu «Experts»')
+      return {
+        id: 'dir-independents', group: 'Directory', ok: problems.length === 0,
+        headline: problems.length === 0 ? `${expect.length} consultants and small practices, ${expect.filter((r) => r.rfq_opt_in).length} take requests; linked from ${from.length} pages and the menu` : `problems: ${problems.length}`,
         detail: problems,
       }
     },

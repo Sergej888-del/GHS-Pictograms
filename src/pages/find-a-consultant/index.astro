@@ -11,6 +11,7 @@ import ServiceRequestForm from '../../components/ServiceRequestForm'
 import '../../styles/directory.css'
 import { SITE, categoryHref, entriesInCategory } from '../../lib/directoryModel'
 import { loadDirectory } from '../../lib/directoryData'
+import { INDEPENDENTS_HREF, independentEntries } from '../../lib/directoryIndependents'
 import { LEGAL_DISCLAIMER } from '../../lib/directoryLegal'
 import { ANSWER_DAYS, CHOOSE_DAYS, COLLECT_DAYS, FREE_UNTIL, RULES_HREF } from '../../lib/requestRules'
 
@@ -18,6 +19,7 @@ export const prerender = true
 
 const { entries, facts } = await loadDirectory()
 const services = entriesInCategory(entries.filter((e) => e.state === 'live'), 'authoring-services-consultants', facts).length
+const independents = independentEntries(entries).length
 
 const steps = [
   { h: 'You describe the work', p: `The form takes a few minutes. A person reads your request, checks that nothing in the description names you, and answers within ${ANSWER_DAYS}.` },
@@ -36,16 +38,17 @@ const ready = [
 const other = [
   { tag: 'Do it yourself', h: 'Classify a mixture', copy: 'A free calculator for the EU rules, with the rule behind every line.', href: '/tools/clp-mixture-classifier/' },
   { tag: 'Do it yourself', h: 'Make a label', copy: 'Free, for the EU, Great Britain, the United States and Canada.', href: '/ghs-label-maker/' },
-  { tag: `${services} listings`, h: 'Contact a provider directly', copy: 'Companies and consultants for data sheets, translations and registrations.', href: categoryHref('authoring-services-consultants') },
+  { tag: `${independents} listings`, h: 'Write to a consultant directly', copy: 'Independent consultants and small practices, with their services, countries and languages.', href: INDEPENDENTS_HREF },
+  { tag: `${services} listings`, h: 'Contact a company', copy: 'All providers for data sheets, translations and registrations.', href: categoryHref('authoring-services-consultants') },
 ]
 
 const faq = [
   { q: 'What does it cost me?', a: 'Nothing. You pay only the consultant you choose, at the price in the offer.' },
   { q: 'How does this site earn money from it?', a: `Not at all until ${FREE_UNTIL} at least. After that, the consultant you choose will pay us a fee. You will not.` },
-  { q: 'Who are the consultants?', a: 'Independent consultants with a profile in our directory. We check that they control the website or public profile they name, and that the facts on their card can be found there. This is a check of facts, not a certificate and not a judgement of their work.' },
+  { q: 'Who are the consultants?', a: 'Independent consultants, and small practices in which the owner does the work personally, with a profile in our directory. We check that they control the website or public profile they name, and that the facts on their card can be found there. This is a check of facts, not a certificate and not a judgement of their work.' },
   { q: 'When will I get an offer?', a: `We answer within ${ANSWER_DAYS} and collect offers for up to ${COLLECT_DAYS}. We cannot promise that there will be one: the service is new, and there are still few consultants. If nobody answers, we tell you.` },
   { q: 'Do you need my composition?', a: 'No, please do not send it here. Give it to the consultant after you have chosen one, and agree on confidentiality first.' },
-  { q: 'Who sees my contact details?', a: 'We do, and the consultant you choose. We delete them 180 days after your request.' },
+  { q: 'Who sees my contact details?', a: 'We do, and one person: the consultant you choose. We do not sell them, and we do not pass them to another provider without asking you first. We delete them 180 days after your request.' },
   { q: 'Who is responsible for the data sheet?', a: 'In the EU, the company that supplies the product stays responsible for it, also when a consultant has written the data sheet.' },
 ]
 
@@ -86,7 +89,7 @@ const faqLd = {
       <h1>Find a consultant for your safety data sheet or label</h1>
       <p class="hub-hero-sub">
         Describe the work once. Up to three independent consultants can send you an offer, and you choose. They do not
-        see your name or company until then.
+        see your name or company until then. Your contact details go to one person: the consultant you choose.
       </p>
       <div class="hub-hero-chips">
         <span class="hub-hero-chip">Free for you</span>
@@ -141,8 +144,8 @@ const faqLd = {
   <section class="hub-sec-a" id="other-ways">
     <div class="hub-wrap">
       <p class="hub-eyebrow">05 · Other ways</p>
-      <h2 class="hub-h2">You may not need a consultant</h2>
-      <div class="hub-cards">
+      <h2 class="hub-h2">Do it yourself, or choose from the list</h2>
+      <div class="hub-cards four">
         {other.map((o) => (
           <a class="hub-card" href={o.href}>
             <p class="tag">{o.tag}</p>

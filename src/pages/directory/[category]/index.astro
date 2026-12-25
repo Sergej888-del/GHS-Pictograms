@@ -24,6 +24,7 @@ import {
   entriesInCategory, formatDate, orderEntries, subcategoryHref, type Category,
 } from '../../../lib/directoryModel'
 import { loadDirectory } from '../../../lib/directoryData'
+import { INDEPENDENTS_HREF } from '../../../lib/directoryIndependents'
 import { LEGAL_QUOTES, LEGAL_SUMMARY, LEGAL_DISCLAIMER, LEGAL_CHECKED } from '../../../lib/directoryLegal'
 
 export const prerender = true
@@ -113,6 +114,11 @@ const jsonLd = {
         <span class="hub-hero-chip" data-dir-principle>Listed, not ranked</span>
         {lastVerified && <span class="hub-hero-chip">Last verified {formatDate(lastVerified)}</span>}
       </div>
+      {isServices && (
+        <p class="dir-ind-jump" data-dir-independents-link>
+          Prefer one person to a company? <a href={INDEPENDENTS_HREF} data-dir-cta="independents" data-dir-cta-ctx="services">Independent consultants →</a>
+        </p>
+      )}
       {isServices && (
         <nav class="dir-subnav" aria-label="Sections" data-dir-subnav>
           {SUBCATEGORIES.map((s) => (

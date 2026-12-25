@@ -23,6 +23,7 @@ import { loadEmergency } from '../../lib/emergencyData'
 import { INDUSTRIES_HREF, builtIndustries, industryHref } from '../../lib/directoryIndustries'
 import { MAP_HREF } from '../../lib/directoryMap'
 import { IMPORTS_HREF, importNav } from '../../lib/directoryImportNav'
+import { INDEPENDENTS_HREF, independentEntries } from '../../lib/directoryIndependents'
 
 export const prerender = true
 
@@ -36,6 +37,8 @@ const listed = entries.filter((e) => e.state === 'live')
 const industriesBuilt = builtIndustries(entries, facts)
 // s131: import pages - the block appears only while at least one of them is built
 const imports = await importNav()
+// s140: consultants who do the work themselves
+const independents = independentEntries(entries).length
 const closed = entries.filter((e) => e.state === 'closed')
 const notListed = entries
   .filter((e) => e.state === 'not-listed')
@@ -270,6 +273,12 @@ const jsonLd = {
           <h3>Describe it once and get offers</h3>
           <p>Up to three independent consultants can send you an offer for a data sheet, a classification, a translation or a label. Free for you.</p>
           <span class="cta">Describe the work →</span>
+        </a>
+        <a href={INDEPENDENTS_HREF} data-dir-cta="independents" data-dir-cta-ctx="directory-home">
+          <p class="tag">You want to choose yourself</p>
+          <h3>{independents} independent consultants</h3>
+          <p>Consultants who work alone and small practices run by their owners, with services, countries and languages.</p>
+          <span class="cta">Open the list →</span>
         </a>
         <a href="/for-consultants/" data-dir-cta="consultants" data-dir-cta-ctx="directory-home">
           <p class="tag">You do this work</p>
