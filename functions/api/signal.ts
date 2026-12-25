@@ -16,9 +16,8 @@
 // ⛔ Тексты для человека — по-английски. Ошибки PostgREST — только в лог.
 
 import type { EventContext } from '@cloudflare/workers-types';
-import {
-  type Env, clientIp, fail, json, rateLimit, rpc, tooMany, verifyTurnstile,
-} from './classify/_shared';
+import { clientIp, fail, json, rateLimit, rpc, tooMany, verifyTurnstile } from './classify/_shared';
+import { type NotifyEnv, feedbackNote, notifyOwner } from './_notify';
 
 type Kind = 'save' | 'feedback' | 'miss';
 
@@ -76,7 +75,7 @@ function parse(raw: unknown): { error?: string; body?: Body } {
 }
 
 export async function onRequestPost(
-  context: EventContext<Env, string, Record<string, unknown>>,
+  context: EventContext<NotifyEnv, string, Record<string, unknown>>,
 ): Promise<Response> {
   const { request, env } = context;
 
@@ -112,6 +111,10 @@ export async function onRequestPost(
         p_tool: body.tool, p_page: body.page, p_visitor: body.visitor,
         p_wants: body.wants, p_comment: body.comment, p_email: body.email,
       });
+      // s140: an e-mail to the owner, only for a message that was really stored. It never delays the answer.
+      if ((result as { counted?: boolean } | null)?.counted === true) {
+        context.waitUntil(notifyOwner(env, feedbackNote(body)));
+      }
     } else {
       if (!body.query || body.query.length < 2) return fail(400, 'BAD_INPUT', 'The search text is too short.');
       result = await rpc(env, 'record_search_miss', {

@@ -6,6 +6,7 @@ export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
 export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
 
 export const CHANGELOG: readonly Change[] = [
+  { date: '2026-12-25', kind: 'Corrected', text: 'Privacy policy: our mailbox provider, Zoho Mail, was missing from the list of service providers. Messages sent through a form now also reach us by e-mail.', href: '/privacy/' },
   { date: '2026-12-24', kind: 'Corrected', text: 'Privacy policy: our database is hosted in Zurich, Switzerland. The page said European Union.', href: '/privacy/' },
   { date: '2026-12-24', kind: 'Added', text: 'A page for independent consultants, with the tools in the order of the work and a form for a free profile.', href: '/for-consultants/' },
   { date: '2026-12-24', kind: 'Added', text: 'A badge with ready-to-paste code on every live card of the directory.', href: '/directory/' },

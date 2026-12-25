@@ -4082,6 +4082,9 @@ const CHECKS: Check[] = [
       const planned = [...main.matchAll(/<section\b[^>]*data-consultant-planned[^>]*>([\s\S]*?)<\/section>/g)]
       if (planned.length !== 2 || planned.some((m) => !m[1].includes('Planned'))) problems.push('/for-consultants/: a planned part is not called planned')
       if (!page.includes('data-consultant-form')) problems.push('/for-consultants/: no form')
+      // Form messages are forwarded to the mailbox (functions/api/_notify.ts): the policy has to name both carriers.
+      const privacy = readPage('privacy/index.html') ?? ''
+      for (const name of ['Brevo', 'Zoho Mail']) if (!privacy.includes(name)) problems.push(`/privacy/ does not name ${name}`)
       const shown = (log.match(/data-change="/g) ?? []).length
       if (shown !== CHANGELOG.length) problems.push(`/changelog/: ${shown} lines, changelog.ts has ${CHANGELOG.length}`)
       for (const c of CHANGELOG) if (c.href && !readPage(`${c.href.slice(1)}index.html`)) problems.push(`/changelog/: ${c.href} is not built`)
