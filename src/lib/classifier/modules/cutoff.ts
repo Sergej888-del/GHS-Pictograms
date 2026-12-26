@@ -290,7 +290,8 @@ interface SclEntry {
 
 interface SclSplit {
   usable: SclEntry[];
-  unusable: { row: SclRow; why: string }[];
+  /** `named`: строка прочитана и называет ИМЕННО этот класс; иначе класс строки неизвестен. */
+  unusable: { row: SclRow; why: string; named: boolean; ruleKey: string }[];
 }
 
 /**
@@ -305,7 +306,7 @@ interface SclSplit {
  */
 export function sclFor(c: NormalizedComponent, classCode: string): SclSplit {
   const usable: SclEntry[] = [];
-  const unusable: { row: SclRow; why: string }[] = [];
+  const unusable: SclSplit['unusable'] = [];
   const rows = c.input.scl ?? [];
   const key = c.input.indexNumber ?? c.id;
 
@@ -317,16 +318,16 @@ export function sclFor(c: NormalizedComponent, classCode: string): SclSplit {
       // Строка про другой класс — молчим. Про ЭТОТ класс, но неразобранная —
       // говорим: иначе предел исчезнет без следа.
       if (parsed.tokens.length === 0 && parsed.unparsed.length) {
-        unusable.push({ row, why: `the class and category of this specific limit could not be read ("${row.classCat}")` });
+        unusable.push({ row, named: false, ruleKey: `SCL:${key}:${i + 1}`, why: `the class and category of this specific limit could not be read ("${row.classCat}")` });
       }
       return;
     }
     if (token.categoryCode == null) {
-      unusable.push({ row, why: `this specific limit names the class but not the category ("${row.classCat}")` });
+      unusable.push({ row, named: true, ruleKey: `SCL:${key}:${i + 1}`, why: `this specific limit names the class but not the category ("${row.classCat}")` });
       return;
     }
     if (row.limitLow == null && row.limitHigh == null) {
-      unusable.push({ row, why: 'this specific limit carries no number our database could read' });
+      unusable.push({ row, named: true, ruleKey: `SCL:${key}:${i + 1}`, why: 'this specific limit carries no number our database could read' });
       return;
     }
     usable.push({
@@ -351,6 +352,20 @@ function inBand(conc: number, row: SclRow): boolean {
 
 function pairsOf(c: NormalizedComponent, classCode: string): ClassCat[] {
   return c.classifications.filter((p) => p.classCode === classCode);
+}
+
+/**
+ * ⭐⭐⭐ КЛАСС, КОТОРЫЙ ANNEX VI СТАВИТ ОДНИМ ПРЕДЕЛОМ (s142). У 2-аминоэтанола
+ * (603-030-00-8) в колонке классификации STOT SE нет, а в колонке пределов стоит
+ * «STOT SE 3; H335: C ≥ 5 %». Таких записей 48 по H335 (раствор аммиака, перекись
+ * водорода, тионилхлорид, акриловая кислота) и одна по H317. До s142 модуль спрашивал
+ * только колонку классификации: смесь с 6 % 2-аминоэтанола выходила без H335, и ни
+ * одно предупреждение об этом не говорило. Модуль A2 (кожа, глаза) пределы без пары
+ * читал с самого начала.
+ */
+function namedByLimit(c: NormalizedComponent, classCode: string): boolean {
+  const { usable, unusable } = sclFor(c, classCode);
+  return usable.length > 0 || unusable.some((u) => u.named);
 }
 
 function fmtPct(n: number): string {
@@ -437,6 +452,8 @@ interface SumEval {
 interface Blocker {
   ruleKey: string;
   reason: string;
+  /** Дословная строка Annex VI, когда правило — предел вещества, а не строка таблицы. */
+  raw?: string;
 }
 
 function classDecision(
@@ -447,7 +464,7 @@ function classDecision(
   const { rules, registry } = ctx;
   const state = input.physicalState;
   const live = input.components.filter((c) => c.conc > 0);
-  const carriers = live.filter((c) => pairsOf(c, plan.classCode).length > 0);
+  const carriers = live.filter((c) => pairsOf(c, plan.classCode).length > 0 || namedByLimit(c, plan.classCode));
 
   const contributions: Contribution[] = [];
   const candidates: Candidate[] = [];
@@ -496,6 +513,24 @@ function classDecision(
     const split = sclFor(c, plan.classCode);
     sclCache.set(c.id, split);
     const { usable, unusable } = split;
+
+    if (!pairs.length && !usable.length) {
+      // Класс назван одним пределом, и число этого предела не прочитано. Общего предела здесь
+      // нет: он выбирается по категории из колонки классификации, а её нет. Молча сказать «не
+      // классифицировано» нельзя, поэтому строка просит посмотреть запись.
+      const u = unusable.find((x) => x.named)!;
+      blockers.push({
+        ruleKey: u.ruleKey,
+        reason: `Annex VI gives this class to ${c.name} (${fmtPct(c.conc)} % here) by a specific concentration limit only, and ${u.why}. The entry prints “${u.row.raw}”: compare it with the concentration in this mixture. Until then this class is neither classified nor ruled out.`,
+        raw: u.row.raw,
+      });
+      contributions.push({
+        componentId: c.id, name: c.name, conc: c.conc, value: c.conc, limit: null, limitSource: 'SCL',
+        provenance: `specific concentration limit without a readable number: ${u.row.raw}`,
+        counted: false,
+      });
+      continue;
+    }
 
     for (const u of unusable) {
       warnings.push({
@@ -567,7 +602,7 @@ function classDecision(
         value: c.conc,
         limit: usable[0]!.row.limitLow,
         limitSource: 'SCL',
-        provenance: `${pairs.map(pairLabel).join(', ')} — specific concentration limit: ${usable.map((e) => e.row.raw).join(' | ')}`,
+        provenance: `${pairs.length ? pairs.map(pairLabel).join(', ') : 'class given by the limit only'} — specific concentration limit: ${usable.map((e) => e.row.raw).join(' | ')}`,
         counted: matched,
       });
       if (pairs.some((p) => p.star)) warnStar(warnings, c);
@@ -875,7 +910,8 @@ function classDecision(
           categoryCode: null,
           status: 'insufficient_data',
           ruleKey: blockers[0]!.ruleKey,
-          reason: blockers[0]!.reason,
+          raw: blockers[0]!.raw,
+          reason: blockers.length > 1 && blockers[0]!.raw ? blockers.map((b) => b.reason).join(' ') : blockers[0]!.reason,
           contributions,
           candidates,
           warnings,
@@ -964,8 +1000,11 @@ function elicitation(
 
   for (const c of carriers) {
     const pairs = pairsOf(c, plan.classCode);
-    const step = plan.elicitation.find((e) => pairs
-      .some((p) => p.categoryCode != null && e.ingredient.includes(p.categoryCode)));
+    // Категория — из колонки классификации, а у компонента, чей класс назван одним пределом, из него.
+    const categories = pairs.length
+      ? pairs.map((p) => p.categoryCode)
+      : (sclCache.get(c.id)?.usable ?? []).map((e) => e.categoryCode);
+    const step = plan.elicitation.find((e) => categories.some((k) => k != null && e.ingredient.includes(k)));
     if (!step) continue;
     const ruleKey = keyOf(step, state);
     const row = rules.get(ruleKey);

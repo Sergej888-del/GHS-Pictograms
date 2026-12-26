@@ -1624,5 +1624,62 @@ check('⭐ ни один класс реестра больше не остал�
   aqMix.decisions.filter((d) => d.status === 'not_computed').every((d) => d.module === 'A6'),
   aqMix.decisions.filter((d) => d.status === 'not_computed').map((d) => `${d.classCode}:${d.module}`).join(', '));
 
+/* ── 14. Класс, который Annex VI ставит одним пределом (s142) ───────────────
+   ⭐⭐⭐ Найдено живой пробой: 2-аминоэтанол 6 % вышел без H335. В колонке классификации
+   STOT SE у него нет, а в колонке пределов стоит «STOT SE 3; H335: C ≥ 5 %». Пары и
+   пределы ниже списаны из базы (`annex6_classification`, `annex6_limits`). */
+const ethanolamine = (conc: number): ComponentInput => ({
+  id: 'mea', source: 'annex6', indexNumber: '603-030-00-8', casPrimary: '141-43-5', name: '2-aminoethanol', conc,
+  classifications: [
+    { classCode: 'ACUTE_TOX_ORAL', categoryCode: '4', hCode: 'H302', raw: 'Acute Tox. 4' },
+    { classCode: 'SKIN_CORR_IRRIT', categoryCode: '1B', hCode: 'H314', raw: 'Skin Corr. 1B' },
+  ],
+  scl: [{ raw: 'STOT SE 3; H335: C ≥ 5 %', classCat: 'STOT SE 3', hCode: 'H335', limitLow: 5, limitHigh: null, conditionText: 'C ≥ 5 %', needsReview: false }],
+});
+const peroxide = (conc: number): ComponentInput => ({
+  id: 'h2o2', source: 'annex6', indexNumber: '008-003-00-9', casPrimary: '7722-84-1', name: 'hydrogen peroxide', conc,
+  classifications: [{ classCode: 'SKIN_CORR_IRRIT', categoryCode: '1A', hCode: 'H314', raw: 'Skin Corr. 1A' }],
+  scl: [{ raw: 'STOT SE 3; H335; C ≥ 35 %', classCat: 'STOT SE 3', hCode: 'H335', limitLow: null, limitHigh: null, conditionText: '; C ≥ 35 %', needsReview: true }],
+});
+const tmdi = (conc: number): ComponentInput => ({
+  id: 'tmdi', source: 'annex6', indexNumber: '615-010-00-6', name: 'TMDI', conc, classifications: [],
+  scl: [{ raw: 'Skin Sens. 1; H317: C ≥0,5 %', classCat: 'Skin Sens. 1', hCode: 'H317', limitLow: 0.5, limitHigh: null, conditionText: 'C ≥0,5 %', needsReview: false }],
+});
+const mea6 = of(run(mixture([ethanolamine(6), water(94, true)])), 'STOT_SE')!;
+check('⭐⭐⭐ 2-аминоэтанол 6 % → STOT SE 3 (H335) по одному пределу, цитата — строка Annex VI',
+  mea6.status === 'classified' && mea6.categoryCode === '3' && mea6.hCode === 'H335'
+    && mea6.ruleKey === 'SCL:603-030-00-8:1' && mea6.raw === 'STOT SE 3; H335: C ≥ 5 %',
+  `${mea6.status} ${mea6.categoryCode} ${mea6.hCode} ${mea6.ruleKey} ${mea6.raw}`);
+check('вклад назван и посчитан, и сказано, что класс дан одним пределом',
+  mea6.contributions.length === 1 && mea6.contributions[0]!.counted && mea6.contributions[0]!.provenance.startsWith('class given by the limit only'),
+  mea6.contributions[0]?.provenance ?? 'нет вклада');
+const mea5 = of(run(mixture([ethanolamine(5), water(95, true)])), 'STOT_SE')!;
+check('ровно на пределе (5 %) — классифицировано: «C ≥ 5 %»', mea5.status === 'classified', mea5.status);
+const mea4 = of(run(mixture([ethanolamine(4.9), water(95.1, true)])), 'STOT_SE')!;
+check('ниже предела (4,9 %) — не классифицировано, и вещество названо в причине',
+  mea4.status === 'not_classified' && (mea4.reason ?? '').includes('2-aminoethanol') && !!mea4.ruleKey && !!mea4.raw,
+  `${mea4.status} ${mea4.reason}`);
+const meaSum = of(run(mixture([ethanolamine(4), phthalicAnhydride(18), water(78, true)])), 'STOT_SE')!;
+check('в общую сумму 20 % такой компонент не входит: 4 % + 18 % не дают класса',
+  meaSum.status === 'not_classified', `${meaSum.status} ${meaSum.categoryCode}`);
+const per = of(run(mixture([peroxide(50), water(50, true)])), 'STOT_SE')!;
+check('⭐⭐ предел без прочитанного числа → «данных не хватает» с дословной строкой, а не «не классифицировано»',
+  per.status === 'insufficient_data' && (per.reason ?? '').includes('STOT SE 3; H335; C ≥ 35 %') && per.contributions.length === 1,
+  `${per.status} ${per.reason}`);
+const sens = run(mixture([tmdi(1), water(99, true)]));
+check('H317, названный одним пределом «C ≥ 0,5 %»: 1 % → Skin Sens. 1',
+  of(sens, 'SKIN_SENS')!.status === 'classified' && of(sens, 'SKIN_SENS')!.hCode === 'H317',
+  `${of(sens, 'SKIN_SENS')!.status}`);
+const eli = run(mixture([tmdi(0.1), water(99.9, true)]));
+check('и 0,1 % (не ниже десятой доли предела) → EUH208 на этикетку',
+  eli.supplemental.some((s) => s.code === 'EUH208' && s.text.includes('TMDI')),
+  JSON.stringify(eli.supplemental.map((s) => s.code)));
+for (const [n, r] of [['2-аминоэтанол', run(mixture([ethanolamine(6), water(94, true)]))], ['перекись', run(mixture([peroxide(50), water(50, true)]))], ['TMDI', sens]] as const) {
+  check(`${n}: ни одного критического предупреждения`, criticalOf(r).length === 0, criticalOf(r).join(', '));
+}
+const clean = of(run(mixture([hexane(5), water(95, true)], { viscosityMm2s40c: 1.2 })), 'RESP_SENS')!;
+check('вещество без пары и без предела по классу в расчёт не попало',
+  clean.status === 'not_classified' && clean.contributions.length === 0, `${clean.status} ${clean.contributions.length}`);
+
 console.log(`\n${failed ? `✗ ПРОВАЛЕНО: ${failed} из ${total}` : `✓ каркас зелёный — ${total} проверок`}`);
 process.exit(failed ? 1 : 0);

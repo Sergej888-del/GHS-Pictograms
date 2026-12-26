@@ -8,6 +8,8 @@
 -- LIKE escaping, the order (rank, name length, name), the limit and the other fields are unchanged.
 -- CREATE OR REPLACE keeps the owner, SECURITY DEFINER and the grants of the function.
 -- Rollback: run 150 again.
+-- APPLIED 2026-12-26 through the Supabase MCP with Sergej's consent. Checked afterwards: the body in the database equals this
+-- file (md5 f041b2acea6d0d55fd8f7a0ab3998c5a), anon and authenticated still have no access, d-limonene is found on the site.
 
 CREATE OR REPLACE FUNCTION public.classifier_lookup(p_q text, p_limit integer DEFAULT 10)
  RETURNS jsonb
