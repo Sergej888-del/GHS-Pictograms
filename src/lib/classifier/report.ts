@@ -381,6 +381,10 @@ function propertyLines(result: ClassifierResult): ReportKV[] {
       value: p.viscosityMm2s40c == null ? 'not entered' : `${n(p.viscosityMm2s40c, 3)} mm2/s`,
     },
     { label: 'Separates into layers', value: p.separatesIntoLayers ? 'yes (3.10.3.3.1.3)' : 'no' },
+    {
+      label: 'Additivity for skin and eye',
+      value: p.additivityDoesNotApply ? 'stated not to apply (Tables 3.2.4 / 3.3.4)' : 'applied (Tables 3.2.3 / 3.3.3)',
+    },
     { label: 'Label audience', value: result.input.audience === 'general_public' ? 'general public' : 'professional' },
   ];
   return out;

@@ -12,6 +12,8 @@
 import type { ClassifierModule, ModuleOutput } from '../types.ts';
 import { acuteToxModule } from './acuteTox.ts';
 import { cutoffModule } from './cutoff.ts';
+import { aquaticModule } from './aquatic.ts';
+import { skinEyeModule } from './skinEye.ts';
 
 /** Заглушка: объявляет владение классами, ничего не считает. */
 function stub(key: string, title: string, classes: string[]): ClassifierModule {
@@ -30,12 +32,6 @@ function stub(key: string, title: string, classes: string[]): ClassifierModule {
  * следующий класс, который туда попадёт, обязан объяснить, чего не хватает.
  */
 
-/** A3 — водная среда: суммирование Tables 4.1.1/4.1.2 и M-факторы. */
-export const aquaticModule = stub('A3', 'Aquatic environment', ['AQUATIC_ACUTE', 'AQUATIC_CHRONIC']);
-
-/** A2 — кожа и глаза: аддитивный и неаддитивный подходы, pH-правило. */
-export const skinEyeModule = stub('A2', 'Skin and eye', ['SKIN_CORR_IRRIT', 'EYE_DAMAGE_IRRIT']);
-
 /**
  * A6 — физические опасности. Из состава НЕ выводятся никогда (нужны испытания):
  * этот модуль останется `implemented: false` и после того, как будет написан
@@ -50,9 +46,9 @@ export const physicalModule = stub('A6', 'Physical hazards', [
 export const DEFAULT_MODULES: ClassifierModule[] = [
   acuteToxModule,
   cutoffModule,
-  aquaticModule,
   skinEyeModule,
+  aquaticModule,
   physicalModule,
 ];
 
-export { acuteToxModule, cutoffModule };
+export { acuteToxModule, aquaticModule, cutoffModule, skinEyeModule };

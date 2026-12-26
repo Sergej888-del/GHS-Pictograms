@@ -317,6 +317,7 @@ export function parseBody(raw: unknown): { error?: string; parsed?: ParsedBody }
       acidAlkaliReserve: props.acidAlkaliReserve === true,
       viscosityMm2s40c: num(props.viscosityMm2s40c),
       separatesIntoLayers: props.separatesIntoLayers === true,
+      additivityDoesNotApply: props.additivityDoesNotApply === true,
       flashPointC: num(props.flashPointC),
       boilingPointC: num(props.boilingPointC),
     },

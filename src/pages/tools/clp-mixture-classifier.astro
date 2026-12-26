@@ -41,11 +41,12 @@ import { supabase } from '../../lib/supabase'
 // ⚠⚠ Число посчитанных классов НЕ ПИШЕТСЯ РУКАМИ. Захардкоженное «11 классов»
 // — это обязательство перечитывать страницу после каждого дописанного модуля,
 // а такие обязательства не выполняются (урок `oxidizers.md`: «Of the 50
-// oxidizers…»). Берём его у самих модулей: A1 отвечает за три пути острой
-// токсичности, A4 — за столько классов, сколько строк в его плане.
-// ⛔ Оба модуля — чистый TypeScript без единого обращения к базе; сюда они
-// тянутся на СБОРКЕ и в браузер не уезжают.
-import { acuteToxModule } from '../../lib/classifier/modules/acuteTox.ts'
+// oxidizers…»). Берём его у САМОГО РЕЕСТРА МОДУЛЕЙ: s141 дописал A2 и A3, и
+// страница должна была поехать сама — иначе она занижала бы инструмент ровно
+// так, как витрина на главной в s83.
+// ⛔ Реестр — чистый TypeScript без единого обращения к базе; сюда он тянется
+// на СБОРКЕ и в браузер не уезжает.
+import { DEFAULT_MODULES } from '../../lib/classifier/modules/index.ts'
 import { CUTOFF_PLANS } from '../../lib/classifier/modules/cutoff.ts'
 
 const SITE = 'https://ghspictograms.com'
@@ -187,7 +188,7 @@ const categoryCount = registry.reduce((n, c) => n + c.categories.length, 0)
 /* ── контракт версии (design-doc §8) ─────────────────────────────────────── */
 
 /** Сколько классов реестра инструмент действительно считает — из самих модулей. */
-const computedCodes = new Set<string>([...acuteToxModule.classes, ...CUTOFF_PLANS.map((p) => p.classCode)])
+const computedCodes = new Set<string>(DEFAULT_MODULES.filter((m) => m.implemented).flatMap((m) => m.classes))
 const computedClasses = computedCodes.size
 /** Сколько из них считает модуль концентрационных пределов (A4). */
 const limitClasses = CUTOFF_PLANS.length
@@ -221,9 +222,21 @@ const pendingNames = derivable.filter((c) => !computedCodes.has(c.class_code)).m
 const enumerate = (xs: string[]): string =>
   xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
 
+/**
+ * ⚠⚠ ФРАЗА «ЧТО ДАЛЬШЕ» ОБЯЗАНА ИСЧЕЗНУТЬ, КОГДА ДАЛЬШЕ НЕЧЕГО. После s141
+ * список `pendingNames` ПУСТ — все выводимые из состава классы посчитаны, — и
+ * прежняя строка напечатала бы «Still to come: .» Пустой список и список из
+ * одного имени одинаково опасны: оба тихо портят предложение, в котором стоят.
+ */
+const stillToCome = pendingNames.length
+  ? `Still to come: ${enumerate(pendingNames)}.`
+  : 'Every hazard class that can be derived from a composition at all is now computed.'
+
 const DOES = [
   'Acute toxicity — oral, dermal and inhalation, by the additivity formula of Annex I 3.1.3.6.1, with the 10 % unknown-toxicity correction and harmonised ATE values from Annex VI.',
   `The ${limitClasses} classes decided by concentration limits on the ingredients — by a cut-off on a single ingredient, by a concentration band, or by a summation across ingredients, whichever the class calls for. Categories that coexist rather than compete are kept apart: effects on or via lactation, and narcotic effects beside respiratory tract irritation.`,
+  'Skin corrosion and irritation, and serious eye damage and eye irritation, by the additivity of Tables 3.2.3 and 3.3.3 — an ingredient with a specific concentration limit of its own counted against that limit, the pH rule of an extreme mixture, and the non-additive route of Tables 3.2.4 and 3.3.4 whenever it would be stricter.',
+  'The aquatic environment, short-term and long-term, by the summation method of Tables 4.1.1 and 4.1.2, with the M-factor of Annex VI on every category 1 ingredient — and a named warning where no M-factor exists, because M = 1 can understate a mixture tenfold.',
   'Provenance on every line: the rule key, the verbatim text of the rule as the regulation prints it, and the contribution of each ingredient.',
   // ⚠⚠ Абзац описывает то, ЧТО инструмент делает, а не сколько классов считает —
   // поэтому он не устаревает от нового модуля. Маркеры «Full report», «Download
@@ -257,7 +270,7 @@ const faq = [
   {
     q: 'What does the calculator compute today, and what does it not?',
     a:
-      `Today it computes ${computedClasses} of the ${derivableClasses} hazard classes that can be derived from a composition at all — the other ${physicalClasses} in the registry are physical hazards, and no engine derives those: they are established by testing. What it does compute: acute toxicity across the oral, dermal and inhalation routes, with the full additivity formula, the 10 % unknown-toxicity correction and harmonised ATE values from Annex VI; and the ${limitClasses} classes settled by concentration limits on the ingredients, whether the rule is a cut-off on a single ingredient, a band between two concentrations, or a summation across ingredients. Every hazard class it does not compute is printed with an explicit “not computed in this version”, the module that will own it, and the ingredients in your mixture that carry that class — so an empty cell can never be mistaken for “not hazardous”. Still to come: ${enumerate(pendingNames)}. Physical hazards will stay uncomputed permanently, because they require testing and no engine can derive them from a composition.`,
+      `Today it computes ${computedClasses} of the ${derivableClasses} hazard classes that can be derived from a composition at all — the other ${physicalClasses} in the registry are physical hazards, and no engine derives those: they are established by testing. What it does compute: acute toxicity across the oral, dermal and inhalation routes, with the full additivity formula, the 10 % unknown-toxicity correction and harmonised ATE values from Annex VI; the ${limitClasses} classes settled by concentration limits on the ingredients, whether the rule is a cut-off on a single ingredient, a band between two concentrations, or a summation across ingredients; skin corrosion and irritation and serious eye damage and eye irritation by the additivity of Tables 3.2.3 and 3.3.3, the pH rule and the non-additive route; and the aquatic environment by the summation method with the M-factors of Annex VI. Every hazard class it does not compute is printed with an explicit “not computed in this version”, the module that will own it, and the ingredients in your mixture that carry that class — so an empty cell can never be mistaken for “not hazardous”. ${stillToCome} Physical hazards will stay uncomputed permanently, because they require testing and no engine can derive them from a composition.`,
   },
   {
     q: 'What is a specific concentration limit, and why does it outrank the generic limit?',

@@ -2046,25 +2046,24 @@ const roles = [
                   <span class="h">H362</span>
                   <p class="rule">Table 3.7.2 · additional category</p>
                 </div>
-                {/* ⚠⚠ ЭТА СТРОКА ПЕРЕЕЗЖАЕТ ВМЕСТЕ С ДВИЖКОМ. В s82 здесь стояла
-                    аспирация — она тогда действительно не считалась. Заход A4-2
-                    (s83) её посчитал, и строка стала бы неправдой на главной
-                    странице сайта. Сейчас здесь класс модуля A2, который ещё не
-                    написан; когда A2 выйдет (s85), строку снова надо будет
-                    заменить на честно непосчитанный класс — иначе витрина
-                    начнёт занижать инструмент вместо того, чтобы объявлять его
-                    границу. */}
-                <div class="hp-class-row off" data-class="SKIN_CORR_IRRIT">
-                  <p class="cls">Skin corrosion / irritation</p>
+                {/* ⚠⚠ ЭТА СТРОКА ПЕРЕЕЗЖАЛА ВМЕСТЕ С ДВИЖКОМ: в s82 здесь стояла
+                    аспирация, в s83 её посчитали, в s83–s141 стояла кожа — её
+                    посчитал модуль A2. Теперь здесь ФИЗИЧЕСКАЯ опасность, и это
+                    конец переездам: воспламеняемость не выводится из состава ни
+                    у кого и никогда (её устанавливают испытанием), поэтому
+                    строка не устареет от следующего модуля. */}
+                <div class="hp-class-row off" data-class="FLAM_LIQ">
+                  <p class="cls">Flammable liquids</p>
                   <span class="h">—</span>
-                  <p class="rule">not computed in this version</p>
+                  <p class="rule">not computed — needs a test, not a calculation</p>
                 </div>
               </div>
               <p class="hp-card-footnote">
                 Worked example: tellurium 0,5 % in water. Two categories of one class can coexist —
                 Annex I prints the effects on or via lactation in a column of its own, so H362
                 travels to the label beside H360. The third row is the tool saying plainly what it
-                did not evaluate.
+                did not evaluate: physical hazards are established by testing, never derived from a
+                composition.
               </p>
             </div>
           </div>

@@ -6,6 +6,9 @@ export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
 export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
 
 export const CHANGELOG: readonly Change[] = [
+  { date: '2026-12-26', kind: 'Added', text: 'The mixture classifier now calculates skin corrosion and irritation and serious eye damage and eye irritation: the additivity tables, an ingredient judged by its own concentration limit where Annex VI sets one, the pH rule, and the non-additive route for acids, bases and surfactants.', href: '/tools/clp-mixture-classifier/' },
+  { date: '2026-12-26', kind: 'Added', text: 'The mixture classifier now calculates the hazard to the aquatic environment, short-term and long-term, by the summation method with the M-factors of Annex VI, and says when no M-factor exists.', href: '/tools/clp-mixture-classifier/' },
+  { date: '2026-12-26', kind: 'Added', text: 'Mixture properties: a switch for mixtures whose ingredients cannot be added up (acids, bases, inorganic salts, aldehydes, phenols, surfactants).', href: '/tools/clp-mixture-classifier/' },
   { date: '2026-12-26', kind: 'Added', text: 'A form for independent consultants without a website: fill in your own card, confirm it with a personal link, change or delete it at any time.', href: '/for-consultants/profile/' },
   { date: '2026-12-26', kind: 'Changed', text: 'Rules for customer requests: consultants who fill in their card themselves solve a practice case first, each offer names the country of the consultant, and the customer can limit where the consultant works.', href: '/request-rules/' },
   { date: '2026-12-26', kind: 'Changed', text: 'Privacy policy: what we store about consultants who fill in a profile, and what happens when a customer chooses a consultant outside the EU.', href: '/privacy/' },

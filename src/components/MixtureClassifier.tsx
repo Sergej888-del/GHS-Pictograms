@@ -106,6 +106,7 @@ interface RequestBody {
     acidAlkaliReserve: boolean
     viscosityMm2s40c: number | null
     separatesIntoLayers: boolean
+    additivityDoesNotApply: boolean
   }
   audience: Audience
   remainderStatedNonhazard: boolean
@@ -379,6 +380,7 @@ export default function MixtureClassifier({ registry, pictograms }: Props) {
   const [formTouched, setFormTouched] = useState(false)
   const [ph, setPh] = useState('')
   const [reserve, setReserve] = useState(false)
+  const [noAdditivity, setNoAdditivity] = useState(false)
   const [viscosity, setViscosity] = useState('')
   const [layers, setLayers] = useState(false)
   const [audience, setAudience] = useState<Audience>('professional')
@@ -549,7 +551,7 @@ export default function MixtureClassifier({ registry, pictograms }: Props) {
   const reset = () => {
     setRows([]); setResult(null); setStale(false); setLedger([]); setError(null)
     setQuery(''); setCandidates([]); setPh(''); setViscosity('')
-    setReserve(false); setLayers(false); setRemainderStated(false)
+    setReserve(false); setLayers(false); setRemainderStated(false); setNoAdditivity(false)
     setPhysicalState('liquid'); setInhalForm('vapour'); setFormTouched(false)
     setTab('composition')
     // ⚠ Отчёт, ссылка и пометка «открыто по ссылке» относились к сброшенному
@@ -639,11 +641,12 @@ export default function MixtureClassifier({ registry, pictograms }: Props) {
           physicalState, inhalForm,
           ph: num(ph), acidAlkaliReserve: reserve,
           viscosityMm2s40c: num(viscosity), separatesIntoLayers: layers,
+          additivityDoesNotApply: noAdditivity,
         },
         audience,
         remainderStatedNonhazard: remainderStated,
     }
-  }, [rows, physicalState, inhalForm, ph, reserve, viscosity, layers, audience, remainderStated])
+  }, [rows, physicalState, inhalForm, ph, reserve, viscosity, layers, noAdditivity, audience, remainderStated])
 
   /**
    * Расчёт. ⭐ Принимает ГОТОВОЕ тело: по короткой ссылке считается то, что
@@ -954,6 +957,7 @@ export default function MixtureClassifier({ registry, pictograms }: Props) {
           setPhysicalState(p.physicalState); setInhalForm(p.inhalForm); setFormTouched(true)
           setPh(p.ph == null ? '' : String(p.ph))
           setReserve(!!p.acidAlkaliReserve)
+          setNoAdditivity(!!p.additivityDoesNotApply)
           setViscosity(p.viscosityMm2s40c == null ? '' : String(p.viscosityMm2s40c))
           setLayers(!!p.separatesIntoLayers)
         }
@@ -1299,6 +1303,25 @@ export default function MixtureClassifier({ registry, pictograms }: Props) {
                   <input type="checkbox" checked={layers} onChange={(e) => { setLayers(e.target.checked); touch() }} />
                   <span>The mixture separates into layers (3.10.3.3.1.3)</span>
                 </label>
+
+                {/* ⚠⚠ РАЗВИЛКА АДДИТИВНОСТИ (A2). По какому пути считать кожу и
+                    глаза, из Annex VI не вычитать: 3.2.3.3.4.1 называет кислоты,
+                    щёлочи, неорганические соли, альдегиды, фенолы и ПАВ, но
+                    принадлежность смеси к ним знает только тот, кто её делал.
+                    Поэтому галочка, а не догадка; по умолчанию считается
+                    аддитивно, и если неаддитивный путь дал бы СТРОЖЕ — об этом
+                    пишется предупреждение прямо в строке класса. */}
+                <label className="mx-check">
+                  <input type="checkbox" checked={noAdditivity}
+                    onChange={(e) => { setNoAdditivity(e.target.checked); touch() }} />
+                  <span>Additivity does not apply to this mixture (3.2.3.3.4 / 3.3.3.3.4)</span>
+                </label>
+                <p className="mx-hint">
+                  Tick this for mixtures of acids or bases, inorganic salts, aldehydes, phenols or surfactants, where
+                  the ingredients cannot simply be added up. Skin and eye are then judged by Tables 3.2.4 and 3.3.4 —
+                  each ingredient against its own limit. Left unticked, the calculation is additive and tells you when
+                  the other route would have been stricter.
+                </p>
 
                 <p className="mx-lab">Label audience</p>
                 <div className="mx-seg">

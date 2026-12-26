@@ -59,8 +59,11 @@ import {
 // проверки. Витрина на главной обещает классы; список обещаний обязан сверяться
 // с реестром модулей, иначе он стареет молча — ровно так строка «Aspiration
 // hazard · not computed» пережила заход A4-2 и осталась бы неправдой (s83).
-import { acuteToxModule } from '../src/lib/classifier/modules/acuteTox'
-import { CUTOFF_PLANS } from '../src/lib/classifier/modules/cutoff'
+// ⚠ s141: сторож спрашивает РЕЕСТР МОДУЛЕЙ, а не два модуля поимённо. Пока
+// здесь стояли A1 и A4, дописанные A2 и A3 сделали бы строку витрины «not
+// computed» ложной, а проверка осталась бы зелёной — тот же молчаливый отказ,
+// ради которого она и заведена.
+import { DEFAULT_MODULES } from '../src/lib/classifier/modules/index'
 import {
   erratumFor, erratumLanguages, erratumCitation,
   ERRATA_INDEX_NUMBERS, ERRATA_COUNT, ERRATA_TABLE_NOTE, ACKNOWLEDGEMENT, CORRIGENDA, CORRECTED_COUNT,
@@ -8286,10 +8289,9 @@ const CHECKS: Check[] = [
         return { id: 'classifier-showcase', group: 'Classifier', ok: false, headline: `нет ${rel}`, detail: [] }
       }
 
-      const computed = new Set<string>([
-        ...acuteToxModule.classes,
-        ...CUTOFF_PLANS.map((p) => p.classCode),
-      ])
+      const computed = new Set<string>(
+        DEFAULT_MODULES.filter((m) => m.implemented).flatMap((m) => m.classes),
+      )
 
       // Сплошной обход, а не список мест: ищутся ВСЕ строки витрины.
       const RE = /<div class="(hp-class-row[^"]*)"[^>]*data-class="([A-Za-z0-9_]+)"/g

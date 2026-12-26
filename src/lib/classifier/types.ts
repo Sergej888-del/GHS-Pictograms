@@ -116,6 +116,11 @@ export interface MixtureProperties {
   acidAlkaliReserve?: boolean | null;
   viscosityMm2s40c?: number | null;
   separatesIntoLayers?: boolean | null;
+  /**
+   * The user states that additivity does not work for this mixture (acids and bases, inorganic salts, aldehydes, phenols, surfactants:
+   * 3.2.3.3.4.1 and 3.3.3.3.4.1). Module A2 then uses Tables 3.2.4 and 3.3.4.
+   */
+  additivityDoesNotApply?: boolean | null;
   flashPointC?: number | null;
   boilingPointC?: number | null;
 }

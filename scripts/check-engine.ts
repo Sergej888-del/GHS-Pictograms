@@ -25,7 +25,7 @@ import { buildReport, resultFingerprint } from '../src/lib/classifier/report.ts'
 import { reportPdfHtml } from '../src/lib/classifier/reportHtml.ts';
 import { A0_PARSER_VERSION } from '../src/lib/classifier/version.ts';
 import type {
-  ClassifierData, ClassifierResult, ComponentInput, GenericLimitRow, MixtureInput, RegistryEntry,
+  ClassifierData, ClassifierResult, ComponentInput, GenericLimitRow, MixtureInput, RegistryEntry, SclRow,
 } from '../src/lib/classifier/types.ts';
 
 let failed = 0;
@@ -71,6 +71,58 @@ const RULES: GenericLimitRow[] = [
      `clp_generic_limits`). Если строка в базе изменится, а здесь останется
      старой, покраснеет не эта фикстура, а сверка `check:dist`/прод — поэтому
      менять числа тут «на глаз» нельзя: они цитата, а не настройка. */
+  /* ── правила модуля A3 (session 141) ───────────────────────────────────────
+     ⚠ Списаны из живой базы (`clp_generic_limits`, замер s141): пять строк
+     суммирования, две строки релевантности, отсечки Table 1.1, строка про
+     компоненты без данных и ВСЕ 15 полос Table 4.1.3 (M-факторы). */
+  rule({ raw: 'Acute 1 × M (1) ≥ 25 % | Acute 1', kind: 'SUMMATION', unit: '%', marker: 'M2', ruleKey: 'T4.1.1-ACUTE1', limitLow: 25, operator: '>=', classCode: 'AQUATIC_ACUTE', sourceRef: 'Table 4.1.1', formulaRaw: 'Σ(Acute 1 × M)', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE'], physicalState: 'all', sourceSection: '4.1.3.5.5.3.2', resultCategory: 'Acute 1', ingredientCategory: 'Acute 1 × M' }),
+  rule({ raw: 'Chronic 1 × M (1) ≥ 25 % | Chronic 1', kind: 'SUMMATION', unit: '%', marker: 'M2', ruleKey: 'T4.1.2-CHRONIC1', limitLow: 25, operator: '>=', classCode: 'AQUATIC_CHRONIC', sourceRef: 'Table 4.1.2', formulaRaw: 'Σ(Chronic 1 × M)', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.4.5', resultCategory: 'Chronic 1', ingredientCategory: 'Chronic 1 × M' }),
+  rule({ raw: '(M × 10 × Chronic 1) + Chronic 2 ≥ 25 % | Chronic 2', kind: 'SUMMATION', unit: '%', marker: 'M2', ruleKey: 'T4.1.2-CHRONIC2', limitLow: 25, operator: '>=', classCode: 'AQUATIC_CHRONIC', sourceRef: 'Table 4.1.2', formulaRaw: '(M × 10 × Σ Chronic 1) + Σ Chronic 2', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], weightFactor: 10, physicalState: 'all', sourceSection: '4.1.3.5.5.4.5', resultCategory: 'Chronic 2', ingredientCategory: '(M × 10 × Chronic 1) + Chronic 2' }),
+  rule({ raw: '(M × 100 × Chronic 1) + (10 × Chronic 2) + Chronic 3 ≥ 25 % | Chronic 3', kind: 'SUMMATION', unit: '%', marker: 'M2', ruleKey: 'T4.1.2-CHRONIC3', limitLow: 25, operator: '>=', classCode: 'AQUATIC_CHRONIC', sourceRef: 'Table 4.1.2', formulaRaw: '(M × 100 × Σ Chronic 1) + (10 × Σ Chronic 2) + Σ Chronic 3', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], weightFactor: 100, physicalState: 'all', sourceSection: '4.1.3.5.5.4.5', resultCategory: 'Chronic 3', ingredientCategory: '(M × 100 × Chronic 1) + (10 × Chronic 2) + Chronic 3' }),
+  rule({ raw: 'Chronic 1 + Chronic 2 + Chronic 3 + Chronic 4 ≥ 25 % | Chronic 4', kind: 'SUMMATION', unit: '%', marker: 'M2', ruleKey: 'T4.1.2-CHRONIC4', limitLow: 25, operator: '>=', classCode: 'AQUATIC_CHRONIC', sourceRef: 'Table 4.1.2', formulaRaw: 'Σ Chronic 1 + Σ Chronic 2 + Σ Chronic 3 + Σ Chronic 4', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.4.5', resultCategory: 'Chronic 4', ingredientCategory: 'Chronic 1 + Chronic 2 + Chronic 3 + Chronic 4' }),
+  rule({ raw: 'The ‘relevant components’ of a mixture are those which are classified ‘Acute 1’or ‘Chronic 1’ and present in a concentration of 0,1 % (w/w) or greater, and those which are classified ‘Chronic 2’, ‘Chronic 3’ or ‘Chronic 4’ and present in a concentration of 1 % (w/w) or greater, unless there is a presumption (such as in the case of highly toxic components (see section 4.1.3.5.5.5)) that a component present in a lower concentration can still be relevant for classifying the mixture for aquatic environmental hazards.', kind: 'RELEVANT', unit: '% w/w', marker: 'M2', ruleKey: '4.1.3.1-RELEVANT-A1C1', limitLow: 0.1, operator: '>=', classCode: 'AQUATIC', sourceRef: '4.1.3.1', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE', 'AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.1', ingredientCategory: '‘Acute 1’ or ‘Chronic 1’' }),
+  rule({ raw: 'The ‘relevant components’ of a mixture are those which are classified ‘Acute 1’or ‘Chronic 1’ and present in a concentration of 0,1 % (w/w) or greater, and those which are classified ‘Chronic 2’, ‘Chronic 3’ or ‘Chronic 4’ and present in a concentration of 1 % (w/w) or greater, unless there is a presumption (such as in the case of highly toxic components (see section 4.1.3.5.5.5)) that a component present in a lower concentration can still be relevant for classifying the mixture for aquatic environmental hazards.', kind: 'RELEVANT', unit: '% w/w', marker: 'M2', ruleKey: '4.1.3.1-RELEVANT-C2-4', limitLow: 1, operator: '>=', classCode: 'AQUATIC', sourceRef: '4.1.3.1', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.1', ingredientCategory: '‘Chronic 2’, ‘Chronic 3’ or ‘Chronic 4’' }),
+  rule({ raw: 'In the event that no useable information on short-term (acute) and/or long-term (chronic) aquatic hazard is available for one or more relevant components, it is concluded that the mixture cannot be attributed to one or more definitive hazard category(ies). In this situation the mixture shall be classified based on the known components only, with the additional statement on the label and in the SDS that: ‘Contains x % of components with unknown hazards to the aquatic environment’.', kind: 'UNKNOWN_INGREDIENT', marker: 'M2', ruleKey: '4.1.3.6.1-UNKNOWN', classCode: 'AQUATIC', sourceRef: '4.1.3.6.1', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE', 'AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.6', ingredientCategory: 'relevant component without useable aquatic hazard information' }),
+  rule({ raw: '— Acute Category 1 | 0,1 % (4)', kind: 'CUTOFF', unit: '%', marker: 'M19', ruleKey: 'T1.1-AQUATIC_ACUTE-1', limitLow: 0.1, operator: '>=', classCode: 'AQUATIC_ACUTE', sourceRef: 'Table 1.1', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE'], physicalState: 'all', sourceSection: '1.1.2.2.2', ingredientCategory: 'Hazardous to Aquatic Environment — Acute Category 1' }),
+  rule({ raw: '— Chronic Category 1 | 0,1 % (4)', kind: 'CUTOFF', unit: '%', marker: 'M19', ruleKey: 'T1.1-AQUATIC_CHRONIC-1', limitLow: 0.1, operator: '>=', classCode: 'AQUATIC_CHRONIC', sourceRef: 'Table 1.1', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '1.1.2.2.2', ingredientCategory: 'Hazardous to Aquatic Environment — Chronic Category 1' }),
+  rule({ raw: '— Chronic Category 2-4 | 1 %', kind: 'CUTOFF', unit: '%', marker: 'M19', ruleKey: 'T1.1-AQUATIC_CHRONIC-2-4', limitLow: 1, operator: '>=', classCode: 'AQUATIC_CHRONIC', sourceRef: 'Table 1.1', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '1.1.2.2.2', ingredientCategory: 'Hazardous to Aquatic Environment — Chronic Category 2-4' }),
+  rule({ raw: '0,1 < L(E)C 50 ≤ 1 | 1 | 0,01 < NOEC ≤ 0,1 | 1 | —', kind: 'M_FACTOR', unit: 'mg/l', value: 1, marker: 'M4', ruleKey: 'T4.1.3-ACUTE-B1', limitLow: 0.1, operator: '>..<=', classCode: 'AQUATIC_ACUTE', limitHigh: 1, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (acute)', ingredientCategory: 'Acute 1 component: L(E)C50 value (mg/l)' }),
+  rule({ raw: '0,01 < L(E)C 50 ≤ 0,1 | 10 | 0,001 < NOEC ≤ 0,01 | 10 | 1', kind: 'M_FACTOR', unit: 'mg/l', value: 10, marker: 'M4', ruleKey: 'T4.1.3-ACUTE-B2', limitLow: 0.01, operator: '>..<=', classCode: 'AQUATIC_ACUTE', limitHigh: 0.1, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (acute)', ingredientCategory: 'Acute 1 component: L(E)C50 value (mg/l)' }),
+  rule({ raw: '0,001 < L(E)C 50 ≤ 0,01 | 100 | 0,0001 < NOEC ≤ 0,001 | 100 | 10', kind: 'M_FACTOR', unit: 'mg/l', value: 100, marker: 'M4', ruleKey: 'T4.1.3-ACUTE-B3', limitLow: 0.001, operator: '>..<=', classCode: 'AQUATIC_ACUTE', limitHigh: 0.01, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (acute)', ingredientCategory: 'Acute 1 component: L(E)C50 value (mg/l)' }),
+  rule({ raw: '0,0001 < L(E)C 50 ≤ 0,001 | 1 000 | 0,00001 < NOEC ≤ 0,0001 | 1 000 | 100', kind: 'M_FACTOR', unit: 'mg/l', value: 1000, marker: 'M4', ruleKey: 'T4.1.3-ACUTE-B4', limitLow: 0.0001, operator: '>..<=', classCode: 'AQUATIC_ACUTE', limitHigh: 0.001, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (acute)', ingredientCategory: 'Acute 1 component: L(E)C50 value (mg/l)' }),
+  rule({ raw: '0,00001 < L(E)C 50 ≤ 0,0001 | 10 000 | 0,000001 < NOEC ≤ 0,00001 | 10 000 | 1 000', kind: 'M_FACTOR', unit: 'mg/l', value: 10000, marker: 'M4', ruleKey: 'T4.1.3-ACUTE-B5', limitLow: 1e-05, operator: '>..<=', classCode: 'AQUATIC_ACUTE', limitHigh: 0.0001, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_ACUTE'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (acute)', ingredientCategory: 'Acute 1 component: L(E)C50 value (mg/l)' }),
+  rule({ raw: '0,1 < L(E)C 50 ≤ 1 | 1 | 0,01 < NOEC ≤ 0,1 | 1 | —', kind: 'M_FACTOR', unit: 'mg/l', value: 1, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-NRD-B1', limitLow: 0.01, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.1, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, NRD)', ingredientCategory: 'Chronic 1 component, NRD (non-rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,01 < L(E)C 50 ≤ 0,1 | 10 | 0,001 < NOEC ≤ 0,01 | 10 | 1', kind: 'M_FACTOR', unit: 'mg/l', value: 10, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-NRD-B2', limitLow: 0.001, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.01, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, NRD)', ingredientCategory: 'Chronic 1 component, NRD (non-rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,001 < L(E)C 50 ≤ 0,01 | 100 | 0,0001 < NOEC ≤ 0,001 | 100 | 10', kind: 'M_FACTOR', unit: 'mg/l', value: 100, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-NRD-B3', limitLow: 0.0001, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.001, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, NRD)', ingredientCategory: 'Chronic 1 component, NRD (non-rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,0001 < L(E)C 50 ≤ 0,001 | 1 000 | 0,00001 < NOEC ≤ 0,0001 | 1 000 | 100', kind: 'M_FACTOR', unit: 'mg/l', value: 1000, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-NRD-B4', limitLow: 1e-05, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.0001, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, NRD)', ingredientCategory: 'Chronic 1 component, NRD (non-rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,00001 < L(E)C 50 ≤ 0,0001 | 10 000 | 0,000001 < NOEC ≤ 0,00001 | 10 000 | 1 000', kind: 'M_FACTOR', unit: 'mg/l', value: 10000, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-NRD-B5', limitLow: 1e-06, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 1e-05, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, NRD)', ingredientCategory: 'Chronic 1 component, NRD (non-rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,1 < L(E)C 50 ≤ 1 | 1 | 0,01 < NOEC ≤ 0,1 | 1 | —', kind: 'M_FACTOR', unit: 'mg/l', marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-RD-B1', limitLow: 0.01, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.1, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, RD)', ingredientCategory: 'Chronic 1 component, RD (rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,01 < L(E)C 50 ≤ 0,1 | 10 | 0,001 < NOEC ≤ 0,01 | 10 | 1', kind: 'M_FACTOR', unit: 'mg/l', value: 1, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-RD-B2', limitLow: 0.001, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.01, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, RD)', ingredientCategory: 'Chronic 1 component, RD (rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,001 < L(E)C 50 ≤ 0,01 | 100 | 0,0001 < NOEC ≤ 0,001 | 100 | 10', kind: 'M_FACTOR', unit: 'mg/l', value: 10, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-RD-B3', limitLow: 0.0001, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.001, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, RD)', ingredientCategory: 'Chronic 1 component, RD (rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,0001 < L(E)C 50 ≤ 0,001 | 1 000 | 0,00001 < NOEC ≤ 0,0001 | 1 000 | 100', kind: 'M_FACTOR', unit: 'mg/l', value: 100, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-RD-B4', limitLow: 1e-05, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 0.0001, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, RD)', ingredientCategory: 'Chronic 1 component, RD (rapidly degradable): NOEC value (mg/l)' }),
+  rule({ raw: '0,00001 < L(E)C 50 ≤ 0,0001 | 10 000 | 0,000001 < NOEC ≤ 0,00001 | 10 000 | 1 000', kind: 'M_FACTOR', unit: 'mg/l', value: 1000, marker: 'M4', ruleKey: 'T4.1.3-CHRONIC-RD-B5', limitLow: 1e-06, operator: '>..<=', classCode: 'AQUATIC_CHRONIC', limitHigh: 1e-05, sourceRef: 'Table 4.1.3', valueUnit: 'M factor', ghsChapter: '4.1', catalogCodes: ['AQUATIC_CHRONIC'], physicalState: 'all', sourceSection: '4.1.3.5.5.5.1', resultCategory: 'M factor (chronic, RD)', ingredientCategory: 'Chronic 1 component, RD (rapidly degradable): NOEC value (mg/l)' }),
+
+  /* ── правила модуля A2 (session 141) ───────────────────────────────────────
+     ⚠ Как и у A4: ключи, пороги и дословный текст СПИСАНЫ ИЗ ЖИВОЙ БАЗЫ
+     (`clp_generic_limits`, замер s141). Менять числа тут «на глаз» нельзя:
+     они цитата, а не настройка. */
+  rule({ raw: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 | ≥ 5 % | ≥ 1 % but < 5 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.2.3-CORR-SUM-GE5', limitLow: 5, operator: '>=', classCode: 'SKIN_CORR_IRRIT', sourceRef: 'Table 3.2.3', formulaRaw: 'Sum of Skin corrosion Sub-Category 1A, 1B, 1C or Category 1', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], physicalState: 'all', sourceSection: '3.2.3.3.3', resultCategory: 'Skin corrosion Category 1 (see note below)', ingredientCategory: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1' }),
+  rule({ raw: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 | ≥ 5 % | ≥ 1 % but < 5 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.2.3-CORR-SUM-1-5', limitLow: 1, operator: '>=..<', classCode: 'SKIN_CORR_IRRIT', limitHigh: 5, sourceRef: 'Table 3.2.3', formulaRaw: 'Sum of Skin corrosion Sub-Category 1A, 1B, 1C or Category 1', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], physicalState: 'all', sourceSection: '3.2.3.3.3', resultCategory: 'Skin irritation Category 2', ingredientCategory: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1' }),
+  rule({ raw: 'Skin irritation Category 2 | | ≥ 10 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.2.3-IRRIT-SUM-GE10', limitLow: 10, operator: '>=', classCode: 'SKIN_CORR_IRRIT', sourceRef: 'Table 3.2.3', formulaRaw: 'Sum of Skin irritation Category 2', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], physicalState: 'all', sourceSection: '3.2.3.3.3', resultCategory: 'Skin irritation Category 2', ingredientCategory: 'Skin irritation Category 2' }),
+  rule({ raw: '(10 × Skin corrosion Sub-Category 1A, 1B, 1C or Category 1) + Skin irritation Category 2 | | ≥ 10 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.2.3-WEIGHTED-GE10', limitLow: 10, operator: '>=', classCode: 'SKIN_CORR_IRRIT', sourceRef: 'Table 3.2.3', formulaRaw: '(10 × Skin corrosion Sub-Category 1A, 1B, 1C or Category 1) + Skin irritation Category 2', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], weightFactor: 10, physicalState: 'all', sourceSection: '3.2.3.3.3', resultCategory: 'Skin irritation Category 2', ingredientCategory: '(10 × Skin corrosion Sub-Category 1A, 1B, 1C or Category 1) + Skin irritation Category 2' }),
+  rule({ raw: 'Other skin corrosive (Sub-Categories 1A, 1B, 1C or Category 1) ingredients | ≥ 1 % | Skin corrosion Category 1', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.2.4-OTHER-CORR', limitLow: 1, operator: '>=', classCode: 'SKIN_CORR_IRRIT', sourceRef: 'Table 3.2.4', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], physicalState: 'all', sourceSection: '3.2.3.3.4.3', resultCategory: 'Skin corrosion Category 1', ingredientCategory: 'Other skin corrosive (Sub-Categories 1A, 1B, 1C or Category 1) ingredients' }),
+  rule({ raw: 'Other skin irritant (Category 2) ingredients, including acids and bases | ≥ 3 % | Skin irritation Category 2', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.2.4-OTHER-IRRIT', limitLow: 3, operator: '>=', classCode: 'SKIN_CORR_IRRIT', sourceRef: 'Table 3.2.4', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], physicalState: 'all', sourceSection: '3.2.3.3.4.3', resultCategory: 'Skin irritation Category 2', ingredientCategory: 'Other skin irritant (Category 2) ingredients, including acids and bases' }),
+  rule({ raw: 'Skin corrosion/Irritation | 1 % (1)', kind: 'CUTOFF', unit: '%', marker: 'M19', ruleKey: 'T1.1-SKIN_CORR_IRRIT', limitLow: 1, operator: '>=', classCode: 'SKIN_CORR_IRRIT', sourceRef: 'Table 1.1', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], physicalState: 'all', sourceSection: '1.1.2.2.2', ingredientCategory: 'Skin corrosion/Irritation' }),
+  rule({ raw: 'In the absence of any other information, a mixture is considered corrosive to skin (Skin Corrosion Category 1) if it has a pH ≤ 2 or a pH ≥ 11,5. However, if consideration of acid/alkaline reserve suggests the mixture may not be corrosive despite the low or high pH value, this needs to be confirmed by other data, preferably by data from an appropriate validated in vitro test.', kind: 'PH_RULE', unit: 'pH', marker: 'M12', ruleKey: '3.2.3.1.2-PH', classCode: 'SKIN_CORR_IRRIT', sourceRef: '3.2.3.1.2', formulaRaw: 'pH ≤ 2 or pH ≥ 11,5', ghsChapter: '3.2', catalogCodes: ['SKIN_CORR_IRRIT'], physicalState: 'all', sourceSection: '3.2.3.1', resultCategory: 'Skin Corrosion Category 1', ingredientCategory: 'mixture as a whole (pH)' }),
+  rule({ raw: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 + Serious eye damage (Category 1) ( ) | ≥ 3 % | ≥ 1 % but < 3 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.3.3-CORR+DAM-SUM-GE3', limitLow: 3, operator: '>=', classCode: 'EYE_DAMAGE_IRRIT', sourceRef: 'Table 3.3.3', formulaRaw: 'Sum of Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 + Serious eye damage (Category 1)', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], physicalState: 'all', sourceSection: '3.3.3.3.3', resultCategory: 'Serious eye damage Category 1', ingredientCategory: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 + Serious eye damage (Category 1) (1)' }),
+  rule({ raw: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 + Serious eye damage (Category 1) ( ) | ≥ 3 % | ≥ 1 % but < 3 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.3.3-CORR+DAM-SUM-1-3', limitLow: 1, operator: '>=..<', classCode: 'EYE_DAMAGE_IRRIT', limitHigh: 3, sourceRef: 'Table 3.3.3', formulaRaw: 'Sum of Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 + Serious eye damage (Category 1)', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], physicalState: 'all', sourceSection: '3.3.3.3.3', resultCategory: 'Eye irritation Category 2', ingredientCategory: 'Skin corrosion Sub-Category 1A, 1B, 1C or Category 1 + Serious eye damage (Category 1) (1)' }),
+  rule({ raw: 'Eye irritation (Category 2) | | ≥ 10 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.3.3-IRRIT-SUM-GE10', limitLow: 10, operator: '>=', classCode: 'EYE_DAMAGE_IRRIT', sourceRef: 'Table 3.3.3', formulaRaw: 'Sum of Eye irritation (Category 2)', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], physicalState: 'all', sourceSection: '3.3.3.3.3', resultCategory: 'Eye irritation Category 2', ingredientCategory: 'Eye irritation (Category 2)' }),
+  rule({ raw: '10 × (Skin corrosion Sub-Category 1A, 1B, 1C or Skin corrosion Category 1 + Serious eye damage (Category 1)) + Eye irritation (Category 2) | | ≥ 10 %', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.3.3-WEIGHTED-GE10', limitLow: 10, operator: '>=', classCode: 'EYE_DAMAGE_IRRIT', sourceRef: 'Table 3.3.3', formulaRaw: '10 × (Skin corrosion Sub-Category 1A, 1B, 1C or Skin corrosion Category 1 + Serious eye damage (Category 1)) + Eye irritation (Category 2)', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], weightFactor: 10, physicalState: 'all', sourceSection: '3.3.3.3.3', resultCategory: 'Eye irritation Category 2', ingredientCategory: '10 × (Skin corrosion Sub-Category 1A, 1B, 1C or Skin corrosion Category 1 + Serious eye damage (Category 1)) + Eye irritation (Category 2)' }),
+  rule({ raw: 'Other ingredient classified as skin corrosion (Sub-Category 1A, 1B, 1C or Category 1) or serious eye damage (Category 1) | ≥ 1 % | Serious eye damage (Category 1)', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.3.4-OTHER-CORR-DAM', limitLow: 1, operator: '>=', classCode: 'EYE_DAMAGE_IRRIT', sourceRef: 'Table 3.3.4', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], physicalState: 'all', sourceSection: '3.3.3.3.4.3', resultCategory: 'Serious eye damage (Category 1)', ingredientCategory: 'Other ingredient classified as skin corrosion (Sub-Category 1A, 1B, 1C or Category 1) or serious eye damage (Category 1)' }),
+  rule({ raw: 'Other ingredient classified as eye irritation (Category 2) | ≥ 3 % | Eye irritation (Category 2)', kind: 'GCL', unit: '%', marker: 'M12', ruleKey: 'T3.3.4-OTHER-IRRIT', limitLow: 3, operator: '>=', classCode: 'EYE_DAMAGE_IRRIT', sourceRef: 'Table 3.3.4', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], physicalState: 'all', sourceSection: '3.3.3.3.4.3', resultCategory: 'Eye irritation (Category 2)', ingredientCategory: 'Other ingredient classified as eye irritation (Category 2)' }),
+  rule({ raw: 'Serious damage to eyes/eye irritation | 1 % (2)', kind: 'CUTOFF', unit: '%', marker: 'M19', ruleKey: 'T1.1-EYE_DAMAGE_IRRIT', limitLow: 1, operator: '>=', classCode: 'EYE_DAMAGE_IRRIT', sourceRef: 'Table 1.1', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], physicalState: 'all', sourceSection: '1.1.2.2.2', ingredientCategory: 'Serious damage to eyes/eye irritation' }),
+  rule({ raw: 'In the absence of any other information, a mixture is considered to cause serious eye damage (Category 1) if it has a pH ≤ 2 or ≥ 11,5. However, if consideration of acid/alkali reserve suggests the mixture may not cause serious eye damage despite the low or high pH value, this needs to be confirmed by other data, preferably data from an appropriate validated in vitro test.', kind: 'PH_RULE', unit: 'pH', marker: 'M12', ruleKey: '3.3.3.1.2-PH', classCode: 'EYE_DAMAGE_IRRIT', sourceRef: '3.3.3.1.2', formulaRaw: 'pH ≤ 2 or pH ≥ 11,5', ghsChapter: '3.3', catalogCodes: ['EYE_DAMAGE_IRRIT'], physicalState: 'all', sourceSection: '3.3.3.1', resultCategory: 'Serious eye damage (Category 1)', ingredientCategory: 'mixture as a whole (pH)' }),
+
   rule({ ruleKey: 'T3.5.2-1A', kind: 'GCL', classCode: 'MUTAGEN', marker: 'M4', sourceRef: 'Table 3.5.2',
     operator: '>=', limitLow: 0.1, unit: '% (w/w; v/v gases)', raw: 'Category 1A mutagen | ≥ 0,1 % | — | —' }),
   rule({ ruleKey: 'T3.5.2-1B', kind: 'GCL', classCode: 'MUTAGEN', marker: 'M4', sourceRef: 'Table 3.5.2',
@@ -307,6 +359,20 @@ const REAL_CATEGORIES: Record<string, [string, string | null, string | null, str
   // ⚠ Категория 2 аспирации (H305) есть в реестре, но EU CLP её не присваивает:
   // Annex I 3.10.3.3 даёт смеси только категорию 1. Модуль её и не считает.
   ASPIRATION: [['1', 'H304', 'GHS08', 'Danger'], ['2', 'H305', null, 'Warning']],
+  // ── классы модуля A2 (session 141), дословно из `hazard_category_mapping` ──
+  // ⚠ «1» без подкатегории — настоящая строка реестра (9 записей Annex VI
+  // печатают «Skin Corr. 1»), и ровно её даёт Table 3.2.3, когда подкатегории
+  // компонентов неизвестны. Дыра, описанная в design-doc §5.4, закрыта в базе.
+  // ⚠ «Eye Irrit. 2» в Annex VI = категория реестра «2A» (H319); «2B» (H320)
+  // в Annex VI не встречается, но в реестре есть — модуль её не присваивает.
+  SKIN_CORR_IRRIT: [['1', 'H314', 'GHS05', 'Danger'], ['1A', 'H314', 'GHS05', 'Danger'], ['1B', 'H314', 'GHS05', 'Danger'],
+    ['1C', 'H314', 'GHS05', 'Danger'], ['2', 'H315', 'GHS07', 'Warning'], ['3', 'H316', null, 'Warning']],
+  EYE_DAMAGE_IRRIT: [['1', 'H318', 'GHS05', 'Danger'], ['2A', 'H319', 'GHS07', 'Warning'], ['2B', 'H320', null, 'Warning']],
+  // ── классы модуля A3 (session 141), дословно из `hazard_category_mapping` ──
+  // ⚠ Пиктограмма есть только у Acute 1, Chronic 1 и Chronic 2; у Chronic 3 и 4
+  // её нет, как и сигнального слова — так в реестре.
+  AQUATIC_ACUTE: [['1', 'H400', 'GHS09', 'Warning'], ['2', 'H401', null, null], ['3', 'H402', null, null]],
+  AQUATIC_CHRONIC: [['1', 'H410', 'GHS09', 'Warning'], ['2', 'H411', 'GHS09', null], ['3', 'H412', null, null], ['4', 'H413', null, null]],
 };
 
 const REGISTRY: RegistryEntry[] = CLASS_ORDER.flatMap(([classCode, className, displayOrder]) => {
@@ -570,7 +636,7 @@ check('у каждого класса реестра есть модуль-вл�
 const ghost = [...owned.keys()].filter((c) => !registry.hasClass(c));
 check('модули не заявляют классов, которых нет в реестре', ghost.length === 0, ghost.join(', '));
 
-check('реализованы A1 и A4', DEFAULT_MODULES.filter((m) => m.implemented).map((m) => m.key).join(',') === 'A1,A4',
+check('реализованы A1, A4, A2 и A3', DEFAULT_MODULES.filter((m) => m.implemented).map((m) => m.key).join(',') === 'A1,A4,A2,A3',
   DEFAULT_MODULES.filter((m) => m.implemented).map((m) => m.key).join(','));
 
 /* ── 2. нормализация ────────────────────────────────────────────────────── */
@@ -626,8 +692,8 @@ check('ни одного критического предупреждения �
 
 check('у not_computed назван модуль-владелец',
   r1.decisions.filter((d) => d.status === 'not_computed').every((d) => /[Mm]odule A[1-6]/.test(d.reason ?? '')));
-check('not_computed про Skin corr. называет компонент, который несёт класс',
-  (of(r1, 'SKIN_CORR_IRRIT')?.reason ?? '').includes('sodium hydroxide'), of(r1, 'SKIN_CORR_IRRIT')?.reason ?? '');
+check('not_computed про физопасность называет компонент, который несёт класс',
+  (of(r1, 'FLAM_LIQ')?.reason ?? '').includes('methanol'), of(r1, 'FLAM_LIQ')?.reason ?? '');
 check('версия движка и релиз доехали в ответ', r1.engineVersion === ENGINE_VERSION && r1.release?.releaseKey === 'fixture');
 check('метка времени пришла снаружи', r1.computedAt === '2026-08-22T00:00:00Z');
 
@@ -1137,12 +1203,14 @@ check('отсеянный по релевантности в сумму НЕ п�
   aspBelow.contributions.map((c) => `${c.name}:${c.counted}`).join(', '));
 
 // 9.10 Согласование в числе там, где число подставляется в предложение.
-const oneCarrier = of(run(mixture([hexane(5), water(95, true)])), 'AQUATIC_CHRONIC')!;
+const oneCarrier = of(run(mixture([hexane(5), water(95, true)])), 'FLAM_LIQ')!;
 check('«1 ingredient … carries it», а не «carry it»',
   (oneCarrier.reason ?? '').includes('1 ingredient in this mixture carries it')
   && !(oneCarrier.reason ?? '').includes('carry it'),
   oneCarrier.reason ?? '');
-const twoCarriers = of(run(mixture([toluene(5), hexane(5), water(90, true)])), 'SKIN_CORR_IRRIT')!;
+// ⚠ Класс взят НЕПОСЧИТАННЫЙ (физопасность A6): у посчитанного строка несёт
+// правило, а не фразу про носителей. До s141 здесь стояла кожа — её посчитал A2.
+const twoCarriers = of(run(mixture([toluene(5), hexane(5), water(90, true)])), 'FLAM_LIQ')!;
 check('«2 ingredients … carry it» — множественное на месте',
   (twoCarriers.reason ?? '').includes('2 ingredients in this mixture carry it'),
   twoCarriers.reason ?? '');
@@ -1183,10 +1251,10 @@ const ncSec = secOf(rep, 'not_computed');
 const ncCards = ncSec.lines.map((l) => l.classCode);
 const ncNamed = ncSec.compact.flatMap((g) => g.classNames);
 check('непосчитанный класс, который НЕСЁТ ингредиент, стоит карточкой',
-  ncCards.includes('SKIN_CORR_IRRIT') && ncCards.includes('AQUATIC_CHRONIC'),
-  ncCards.join(', '));
+  ncCards.includes('FLAM_LIQ'), ncCards.join(', '));
 check('карточка непосчитанного класса называет ингредиент-носитель',
-  (ncSec.lines.find((l) => l.classCode === 'AQUATIC_CHRONIC')?.reason ?? '').includes('n-hexane'));
+  (ncSec.lines.find((l) => l.classCode === 'FLAM_LIQ')?.reason ?? '').includes('n-hexane'),
+  ncSec.lines.find((l) => l.classCode === 'FLAM_LIQ')?.reason ?? '');
 check('класс без носителя карточки НЕ занимает, но назван в сжатой группе',
   !ncCards.includes('EXPLOSIVES') && ncNamed.includes(className('EXPLOSIVES')),
   ncNamed.join(', '));
@@ -1254,6 +1322,307 @@ const vd = rep.verdict;
 check('в вердикте примера есть и сигнальное слово, и пиктограммы, и H-коды',
   vd.signalWord === 'Danger' && vd.pictograms.length > 0 && vd.hCodes.length > 0,
   `${vd.signalWord} · ${vd.pictograms.map((p) => p.code).join(',')} · ${vd.hCodes.length}`);
+
+
+/* ── 12. Модуль A2 — кожа и глаза (session 141) ──────────────────────────── */
+console.log('\n12. Модуль A2 — кожа и глаза (Annex I 3.2.3 / 3.3.3)');
+
+/**
+ * ⭐⭐⭐ ВНЕШНИЙ ЭТАЛОН, А НЕ НАШЕ ПРЕДСТАВЛЕНИЕ О РЕГЛАМЕНТЕ. Шесть составов
+ * ниже — разобранные примеры ECHA «Guidance on the Application of the CLP
+ * Criteria» (§3.2.5 и §3.3.5): состав, проценты, пределы и ОТВЕТ там напечатаны
+ * чужой рукой. Именно они поймали две ошибки этого модуля: порядок «свой предел
+ * вместо общего» (а не «меньший из двух») и то, что при расчёте по долям
+ * компонент со своим пределом всё равно входит в сумму.
+ *
+ * ⚠ Вещества у ECHA безымянные (A, B, C…) — это и есть источник, их имена
+ * здесь ровно те, что в руководстве.
+ */
+const echaSkin = (name: string, conc: number, cat: '1A' | '1B' | '2', scl: SclRow[] = []): ComponentInput => ({
+  id: name, source: 'annex6', indexNumber: `echa-${name}`, name, conc,
+  classifications: [{
+    classCode: 'SKIN_CORR_IRRIT', categoryCode: cat, hCode: cat === '2' ? 'H315' : 'H314',
+    raw: cat === '2' ? 'Skin Irrit. 2' : `Skin Corr. ${cat}`,
+  }],
+  scl,
+});
+const echaEye = (name: string, conc: number, cat: '1' | '2A', scl: SclRow[] = []): ComponentInput => ({
+  id: name, source: 'annex6', indexNumber: `echa-${name}`, name, conc,
+  classifications: [{
+    classCode: 'EYE_DAMAGE_IRRIT', categoryCode: cat, hCode: cat === '1' ? 'H318' : 'H319',
+    raw: cat === '1' ? 'Eye Dam. 1' : 'Eye Irrit. 2',
+  }],
+  scl,
+});
+const scl = (classCat: string, hCode: string, limitLow: number, limitHigh: number | null = null): SclRow => ({
+  raw: `${classCat}; ${hCode}: ${limitHigh == null ? `C ≥ ${limitLow} %` : `${limitLow} % ≤ C < ${limitHigh} %`}`,
+  classCat, hCode, limitLow, limitHigh, conditionText: null, needsReview: false,
+});
+const unclassified = (name: string, conc: number): ComponentInput => ({
+  id: name, source: 'supplier', name, conc, classifications: [], knownNonhazard: true,
+});
+
+// 12.1 ECHA, пример 4 главы 3.2: аддитивность, один компонент со своим пределом.
+const skin4 = run(mixture([
+  echaSkin('Substance A', 3.8, '2'),
+  unclassified('Substance B', 0.5),
+  echaSkin('Base E', 5.4, '1B', [scl('Skin Corr. 1B', 'H314', 10), scl('Skin Irrit. 2', 'H315', 5, 10)]),
+  unclassified('Substance D', 4),
+  echaSkin('Substance F', 2, '1B'),
+  unclassified('Water', 84.3),
+], { ph: 10.8 }));
+const skin4d = of(skin4, 'SKIN_CORR_IRRIT')!;
+check('ECHA 3.2 пример 4 → Skin Irrit. 2 (у ECHA: 0,94 < 1 для категории 1, 3,46 ≥ 1 для категории 2)',
+  skin4d.status === 'classified' && skin4d.categoryCode === '2', `${skin4d.status} ${skin4d.categoryCode}`);
+check('арифметика напечатана долями, как её считает руководство',
+  (skin4d.aggregate?.expr ?? '').includes('3.46') && (skin4d.aggregate?.expr ?? '').includes('5.4 / 5'),
+  skin4d.aggregate?.expr ?? '');
+check('⭐ компонент со своим пределом ВОШЁЛ в сумму (а не выпал, как в A4)',
+  (skin4d.contributions.find((c) => c.name === 'Base E')?.counted ?? false)
+  && skin4d.contributions.find((c) => c.name === 'Base E')?.limitSource === 'SCL');
+check('сумма для категории 1 показана кандидатом и не прошла',
+  (skin4d.candidates ?? []).some((c) => c.ruleKey === 'T3.2.3-CORR-SUM-GE5' && !c.passed && (c.note ?? '').includes('0.94')),
+  JSON.stringify((skin4d.candidates ?? []).map((c) => c.note).slice(0, 2)));
+check('сказано, что доли — приём руководства ECHA, а не буква Annex I',
+  skin4d.warnings.some((w) => w.code === 'SCL_IN_SUM' && w.message.includes('ECHA')));
+
+// 12.2 ECHA, пример 5 главы 3.2: аддитивность НЕ применяется (кислота pH 1,8).
+const skin5 = mixture([
+  echaSkin('Ingredient 1', 4, '1A'), echaSkin('Ingredient 2', 5, '2'),
+  echaSkin('Ingredient 3', 5, '2'), unclassified('Ingredient 4', 86),
+], { ph: 4 });
+const skin5on = of(run({ ...skin5, properties: { ...skin5.properties, additivityDoesNotApply: true } }), 'SKIN_CORR_IRRIT')!;
+check('ECHA 3.2 пример 5 с отключённой аддитивностью → Skin Corr. 1 по Table 3.2.4',
+  skin5on.status === 'classified' && skin5on.categoryCode === '1' && skin5on.ruleKey === 'T3.2.4-OTHER-CORR',
+  `${skin5on.categoryCode} ${skin5on.ruleKey}`);
+const skin5off = of(run(skin5), 'SKIN_CORR_IRRIT')!;
+check('⭐ по умолчанию считается аддитивно (Skin Irrit. 2) — но сказано, что без аддитивности было бы строже',
+  skin5off.categoryCode === '2'
+  && skin5off.warnings.some((w) => w.code === 'ADDITIVITY_ASSUMED' && w.message.includes('Skin Corr. 1')),
+  `${skin5off.categoryCode} · ${skin5off.warnings.map((w) => w.code).join(',')}`);
+
+// 12.3 ECHA, пример 6 главы 3.2: ничего не классифицировано (0,39 < 1).
+const skin6 = of(run(mixture([
+  echaSkin('Surfactant C', 0.4, '2'), echaSkin('Substance G', 3, '2'), echaSkin('Substance A', 0.7, '2'),
+  echaSkin('Substance H', 3, '1A', [scl('Skin Corr. 1A', 'H314', 70), scl('Skin Corr. 1B', 'H314', 50, 70), scl('Skin Irrit. 2', 'H315', 35, 50)]),
+  unclassified('Substance D', 2), unclassified('Water', 90.9),
+], { ph: 2.8 })), 'SKIN_CORR_IRRIT')!;
+check('ECHA 3.2 пример 6 → не классифицировано (у ECHA 0,39 < 1)',
+  skin6.status === 'not_classified' && (skin6.aggregate?.expr ?? '').includes('0.39'),
+  `${skin6.status} · ${skin6.aggregate?.expr}`);
+check('компоненты ниже 1 % отсеяны по релевантности и названы',
+  skin6.contributions.filter((c) => !c.counted).map((c) => c.name).join(', ') === 'Surfactant C, Substance A',
+  skin6.contributions.filter((c) => !c.counted).map((c) => c.name).join(', '));
+
+// 12.4 ECHA, пример 3 главы 3.3: коррозив кожи складывается с Eye Dam. 1.
+const eye3 = of(run(mixture([
+  echaEye('Substance A', 1.8, '1'), echaEye('Substance B', 0.5, '2A'), echaEye('Substance C', 5.4, '1'),
+  unclassified('Substance D', 4), echaSkin('Acid E', 2, '1A'), unclassified('Water', 86.3),
+], { ph: 9.5 })), 'EYE_DAMAGE_IRRIT')!;
+check('ECHA 3.3 пример 3 → Eye Dam. 1 (1,8 + 5,4 + 2,0 ≥ 3 %)',
+  eye3.status === 'classified' && eye3.categoryCode === '1' && eye3.ruleKey === 'T3.3.3-CORR+DAM-SUM-GE3',
+  `${eye3.categoryCode} ${eye3.ruleKey} ${eye3.aggregate?.expr}`);
+check('коррозив кожи попал в глазную сумму, и провенанс называет его класс',
+  (eye3.contributions.find((c) => c.name === 'Acid E')?.provenance ?? '').includes('Skin Corr. 1A'),
+  eye3.contributions.find((c) => c.name === 'Acid E')?.provenance ?? '');
+
+// 12.5 ECHA, пример 4 главы 3.3: свой предел кожи решает за глаз.
+const eye4 = of(run(mixture([
+  echaEye('Substance A', 2, '1'), echaEye('Substance B', 0.5, '2A'),
+  echaSkin('Substance C', 5.4, '1B', [scl('Skin Corr. 1B', 'H314', 10), scl('Eye Irrit. 2', 'H319', 5, 10)]),
+  unclassified('Substance D', 4), echaSkin('Substance E', 2, '1B'), unclassified('Water', 86.1),
+], { ph: 10.8 })), 'EYE_DAMAGE_IRRIT')!;
+check('ECHA 3.3 пример 4 → Eye Dam. 1 (у ECHA 2/3 + 5,4/10 + 2/3 ≈ 1,9)',
+  eye4.status === 'classified' && eye4.categoryCode === '1' && (eye4.aggregate?.expr ?? '').includes('1.87'),
+  `${eye4.categoryCode} · ${eye4.aggregate?.expr}`);
+check('⭐⭐ у компонента со своим пределом взят ЕГО предел (10), а не общий (3)',
+  (eye4.aggregate?.expr ?? '').includes('5.4 / 10'), eye4.aggregate?.expr ?? '');
+
+// 12.6 ECHA, пример 5 главы 3.3: свой предел не дотянул до категории 1.
+const eye5 = of(run(mixture([
+  echaEye('Substance B', 0.7, '1'), echaEye('Substance C', 74.9, '2A'),
+  echaEye('Substance D', 8.5, '1', [scl('Eye Dam. 1', 'H318', 25), scl('Eye Irrit. 2', 'H319', 10, 25)]),
+  unclassified('Substance E', 15.9),
+], { ph: 10.2 })), 'EYE_DAMAGE_IRRIT')!;
+check('ECHA 3.3 пример 5 → Eye Irrit. 2 (у ECHA 8,5/10 + 74,9/10 ≈ 8,3)',
+  eye5.status === 'classified' && eye5.categoryCode === '2A' && (eye5.aggregate?.expr ?? '').includes('8.34'),
+  `${eye5.categoryCode} · ${eye5.aggregate?.expr}`);
+check('⭐ категория 1 не присвоена: 8,5 % ниже собственного предела 25 %',
+  (eye5.candidates ?? []).some((c) => c.ruleKey === 'T3.3.3-CORR+DAM-SUM-GE3' && !c.passed));
+
+/* ── 12.7 едкий натр: настоящая лестница пределов Annex VI ────────────────
+   «Skin Corr. 1A; H314: C ≥ 5 % | Skin Corr. 1B; H314 2 % ≤ C < 5 % |
+    Skin Irrit. 2; H315: 0,5 % ≤ C < 2 % | Eye Irrit.2; H319: 0,5 % ≤ C < 2 %»
+   — четыре ступени одного вещества, снятые из базы. */
+const naohScl: SclRow[] = [
+  scl('Skin Corr. 1A', 'H314', 5), scl('Skin Corr. 1B', 'H314', 2, 5),
+  scl('Skin Irrit. 2', 'H315', 0.5, 2), scl('Eye Irrit. 2', 'H319', 0.5, 2),
+];
+const naohReal = (conc: number): ComponentInput => ({ ...naoh(conc), scl: naohScl });
+const ladder = (conc: number) => of(run(mixture([naohReal(conc), water(100 - conc, true)], { ph: 13.5 })), 'SKIN_CORR_IRRIT')!;
+check('NaOH 6 % → Skin Corr. 1A по своей ступени', ladder(6).categoryCode === '1A', String(ladder(6).categoryCode));
+check('NaOH 3 % → 1B, а не 1A: ступень «2 % ≤ C < 5 %»', ladder(3).categoryCode === '1B', String(ladder(3).categoryCode));
+check('NaOH 1 % → Skin Irrit. 2', ladder(1).categoryCode === '2', String(ladder(1).categoryCode));
+check('⭐⭐ pH 13,5 НЕ применён поверх собственного предела (двойной счёт — ECHA 3.2.3.2.1.1)',
+  ladder(1).warnings.some((w) => w.code === 'PH_SCL_USED'), ladder(1).warnings.map((w) => w.code).join(','));
+const below = ladder(0.4);
+check('⭐⭐⭐ NaOH 0,4 % — ниже ВСЕХ своих пределов → решает pH, а не «не классифицировано»',
+  below.status === 'classified' && below.categoryCode === '1' && below.ruleKey === '3.2.3.1.2-PH',
+  `${below.status} ${below.categoryCode} ${below.ruleKey}`);
+const withUnlisted = of(run(mixture([
+  naohReal(1), { id: 'x', source: 'supplier', name: 'fragrance blend', conc: 5, classifications: [] }, water(94, true),
+], { ph: 13.5 })), 'SKIN_CORR_IRRIT')!;
+check('⭐⭐ рядом есть компонент без данных → pH снова решает: источник щёлочности неизвестен',
+  withUnlisted.ruleKey === '3.2.3.1.2-PH', String(withUnlisted.ruleKey));
+
+// 12.8 pH и резерв.
+const phOnly = of(run(mixture([water(100, true)], { ph: 1 })), 'EYE_DAMAGE_IRRIT')!;
+check('pH 1 без единого классифицированного компонента → Eye Dam. 1 по 3.3.3.1.2',
+  phOnly.status === 'classified' && phOnly.categoryCode === '1', `${phOnly.status} ${phOnly.categoryCode}`);
+const reserved = of(run(mixture([water(100, true)], { ph: 1, acidAlkaliReserve: true })), 'SKIN_CORR_IRRIT')!;
+check('⭐ заявлен кислотный резерв → insufficient_data с причиной, а не тихое «не классифицировано»',
+  reserved.status === 'insufficient_data' && (reserved.reason ?? '').includes('in vitro'),
+  `${reserved.status} · ${reserved.reason}`);
+const noPh = of(run(mixture([naohReal(0.4), water(99.6, true)])), 'SKIN_CORR_IRRIT')!;
+check('коррозив в составе, pH не введён → предупреждение называет недостающее число',
+  noPh.warnings.some((w) => w.code === 'PH_NOT_ENTERED' && w.message.includes('11.5')),
+  noPh.warnings.map((w) => w.code).join(','));
+
+// 12.9 Контракт выдачи на составе A2.
+const a2mix = run(mixture([naohReal(3), toluene(12), echaEye('Substance C', 4, '2A'), water(81, true)], { ph: 13.5 }));
+for (const cls of ['SKIN_CORR_IRRIT', 'EYE_DAMAGE_IRRIT']) {
+  const d = of(a2mix, cls)!;
+  check(`${cls}: строка несёт правило и дословный текст`,
+    d.status !== 'not_computed' && !!d.ruleKey && !!d.raw, `${d.status} ${d.ruleKey} ${(d.raw ?? '').slice(0, 40)}`);
+}
+check('ни одного критического предупреждения на составе A2', criticalOf(a2mix).length === 0, criticalOf(a2mix).join(', '));
+check('классы кожи и глаз больше не числятся за ненаписанным модулем',
+  a2mix.modules.find((m) => m.key === 'A2')?.implemented === true);
+check('H-код и пиктограмма пришли из реестра, а не из модуля',
+  of(a2mix, 'SKIN_CORR_IRRIT')?.hCode === 'H314' && of(a2mix, 'SKIN_CORR_IRRIT')?.pictogramCode === 'GHS05',
+  `${of(a2mix, 'SKIN_CORR_IRRIT')?.hCode} ${of(a2mix, 'SKIN_CORR_IRRIT')?.pictogramCode}`);
+check('обе строки доехали до этикетки', a2mix.labelPairs.filter((p) => ['SKIN_CORR_IRRIT', 'EYE_DAMAGE_IRRIT'].includes(p.classCode)).length === 2,
+  JSON.stringify(a2mix.labelPairs.map((p) => `${p.classCode}/${p.categoryCode}`)));
+
+
+/* ── 13. Модуль A3 — водная среда (session 141) ──────────────────────────── */
+console.log('\n13. Модуль A3 — водная среда (Annex I 4.1.3.5.5)');
+
+/**
+ * ⭐⭐ Дельтаметрин, 607-319-00-X — `Aquatic Acute 1` и `Aquatic Chronic 1` с
+ * M-фактором 1 000 000 (хронический) из живой базы. На нём видно главное
+ * свойство этого класса: M умножает концентрацию, и компонент в тысячных долях
+ * процента классифицирует смесь.
+ */
+function deltamethrin(conc: number): ComponentInput {
+  return {
+    id: 'deltamethrin', source: 'annex6', indexNumber: '607-319-00-X', casPrimary: '52918-63-5', name: 'deltamethrin', conc,
+    classifications: [
+      { classCode: 'AQUATIC_ACUTE', categoryCode: '1', hCode: 'H400', raw: 'Aquatic Acute 1' },
+      { classCode: 'AQUATIC_CHRONIC', categoryCode: '1', hCode: 'H410', raw: 'Aquatic Chronic 1' },
+    ],
+    mFactors: [{ raw: 'M=1000000', value: 1000000, scope: 'chronic', needsReview: false }],
+  };
+}
+const aqua = (name: string, conc: number, cls: [string, string][], over: Partial<ComponentInput> = {}): ComponentInput => ({
+  id: name, source: 'annex6', indexNumber: `aq-${name}`, name, conc,
+  classifications: cls.map(([classCode, categoryCode]) => ({
+    classCode, categoryCode,
+    hCode: classCode === 'AQUATIC_ACUTE' ? ['H400', 'H401', 'H402'][Number(categoryCode) - 1]! : ['H410', 'H411', 'H412', 'H413'][Number(categoryCode) - 1]!,
+    raw: `${classCode === 'AQUATIC_ACUTE' ? 'Aquatic Acute' : 'Aquatic Chronic'} ${categoryCode}`,
+  })),
+  ...over,
+});
+const mRow = (value: number, scope: 'acute' | 'chronic') => ({ raw: `M = ${value}`, value, scope, needsReview: false });
+
+// 13.1 ⭐ Разобранный пример ECHA (05_mixtures_examples): Σ(Acute 1 × M) = 13 % < 25 %.
+const aqAcute = of(run(mixture([
+  aqua('Component X', 1, [['AQUATIC_ACUTE', '1']], { mFactors: [mRow(10, 'acute')] }),
+  aqua('Component Y', 3, [['AQUATIC_ACUTE', '1']]),
+  water(96, true),
+])), 'AQUATIC_ACUTE')!;
+check('ECHA 4.1 (острая): (1 × 10) + (3 × 1) = 13 % < 25 % → не классифицировано',
+  aqAcute.status === 'not_classified' && (aqAcute.aggregate?.expr ?? '').includes('13.0 %'),
+  `${aqAcute.status} · ${aqAcute.aggregate?.expr}`);
+check('M-фактор напечатан в арифметике, а не растворён в числе',
+  (aqAcute.aggregate?.expr ?? '').includes('× M 10'), aqAcute.aggregate?.expr ?? '');
+
+// 13.2 Лестница Table 4.1.2: ступени проверяются сверху вниз, выигрывает первая.
+const aqChronic = run(mixture([
+  aqua('Component X', 1, [['AQUATIC_CHRONIC', '1']], { mFactors: [mRow(10, 'chronic')] }),
+  aqua('Component Y', 3, [['AQUATIC_CHRONIC', '2']]),
+  aqua('Component Z', 10, [['AQUATIC_CHRONIC', '3']]),
+  water(86, true),
+]));
+const chr = of(aqChronic, 'AQUATIC_CHRONIC')!;
+check('ECHA 4.1 (хроническая): ступень 1 не взята (10 < 25), ступень 2 взята → Chronic 2',
+  chr.status === 'classified' && chr.categoryCode === '2' && chr.ruleKey === 'T4.1.2-CHRONIC2',
+  `${chr.categoryCode} ${chr.ruleKey} · ${chr.aggregate?.expr}`);
+check('⚠ в ступени 2 участвуют только категории 1 и 2 — компонент категории 3 в неё НЕ входит',
+  (chr.aggregate?.expr ?? '').includes('103.0 %') && !(chr.aggregate?.expr ?? '').includes('Component Z'),
+  chr.aggregate?.expr ?? '');
+check('ступень Chronic 1 показана кандидатом и не прошла',
+  (chr.candidates ?? []).some((c) => c.ruleKey === 'T4.1.2-CHRONIC1' && !c.passed && (c.note ?? '').includes('10.0 %')),
+  JSON.stringify((chr.candidates ?? []).map((c) => `${c.ruleKey}:${c.passed}`)));
+check('порядок ступеней соблюдён: более строгая классификация перекрывает (4.1.3.5.5.2.1)',
+  (chr.candidates ?? []).filter((c) => c.passed).length === 1);
+
+// 13.3 ⭐⭐⭐ M-фактор настоящего вещества: 0,003 % дельтаметрина → Chronic 1.
+const delta = of(run(mixture([deltamethrin(0.003), water(99.997, true)])), 'AQUATIC_CHRONIC')!;
+check('⭐⭐⭐ дельтаметрин 0,003 % × M 1 000 000 = 3 000 % → Aquatic Chronic 1',
+  delta.status === 'classified' && delta.categoryCode === '1',
+  `${delta.status} ${delta.categoryCode} · ${delta.aggregate?.expr}`);
+check('H410 и GHS09 пришли из реестра', delta.hCode === 'H410' && delta.pictogramCode === 'GHS09',
+  `${delta.hCode} ${delta.pictogramCode}`);
+check('⚠ предел релевантности опущен на M: 0,1 / M, иначе компонент выпал бы из суммы',
+  delta.contributions.find((c) => c.name === 'deltamethrin')?.counted === true,
+  JSON.stringify(delta.contributions.map((c) => `${c.name}:${c.counted}`)));
+const deltaAcute = of(run(mixture([deltamethrin(0.003), water(99.997, true)])), 'AQUATIC_ACUTE')!;
+check('⭐⭐ у того же вещества M задан ТОЛЬКО для хронической — острая считается с M = 1 и об этом сказано',
+  deltaAcute.status === 'not_classified'
+  && deltaAcute.warnings.some((w) => w.code === 'M_FACTOR_ASSUMED' && w.message.includes('Table 4.1.3')),
+  `${deltaAcute.status} · ${deltaAcute.warnings.map((w) => w.code).join(',')}`);
+
+// 13.4 M-фактор из Table 4.1.3 по введённому числу, и колонка по разлагаемости.
+const nrd = of(run(mixture([
+  aqua('Substance N', 3, [['AQUATIC_CHRONIC', '1']], { ecotox: { noec: 0.005, rapidlyDegradable: false } }), water(97, true),
+])), 'AQUATIC_CHRONIC')!;
+const rd = of(run(mixture([
+  aqua('Substance R', 3, [['AQUATIC_CHRONIC', '1']], { ecotox: { noec: 0.005, rapidlyDegradable: true } }), water(97, true),
+])), 'AQUATIC_CHRONIC')!;
+check('⭐⭐ NOEC 0,005 мг/л: нестойкое → M 10 → Chronic 1; быстро разлагаемое → M 1 → Chronic 2',
+  nrd.categoryCode === '1' && rd.categoryCode === '2',
+  `${nrd.categoryCode} / ${rd.categoryCode}`);
+check('в провенансе сказано, откуда взялся M', (nrd.contributions[0]?.provenance ?? '').includes('Table 4.1.3'),
+  nrd.contributions[0]?.provenance ?? '');
+
+// 13.5 Компоненты без данных по среде — строка на этикетку (4.1.3.6.1).
+const silent = run(mixture([
+  aqua('Substance X', 5, [['AQUATIC_CHRONIC', '2']]),
+  { id: 'resin', source: 'supplier', name: 'resin blend', conc: 30, classifications: [] },
+  water(65, true),
+]));
+check('⭐ 30 % компонентов без данных → фраза «Contains x % of components with unknown hazards»',
+  silent.supplemental.some((s) => s.text.includes('30.0 % of components with unknown hazards')
+    && s.ruleKey === '4.1.3.6.1-UNKNOWN' && !!s.raw),
+  JSON.stringify(silent.supplemental.map((s) => s.text.slice(0, 60))));
+check('фраза одна на смесь, а не по одной на каждый из двух классов',
+  silent.supplemental.filter((s) => s.ruleKey === '4.1.3.6.1-UNKNOWN').length === 1,
+  String(silent.supplemental.filter((s) => s.ruleKey === '4.1.3.6.1-UNKNOWN').length));
+check('вода в эту фразу не попадает',
+  !silent.supplemental.some((s) => s.text.includes('water')), JSON.stringify(silent.supplemental.map((s) => s.text.slice(0, 80))));
+
+// 13.6 Контракт выдачи и отсутствие дыр.
+const aqMix = run(mixture([deltamethrin(0.002), hexane(5), naoh(2), water(92.998, true)], { ph: 13 }));
+check('ни одного критического предупреждения на составе A3', criticalOf(aqMix).length === 0, criticalOf(aqMix).join(', '));
+for (const cls of ['AQUATIC_ACUTE', 'AQUATIC_CHRONIC']) {
+  const d = of(aqMix, cls)!;
+  check(`${cls}: строка несёт правило и дословный текст`, d.status !== 'not_computed' && !!d.ruleKey && !!d.raw,
+    `${d.status} ${d.ruleKey}`);
+}
+check('⭐ ни один класс реестра больше не остался без расчёта, кроме физических опасностей (модуль A6)',
+  aqMix.decisions.filter((d) => d.status === 'not_computed').every((d) => d.module === 'A6'),
+  aqMix.decisions.filter((d) => d.status === 'not_computed').map((d) => `${d.classCode}:${d.module}`).join(', '));
 
 console.log(`\n${failed ? `✗ ПРОВАЛЕНО: ${failed} из ${total}` : `✓ каркас зелёный — ${total} проверок`}`);
 process.exit(failed ? 1 : 0);

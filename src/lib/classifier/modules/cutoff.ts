@@ -303,7 +303,7 @@ interface SclSplit {
  * классификацию. Поэтому такие строки дают предупреждение, а компонент считается
  * по общему пределу.
  */
-function sclFor(c: NormalizedComponent, classCode: string): SclSplit {
+export function sclFor(c: NormalizedComponent, classCode: string): SclSplit {
   const usable: SclEntry[] = [];
   const unusable: { row: SclRow; why: string }[] = [];
   const rows = c.input.scl ?? [];
