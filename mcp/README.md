@@ -13,4 +13,11 @@ The calculation itself lives in `src/lib/classifier` and `functions/api/classify
 
 Rules: read only; compositions are neither stored nor logged; what the engine does not calculate is named first in the answer.
 
+Rules of the directories (Claude, ChatGPT, Google), checked by `mcp-page` in `npm run check:dist` of the site:
+
+- a description says what a tool does and when to use it; it never tells the assistant how to behave
+- no ads and no paid placement: an entry of the directory that pays has no weight in `search_directory`
+- the page https://ghspictograms.com/mcp/ is the public documentation: change `src/lib/mcpServer.ts` of the site together with the server
+- `/.well-known/openai-apps-challenge` and `/.well-known/google-connected-apps` print the tokens from `vars` in `wrangler.jsonc`
+
 The rule tables used by the bench are closed for the public key of the database. Do not commit an export of them: this repository is public.

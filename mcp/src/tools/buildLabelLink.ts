@@ -39,7 +39,7 @@ export type LinkInput = z.infer<typeof inputSchema>;
 export const buildLabelLinkConfig = {
   title: 'Open the label maker with this classification',
   description:
-    'Build a link to the GHS/CLP label maker of ghspictograms.com with a classification already in it, so the user gets a printable label instead of a list of codes. Takes a CAS number, or the H codes, P codes, pictograms and signal word of a mixture, plus the jurisdiction, the purpose of the label and the language. Returns the address and names anything that could not be carried over. It builds a link: it does not create or print a label, and nothing is stored.',
+    'Builds a link that opens the label maker of ghspictograms.com with a classification already filled in. Use it when the user wants to make or print a GHS or CLP label. The input is a CAS number, or the H codes, P codes, pictograms and signal word of a mixture, plus the jurisdiction, the purpose of the label and the language. Returns the address and names every value that the address cannot carry. The tool only builds a link: it does not create or print a label, and nothing is stored.',
   inputSchema,
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
@@ -92,7 +92,7 @@ export function buildLabelLink(input: LinkInput): ToolAnswer {
 
   const text = [
     `Label maker, opening on ${opens}: ${link}`,
-    dropped.length ? `Not carried over, say so rather than leaving it out:\n${dropped.map((d) => `- ${d}`).join('\n')}` : '',
+    dropped.length ? `Not carried over into the link:\n${dropped.map((d) => `- ${d}`).join('\n')}` : '',
     'The page builds the label itself: pictograms, signal word, H and P statements, the 24 EU languages, label sizes, print as PDF. Nothing is stored and no sign-up is asked for.',
   ].filter(Boolean).join('\n');
 

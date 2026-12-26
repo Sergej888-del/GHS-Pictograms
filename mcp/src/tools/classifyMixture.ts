@@ -10,9 +10,9 @@ import { classifyMixture as runEngine } from '../../../src/lib/classifier/engine
 import type { ClassifierData, ClassifierResult, Contribution } from '../../../src/lib/classifier/types.ts';
 import { isWaterQuery, normalizeSearchQuery } from '../../../src/lib/searchQuery.ts';
 import { reference } from '../reference.ts';
-import { resolve } from '../substances.ts';
+import { isIdentifier, resolve } from '../substances.ts';
 import {
-  CAP_REACHED, CLASSIFIER_PATH, DISCLAIMER, UNAVAILABLE, answer, problem, siteLink, underDailyCap, type Env, type ToolAnswer,
+  CAP_REACHED, CLASSIFIER_PATH, DISCLAIMER, UNAVAILABLE, answer, clpCategory, problem, siteLink, underDailyCap, type Env, type ToolAnswer,
 } from '../shared.ts';
 
 /** One lookup per ingredient, and the free plan of Workers allows 50 outgoing calls per request. */
@@ -38,7 +38,7 @@ export type ClassifyInput = z.infer<typeof inputSchema>;
 export const classifyMixtureConfig = {
   title: 'Classify a mixture under EU CLP',
   description:
-    'Calculate the hazard classification of a chemical mixture under EU CLP (Regulation (EC) No 1272/2008, Annex I) from its composition in percent. Takes the harmonised Annex VI classification of each ingredient, applies specific and generic concentration limits, ATE and additivity, and returns hazard classes, H codes, pictograms and signal word, each with the rule it rests on. Physical hazards such as flammability are never derived from a composition: they need testing, and the answer names them. Whatever the answer leaves open under stillOpen must be passed on to the user, not filled in from memory.',
+    'Calculates the hazard classification of a chemical mixture under EU CLP (Regulation (EC) No 1272/2008, Annex I) from its composition in percent. Use it when the user gives the ingredients of a mixture with their concentrations and asks for its hazard classes, H codes, pictograms or signal word. It takes the harmonised Annex VI classification of each ingredient, applies specific and generic concentration limits, acute toxicity estimates and additivity, and returns every hazard class with the rule it rests on. The field stillOpen lists the hazard classes that the given data does not decide. Physical hazards such as flammability need testing and are not calculated. The composition is not stored.',
   inputSchema,
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
@@ -58,7 +58,7 @@ export async function classifyMixture(env: Env, input: ClassifyInput): Promise<T
     // No silent gaps: a mixture with an unknown ingredient would look milder than it is.
     const questions = resolved.flatMap((r) => {
       if (r.kind === 'missing') {
-        return [`"${r.item.substance}": no harmonised entry in Annex VI. If the supplier states that it is not classified, repeat the call with not_classified: true; if it is classified, use the classifier on the site, where a supplier classification can be entered.`];
+        return [`"${r.item.substance}": ${isIdentifier(r.item.substance) ? 'no harmonised entry in Annex VI' : 'nothing found in Annex VI under this name, a CAS number gives a definite answer'}. If the supplier states that it is not classified, repeat the call with not_classified: true; if it is classified, use the classifier on the site, where a supplier classification can be entered.`];
       }
       if (r.kind === 'ambiguous') {
         const list = r.candidates.map((c) => `${c.indexNumber} ${c.name} (CAS ${c.casPrimary ?? 'none'})`).join('; ');
@@ -108,7 +108,9 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
     ...(d.additional ?? []).map((a) => ({ ...a, classCode: d.classCode, provisional: false })),
   ].map((x) => ({
     hazardClass: nameOf(x.classCode),
-    category: x.categoryCode,
+    // classCode and category are the pair that select_p_statements takes.
+    classCode: x.classCode,
+    category: x.categoryCode ? clpCategory(x.classCode, x.categoryCode) : null,
     hCode: x.hCode,
     rule: x.sourceRef ?? (x.ruleKey?.startsWith('SCL:') ? 'Annex VI, specific concentration limit' : x.ruleKey),
     ruleText: x.raw,
@@ -126,7 +128,10 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
   const stillOpen = open.filter((d) => d.contributions.length).map((d) => ({
     hazardClass: nameOf(d.classCode),
     carriedBy: share(d.contributions),
-    reason: d.status === 'insufficient_data' ? d.reason : 'Not calculated in this version.',
+    // The engine speaks to the form on the site. In a chat the same thing is a parameter of the call.
+    reason: d.status === 'insufficient_data'
+      ? d.reason?.replace('Enter it on the mixture properties tab and run the calculation again', 'It is the parameter viscosity_mm2_s_40c') ?? null
+      : 'Not calculated: it needs a test or data that a composition does not give.',
   }));
   const notCalculated = open.filter((d) => !d.contributions.length).map((d) => nameOf(d.classCode));
 
@@ -151,18 +156,17 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
     annex6: result.release?.atp ?? null,
     release: result.release?.releaseKey ?? null,
     engine: result.engineVersion,
-    calculatedAt: result.computedAt,
   };
 
   const text = [
     stillOpen.length
-      ? `INCOMPLETE. Ingredients of this mixture carry hazards that this tool does not decide. Tell the user:\n${stillOpen.map((o) => `- ${o.hazardClass}: ${o.carriedBy.join(', ')}. ${o.reason}`).join('\n')}`
+      ? `INCOMPLETE. Ingredients of this mixture carry hazards that the given data does not decide. Open points for the user:\n${stillOpen.map((o) => `- ${o.hazardClass}: ${o.carriedBy.join(', ')}. ${o.reason}`).join('\n')}`
       : '',
-    classification.length ? 'Calculated under EU CLP Annex I:' : 'None of the calculated hazard classes applies.',
-    ...classification.map((c) => `- ${c.hazardClass}, category ${c.category ?? 'not stated'}${c.hCode ? `, ${c.hCode}` : ''}. ${c.calculation ?? ''} (${c.rule})${c.provisional ? ' PROVISIONAL' : ''}`),
+    classification.length ? 'Calculated under EU CLP Annex I (in brackets: the codes that select_p_statements takes):' : 'None of the calculated hazard classes applies.',
+    ...classification.map((c) => `- ${c.hazardClass}, category ${c.category ?? 'not stated'}${c.hCode ? `, ${c.hCode}` : ''} [${c.classCode} ${c.category ?? ''}]. ${c.calculation ?? ''} (${c.rule})${c.provisional ? ' PROVISIONAL' : ''}`),
     `Signal word from these classes: ${label.signalWord ?? 'none'}. Pictograms: ${label.pictograms.join(', ') || 'none'} (${label.note})`,
     cautions.length ? `Cautions:\n${cautions.map((c) => `- ${c}`).join('\n')}` : '',
-    explanations.length ? `Why the result reads as it does — pass this on, it names the rules that were weighed and not applied:\n${explanations.map((e) => `- ${e}`).join('\n')}` : '',
+    explanations.length ? `Why the result reads as it does (rules that were weighed and not applied):\n${explanations.map((e) => `- ${e}`).join('\n')}` : '',
     ...warnings,
     supplemental.length ? `Also:\n${[...new Set(supplemental.map((s) => `- ${s.code ? `${s.code}: ` : ''}${s.text}`))].join('\n')}` : '',
     `Not calculated and not carried by any harmonised entry in this mixture: ${notCalculated.join(', ') || 'none'}.`,

@@ -1,0 +1,193 @@
+---
+// /mcp/ - how to use the tools of the site inside Claude, ChatGPT and other AI assistants (s142).
+//
+// The directories of Claude, ChatGPT and Google ask for public documentation of the server: this is the page. The texts and
+// the address: src/lib/mcpServer.ts. The guard `mcp-page` compares them with the code of the server.
+// No partner links. No HTML comments and no non-English strings in the markup: the build guards read the built pages.
+import Layout from '../../layouts/Layout.astro'
+import SectionNav from '../../components/SectionNav.astro'
+import '../../styles/directory.css'
+import { SITE } from '../../lib/directoryModel'
+import { EXAMPLES_DATE, MCP_CLIENTS, MCP_EXAMPLES, MCP_FAQ, MCP_HREF, MCP_LIMITS, MCP_TOOLS, MCP_URL } from '../../lib/mcpServer'
+
+export const prerender = true
+
+const menu = [
+  { id: 'connect', label: 'Connect' },
+  { id: 'tools', label: 'What it does' },
+  { id: 'examples', label: 'Examples' },
+  { id: 'limits', label: 'Limits' },
+  { id: 'data', label: 'Your data' },
+  { id: 'questions', label: 'Questions' },
+]
+const colours = (x: { acc: string; line: string; soft: string; ink: string }) => `--acc:${x.acc};--acc-line:${x.line};--acc-soft:${x.soft};--acc-ink:${x.ink}`
+
+const title = 'GHS and CLP Tools for Claude and ChatGPT (MCP Server)'
+const description =
+  'Classify mixtures under EU CLP, look up substances and choose P-statements inside Claude, ChatGPT or another AI assistant. Free, no account.'
+const canonical = `${SITE}${MCP_HREF}`
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: MCP_FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+}
+---
+
+<Layout title={title} description={description} canonical={canonical} titleIsComplete>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  </Fragment>
+
+  <SectionNav items={menu} />
+
+  <section class="hub-hero tint-teal">
+    <div class="dots-a" aria-hidden="true"></div>
+    <div class="dots-b" aria-hidden="true"></div>
+    <div class="sheen" aria-hidden="true"></div>
+    <div class="hub-wrap hub-hero-inner">
+      <p class="hub-crumb"><a href="/">Home</a><span class="sep">/</span>AI assistants</p>
+      <p class="hub-hero-eyebrow">For Claude, ChatGPT and other AI assistants</p>
+      <h1>Our GHS and CLP tools inside your AI assistant</h1>
+      <p class="hub-hero-sub">
+        Ask your assistant to classify a mixture or to choose P-statements, and it calls our server for the answer. The result
+        comes from the tables of the regulation and names the rule behind it.
+      </p>
+      <div class="hub-hero-chips">
+        <span class="hub-hero-chip">Free, no account</span>
+        <span class="hub-hero-chip">Only reads reference data</span>
+        <span class="hub-hero-chip">Compositions are not stored</span>
+      </div>
+      <div class="dir-hero-actions">
+        <a class="hub-hero-cta" href="#connect">Connect it</a>
+        <a class="hub-hero-cta ghost" href="#examples">See examples</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="connect">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">01 · Connect</p>
+      <h2 class="hub-h2">One address for every assistant</h2>
+      <p class="hub-sub">Copy the address and add it to your assistant once. It then works in your chats.</p>
+      <div class="cite-row mcp-address">
+        <pre class="cite-code" id="mcp-address"><code>{MCP_URL}</code></pre>
+        <button type="button" class="cite-copy" data-mcp-copy="mcp-address">Copy</button>
+      </div>
+      <div class="hub-cards" data-mcp-clients={MCP_CLIENTS.length}>
+        {MCP_CLIENTS.map((c) => (
+          <div class="hub-card static" style={colours(c)}>
+            <p class="tag">{c.status}</p>
+            <h3>{c.name}</h3>
+            <ol class="mcp-steps">{c.steps.map((s) => <li>{s}</li>)}</ol>
+            <p class="fc-limit">{c.note}</p>
+          </div>
+        ))}
+      </div>
+      <p class="hub-sub mcp-code-lead">In Claude Code, run this command:</p>
+      <div class="cite-row mcp-address">
+        <pre class="cite-code" id="mcp-code"><code>{`claude mcp add --transport http ghspictograms ${MCP_URL}`}</code></pre>
+        <button type="button" class="cite-copy" data-mcp-copy="mcp-code">Copy</button>
+      </div>
+      <p class="hub-note">
+        Any other assistant that can use a remote MCP server (Streamable HTTP) works too. MCP, the Model Context Protocol, is
+        the standard by which AI assistants call outside tools. We read the menu names on {EXAMPLES_DATE}; they can change.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="tools">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">02 · What it does</p>
+      <h2 class="hub-h2">From the substance to the label</h2>
+      <p class="hub-sub">The assistant picks what it needs. The order below is the usual order of the work.</p>
+      <div class="hub-cards" data-mcp-tools={MCP_TOOLS.length}>
+        {MCP_TOOLS.map((t) => (
+          <div class="hub-card static" style={colours(t)} data-mcp-tool={t.id}>
+            <p class="tag mcp-id">{t.id}</p>
+            <h3>{t.h}</h3>
+            <p class="copy"><strong>You give:</strong> {t.asks}</p>
+            <p class="copy mcp-gives"><strong>You get:</strong> {t.gives}</p>
+            <p class="fc-limit"><strong>Limit:</strong> {t.limit}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="examples">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">03 · Examples</p>
+      <h2 class="hub-h2">Questions to start with</h2>
+      <p class="hub-sub">We checked these results on {EXAMPLES_DATE}. The wording of an answer differs from assistant to assistant.</p>
+      <ol class="mcp-examples" data-mcp-examples={MCP_EXAMPLES.length}>
+        {MCP_EXAMPLES.map((e) => (
+          <li>
+            <p class="ask">“{e.ask}”</p>
+            <p class="get">{e.get}</p>
+            <p class="by">{e.tool}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="limits">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">04 · Limits</p>
+      <h2 class="hub-h2">What you have to check yourself</h2>
+      <div class="rq-brief mcp-limits"><ul>{MCP_LIMITS.map((x) => <li><h3>{x.h}</h3><p>{x.p}</p></li>)}</ul></div>
+    </div>
+  </section>
+
+  <section class="hub-sec-white" id="data">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">05 · Your data</p>
+      <h2 class="hub-h2">Who sees your composition</h2>
+      <ul class="fc-list">
+        <li><strong>Our server</strong> receives only what the assistant sends with a call, for example the ingredients and percentages. It uses them for the calculation and does not store them or write them to a log.</li>
+        <li><strong>We do not receive</strong> your chat, your name or your account. We count the calls per tool and day.</li>
+        <li><strong>Cloudflare</strong> runs the server and keeps technical logs: the time, the address of the caller and whether the call worked. The caller is usually the AI service, not your computer.</li>
+        <li><strong>Your AI service</strong> sees the whole conversation and handles it under its own rules.</li>
+      </ul>
+      <p class="hub-note">
+        If a recipe is a trade secret, read the rules of your AI service first, or use the
+        {' '}<a href="/tools/clp-mixture-classifier/">classifier on the site</a>. Everything else about data is in the
+        {' '}<a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of service</a> apply to the server too.
+      </p>
+    </div>
+  </section>
+
+  <section class="hub-sec-a" id="questions">
+    <div class="hub-wrap">
+      <p class="hub-eyebrow">06 · Questions</p>
+      <h2 class="hub-h2">When something does not work</h2>
+      <div class="dir-ind-faq">
+        {MCP_FAQ.map((f) => <div class="dir-ind-faq-item"><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      </div>
+      <p class="hub-fine">
+        Help and error reports: <a href="mailto:hello@ghspictograms.com">hello@ghspictograms.com</a>. The site and the server are
+        run by SIA Basis Assets, Riga, Latvia: <a href="/about/">about us</a>. What changed: <a href="/changelog/">changelog</a>.
+      </p>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-mcp-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const el = document.getElementById(btn.dataset.mcpCopy ?? '')
+      if (!el) return
+      try {
+        await navigator.clipboard.writeText((el.textContent ?? '').trim())
+        btn.textContent = 'Copied'
+        setTimeout(() => { btn.textContent = 'Copy' }, 1500)
+      } catch {
+        const r = document.createRange()
+        r.selectNodeContents(el)
+        const s = window.getSelection()
+        s?.removeAllRanges()
+        s?.addRange(r)
+      }
+    })
+  })
+</script>

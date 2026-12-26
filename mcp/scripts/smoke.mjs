@@ -33,11 +33,16 @@ const LINES = { classify_mixture: 14, select_p_statements: 10 };
 const cases = [
   ['tools/list', null, null],
   ['find_substance', { query: '67-56-1' }, 'methanol by CAS'],
+  // A name that Annex VI prints after a semicolon. Found since SQL 159.
+  ['find_substance', { query: 'd-limonene' }, 'd-limonene by its printed name — expect 601-096-00-2'],
   ['classify_mixture', { ingredients: [
     { substance: '1310-73-2', percent: 1 }, { substance: 'water', percent: 99 }], ph: 13.5 },
     'NaOH 1 % at pH 13,5 — expect Skin Irrit. 2 by its own limit'],
   ['select_p_statements', { h_codes: ['H314', 'H318', 'H226'], signal_word: 'Danger', audience: 'professional' },
     'six statements for a corrosive flammable'],
+  // Eye irritation is 2A in one table of the site and 2 in the other: this pair once came back without a single statement.
+  ['select_p_statements', { classification: [{ hazard_class: 'EYE_DAMAGE_IRRIT', category: '2A' }] },
+    'eye irritation as a class — expect P280, P337+P313, P264'],
   ['build_label_link', { cas: '67-64-1', jurisdiction: 'clp', purpose: 'supplier', language: 'DE' },
     'acetone, EU label in German'],
   ['search_directory', { query: 'SDS authoring software', regime: 'EU CLP', limit: 3 },

@@ -69,6 +69,7 @@ const STATIC_PAGES = [
   { url: '/for-consultants/profile/', changefreq: 'monthly', priority: '0.6' },
   { url: '/request-rules/', changefreq: 'monthly', priority: '0.4' },
   { url: '/changelog/', changefreq: 'weekly', priority: '0.4' },
+  { url: '/mcp/', changefreq: 'monthly', priority: '0.7' },
   { url: '/privacy/', changefreq: 'yearly', priority: '0.3' },
   { url: '/terms/', changefreq: 'yearly', priority: '0.3' },
   { url: '/affiliate-disclosure/', changefreq: 'yearly', priority: '0.3' },

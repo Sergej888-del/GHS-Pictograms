@@ -2,11 +2,13 @@
 // Tool search_directory: who sells or does this — SDS authoring software, SDS management, label software and printing,
 // regulatory databases, training, and the consultants who write safety data sheets for a living.
 //
-// ⚠ ORDER: THE SAME ONE THE SITE USES — a vendor who has confirmed the facts about itself is placed ahead of an equally
-// fitting one (TIER_BONUS below says how much that is worth).
-// Nobody pays for a place in it today. The tier of every hit is printed in the answer anyway, so that the day a featured slot
-// is sold, an assistant reading the answer out can say what it is looking at instead of passing a promoted entry off as a
-// neutral pick.
+// ⚠ ORDER: a vendor who has confirmed the facts about itself is placed ahead of an equally fitting one (CONFIRMED_BONUS below
+// says how much that is worth).
+//
+// ⛔ MONEY HAS NO WEIGHT HERE, AND MUST NOT GET ANY. The directory of Claude refuses connectors that serve sponsored content
+// or paid product placements, the one of ChatGPT refuses ads, and so does Google. A paid («featured») entry of the site is a
+// confirmed entry in this tool and nothing more: same head start, same mark. A weight for it would cost the listing in all
+// three, and it would break the rule of the site itself: the order is never sold.
 
 import { z } from 'zod';
 import { directory, type SearchableRow } from '../directory.ts';
@@ -16,9 +18,6 @@ import {
 } from '../shared.ts';
 
 const DIRECTORY_PATH = '/directory/';
-
-/** featured → claimed → listed, as the pages of the directory order them. Decides ties, and nothing else. */
-const TIER_RANK: Record<string, number> = { featured: 0, claimed: 1, listed: 2 };
 
 /**
  * ⭐ A vendor who has confirmed the facts about itself comes first — but as a head start, not as a separate shelf.
@@ -31,7 +30,10 @@ const TIER_RANK: Record<string, number> = { featured: 0, claimed: 1, listed: 2 }
  * The scale is the scoring below: a word in what the vendor offers is worth 12, in its name 10, in its description 3. So ten
  * points is roughly one matching word — enough to win a close call, not enough to beat an entry that matches a word more.
  */
-const TIER_BONUS: Record<string, number> = { featured: 14, claimed: 10, listed: 0 };
+const CONFIRMED_BONUS = 10;
+
+/** «featured» is a paid block on the pages of the site. Here it counts as what it also is: an entry confirmed by its vendor. */
+const isConfirmed = (tier: string) => tier !== 'listed';
 
 const CATEGORIES = [
   'sds-authoring-software', 'sds-management', 'label-design-printing',
@@ -54,7 +56,7 @@ export type DirectoryInput = z.infer<typeof inputSchema>;
 export const searchDirectoryConfig = {
   title: 'Find GHS software, databases and consultants',
   description:
-    'Search an editorial directory of the chemical-safety market: SDS authoring and management software, GHS label software and printing, regulatory databases, training, and consultants who author safety data sheets. Every entry is checked by hand and carries what it actually offers, the regulations it covers and where it is based. Use it when the user asks who sells, who does, or what the options are for a compliance job. It is a directory, not a ranking: it does not say which vendor is best, and it is not complete.',
+    'Searches the directory of ghspictograms.com for the chemical-safety market: SDS authoring and management software, GHS label software and printing, regulatory databases, training, and consultants who author safety data sheets. Use it when the user asks who sells such a product or does such work, or which options exist. Every entry is checked by hand and names the services, the regulations covered and the country. The order follows how well an entry matches, with a small head start for vendors who confirmed their own facts; nobody can pay for a place in it. The directory is not a ranking and not complete.',
   inputSchema,
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
@@ -116,10 +118,10 @@ export async function searchDirectory(env: Env, input: DirectoryInput): Promise<
     const hits = pool
       .map((r) => ({ row: r.row, match: scoreOf(r, terms) }))
       .filter((h) => h.match > 0)
-      .map((h) => ({ ...h, score: h.match + (TIER_BONUS[h.row.tier] ?? 0) }))
+      .map((h) => ({ ...h, score: h.match + (isConfirmed(h.row.tier) ? CONFIRMED_BONUS : 0) }))
       .sort((a, b) =>
         b.score - a.score
-        || (TIER_RANK[a.row.tier] ?? 9) - (TIER_RANK[b.row.tier] ?? 9)
+        || Number(isConfirmed(b.row.tier)) - Number(isConfirmed(a.row.tier))
         || a.row.title.localeCompare(b.row.title))
       .slice(0, input.limit);
 
@@ -143,9 +145,9 @@ export async function searchDirectory(env: Env, input: DirectoryInput): Promise<
       services: row.services,
       sectors: row.sectors,
       markets: row.markets || null,
-      // "claimed": the vendor has confirmed the facts about itself and so comes first. "featured": a promoted slot. Neither is
-      // an opinion about quality, and the answer must not turn it into one.
-      listing: row.tier,
+      // Not an opinion about quality: the vendor has read its own entry and confirmed the facts.
+      confirmedByVendor: isConfirmed(row.tier),
+      affiliatePartner: row.affiliate === true,
       checkedOn: row.lastVerified,
       link: siteLink(row.href, 'search_directory'),
     }));
@@ -153,19 +155,22 @@ export async function searchDirectory(env: Env, input: DirectoryInput): Promise<
     const text = [
       `${results.length} of ${counts.entries} checked entries match ${asked || 'the search'}:`,
       ...results.map((r) => [
-        `- ${r.name}${r.vendor && !r.vendor.startsWith(r.name) && !r.name.startsWith(r.vendor) ? ` (${r.vendor})` : ''}${r.basedIn ? `, ${r.basedIn}` : ''}${r.listing === 'featured' ? ' [featured listing]' : r.listing === 'claimed' ? ' [vendor confirmed these facts]' : ''}`,
+        `- ${r.name}${r.vendor && !r.vendor.startsWith(r.name) && !r.name.startsWith(r.vendor) ? ` (${r.vendor})` : ''}${r.basedIn ? `, ${r.basedIn}` : ''}${r.confirmedByVendor ? ' [vendor confirmed these facts]' : ''}${r.affiliatePartner ? ' [affiliate partner of ghspictograms.com]' : ''}`,
         `  ${shorten(r.whatItIs)}`,
         r.regimesCovered.length ? `  Covers: ${r.regimesCovered.join(', ')}` : '',
         r.services.length ? `  Does: ${r.services.slice(0, 6).join('; ')}` : '',
         `  ${r.link}`,
       ].filter(Boolean).join('\n')),
       'Vendors who have confirmed the facts about themselves are placed ahead of equally fitting ones, as they are on the site; otherwise the order is how well the entry matches. This is a hand-checked directory, not a ranking and not complete: it does not say which one is best, and a vendor missing from it may simply not have been reviewed yet. Prices and terms on the pages are quoted from the vendors with the date they were checked.',
+      results.some((r) => r.affiliatePartner)
+        ? 'Affiliate partner: ghspictograms.com can earn a commission when somebody buys from this vendor through the site. It has no influence on the order.'
+        : '',
       `Whole directory: ${browse}`,
-    ].join('\n');
+    ].filter(Boolean).join('\n');
 
     return answer(text, {
       asked, entries: results, catalogue: { ...counts, snapshot: generated },
-      note: 'Order: how well the entry matches, with a head start for vendors who have confirmed the facts about themselves — the order of the site, applied to a search. Nobody pays for a place in this directory.',
+      note: 'Order: how well the entry matches, with a small head start for vendors who have confirmed the facts about themselves. Nobody can pay for a place in this answer.',
       link: browse,
     });
   } catch (err) {

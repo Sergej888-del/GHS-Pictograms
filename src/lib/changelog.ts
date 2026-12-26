@@ -6,6 +6,8 @@ export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
 export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
 
 export const CHANGELOG: readonly Change[] = [
+  { date: '2026-12-26', kind: 'Added', text: 'A free server for AI assistants: Claude, ChatGPT and other assistants can look up substances, classify mixtures, choose P-statements, open the label maker and search the directory. The page explains how to connect it, what it does not do and what happens to your data.', href: '/mcp/' },
+  { date: '2026-12-26', kind: 'Changed', text: 'Privacy policy and Terms of Service: they now cover the server for AI assistants.', href: '/privacy/' },
   { date: '2026-12-26', kind: 'Added', text: 'The mixture classifier now calculates skin corrosion and irritation and serious eye damage and eye irritation: the additivity tables, an ingredient judged by its own concentration limit where Annex VI sets one, the pH rule, and the non-additive route for acids, bases and surfactants.', href: '/tools/clp-mixture-classifier/' },
   { date: '2026-12-26', kind: 'Added', text: 'The mixture classifier now calculates the hazard to the aquatic environment, short-term and long-term, by the summation method with the M-factors of Annex VI, and says when no M-factor exists.', href: '/tools/clp-mixture-classifier/' },
   { date: '2026-12-26', kind: 'Added', text: 'Mixture properties: a switch for mixtures whose ingredients cannot be added up (acids, bases, inorganic salts, aldehydes, phenols, surfactants).', href: '/tools/clp-mixture-classifier/' },

@@ -13,7 +13,11 @@
 	],
 	"observability": { "enabled": true },
 	"vars": {
-		"PUBLIC_SUPABASE_URL": "https://zhvrbrlqgntgzneggqst.supabase.co"
+		"PUBLIC_SUPABASE_URL": "https://zhvrbrlqgntgzneggqst.supabase.co",
+		// Proof of ownership for the directories: the token each portal issues goes here, then `npx wrangler deploy`.
+		// Not secrets: the portal reads them from a public address. Empty = the address answers 404.
+		"OPENAI_APPS_CHALLENGE": "",
+		"GOOGLE_CONNECTED_APPS": ""
 	}
 	// SUPABASE_SERVICE_ROLE_KEY is a secret: locally in mcp/.dev.vars (git-ignored), in production through `wrangler secret put`.
 }

@@ -3,13 +3,13 @@
 
 import { z } from 'zod';
 import { loadProfiles } from '../../../functions/api/classify/_shared.ts';
-import { lookup } from '../substances.ts';
+import { isIdentifier, lookup } from '../substances.ts';
 import { CAP_REACHED, UNAVAILABLE, answer, problem, siteLink, underDailyCap, type Env, type ToolAnswer } from '../shared.ts';
 
 export const findSubstanceConfig = {
   title: 'Find a substance in CLP Annex VI',
   description:
-    'Look up a chemical substance by CAS number, EC number, index number or name in EU CLP Annex VI Table 3 and get its harmonised classification: hazard classes and categories, H codes, specific concentration limits, M-factors and ATE values. Returns up to 5 entries. An empty result means there is no harmonised entry, not that the substance is safe.',
+    'Looks up a chemical substance by CAS number, EC number, index number or name in EU CLP Annex VI Table 3. Use it when the user asks how a substance is classified in the EU, or which limits apply to it. Returns the harmonised classification: hazard classes and categories, H codes, specific concentration limits, M-factors and ATE values. Returns up to 5 entries. An empty result means there is no harmonised entry, not that the substance is safe.',
   inputSchema: z.object({
     query: z.string().min(2).max(120).describe('CAS number, EC number, index number or name, for example "67-64-1" or "acetone"'),
   }),
@@ -23,8 +23,10 @@ export async function findSubstance(env: Env, { query }: { query: string }): Pro
     const link = siteLink('/substances/', 'find_substance');
     if (!candidates.length) {
       return answer(
-        `No harmonised entry in CLP Annex VI for "${query}". That does not mean the substance is not hazardous: the supplier has to classify it.\nSearch on the site: ${link}`,
-        { query, substances: [], link });
+        isIdentifier(query)
+          ? `No harmonised entry in CLP Annex VI for ${query}. That does not mean the substance is not hazardous: the supplier has to classify it.\nSearch on the site: ${link}`
+          : `Nothing found in CLP Annex VI under the name "${query}". The table may hold the substance under another name, so this is not proof that no entry exists: a CAS number gives a definite answer.\nSearch on the site: ${link}`,
+        { status: isIdentifier(query) ? 'no_entry' : 'name_not_found', query, substances: [], link });
     }
     const profiles = await loadProfiles(env, candidates.map((c) => c.indexNumber));
     const substances = candidates.map((c) => {

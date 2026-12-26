@@ -26,6 +26,8 @@ export interface DirectorySnapshotRow {
   country: string | null
   countryName: string | null
   tier: DirectoryEntry['tier']
+  /** Партнёрская связь: ассистент называет её рядом с вендором, на порядок она не влияет. */
+  affiliate: boolean
   description: string
   jurisdictions: string[]
   services: string[]
@@ -62,6 +64,7 @@ export function buildDirectorySnapshot(
       country: e.hq_country,
       countryName: countryNameOf(e.hq_country),
       tier: e.tier,
+      affiliate: e.affiliate !== null && e.affiliate !== undefined,
       description: e.description,
       // Пять бейджей режимов карточки — то же, что печатает страница.
       jurisdictions: jurisdictionsOf(card),

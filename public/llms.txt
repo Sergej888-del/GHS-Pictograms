@@ -14,6 +14,10 @@
 - [GHS Pictogram Selector](https://ghspictograms.com/pictogram-selector/): Pick hazard classes and categories and get the pictograms, signal word and hazard statements for UN GHS, EU CLP, GB CLP and OSHA HazCom, with the precedence rules applied
 - [Label maker by jurisdiction](https://ghspictograms.com/ghs-label-maker/): Separate versions for [OSHA](https://ghspictograms.com/ghs-label-maker/osha/) and other regimes, plus [label size templates](https://ghspictograms.com/ghs-label-maker/templates/)
 
+## MCP server for AI assistants
+
+- [How to connect](https://ghspictograms.com/mcp/): Remote MCP server at https://mcp.ghspictograms.com/mcp (Streamable HTTP, no sign-in, read only, free) with the calls find_substance, classify_mixture, select_p_statements, build_label_link and search_directory; the page has the steps for Claude, ChatGPT and Gemini, example questions, limits and what happens to the data
+
 ## Directory
 
 - [GHS Tools & Services Directory](https://ghspictograms.com/directory/): A neutral directory of SDS authoring and SDS management software, GHS label software, chemical safety databases, SDS authoring and translation services, training resources and closed databases (where TOXNET went) — verifiable facts per listing (country, jurisdictions, languages, delivery), prices only as published by the vendor and re-checked, verbatim quotes of what each vendor says it is responsible for, and the REACH / CLP / OSHA provisions that keep the duty with the chemical's supplier. Listed, not ranked; the order is never sold.

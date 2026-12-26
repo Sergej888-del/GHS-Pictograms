@@ -1843,3 +1843,21 @@ ul.fc-list { list-style: disc; }
   .mp-step { padding: 14px 16px 16px; }
   .mp-step::before { position: static; margin-bottom: 8px; }
 }
+
+/* ── /mcp/ (s142): the address to copy, the steps per assistant, the example questions ── */
+.mcp-address { margin: 22px 0 28px; max-width: 760px; }
+.mcp-address .cite-code { flex: 1 1 auto; min-width: 0; }
+.mcp-code-lead { margin-top: 32px; }
+.mcp-code-lead + .mcp-address { margin-top: 10px; margin-bottom: 0; }
+.mcp-steps { margin: 0; padding-left: 20px; flex: 1 1 auto; display: grid; gap: 8px; align-content: start; list-style: decimal; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.mcp-steps li::marker { color: var(--acc-ink); font-weight: 700; }
+.hub-card .tag.mcp-id { letter-spacing: .02em; text-transform: none; font-size: 12.5px; }
+.hub-card[data-mcp-tool] .copy:not(.mcp-gives) { flex: none; }
+.hub-card .copy + .copy.mcp-gives { margin-top: 10px; }
+.rq-brief.mcp-limits ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.mcp-examples { margin: 26px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; max-width: 980px; }
+.mcp-examples li { border: 1px solid #99f6e4; border-radius: 14px; background: linear-gradient(180deg, #f0fdfa, #ffffff 80%); padding: 18px 20px; }
+.mcp-examples p { margin: 0; }
+.mcp-examples .ask { font-family: var(--font-heading); font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--ink); }
+.mcp-examples .get { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.mcp-examples .by { margin-top: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: #0f766e; }

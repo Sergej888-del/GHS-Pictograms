@@ -16,6 +16,8 @@ export interface Candidate {
   hCodes: string[] | null;
   formsSharingCas: number;
   pairs: number;
+  /** The query equals the display name or a name that Annex VI prints for the entry (SQL 159). A synonym does not count. */
+  exactName?: boolean;
 }
 
 export async function lookup(env: Env, query: string, limit = 10): Promise<Candidate[]> {
@@ -29,6 +31,9 @@ export type Resolution =
   | { kind: 'ambiguous'; candidates: Candidate[] }
   | { kind: 'missing' };
 
+/** A CAS, EC or index number either is in the table or is not. A name may be there in another spelling. */
+export const isIdentifier = (query: string) => /^[\dX-]+$/i.test(normalizeSearchQuery(query));
+
 const same = (a: string | null | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
 
 /** An exact hit on an identifier or on the full name counts as found. Everything else is a question back to the caller. */
@@ -37,7 +42,7 @@ export async function resolve(env: Env, query: string): Promise<Resolution> {
   const candidates = await lookup(env, q);
   if (!candidates.length) return { kind: 'missing' };
   const exact = candidates.filter((c) =>
-    same(c.indexNumber, q) || same(c.casPrimary, q) || same(c.ecPrimary, q) || same(c.name, q));
+    same(c.indexNumber, q) || same(c.casPrimary, q) || same(c.ecPrimary, q) || same(c.name, q) || c.exactName === true);
   const [first] = exact;
   if (first && exact.length === 1 && (same(first.indexNumber, q) || first.formsSharingCas <= 1)) {
     return { kind: 'found', candidate: first };

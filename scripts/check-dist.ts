@@ -74,6 +74,7 @@ import { substanceIndexable, substanceIndexableCount, SUBSTANCE_INDEX_GATE } fro
 import { buildFacts, formatFact, LCSS_FACT_RULE } from '../src/lib/lcssFacts'
 import { AUTHOR_NAME, AUTHOR_LINKEDIN } from '../src/lib/siteIdentity'
 import { CHANGELOG } from '../src/lib/changelog'
+import { MCP_CLIENTS, MCP_EXAMPLES, MCP_HOST, MCP_HREF, MCP_TOOLS, MCP_URL } from '../src/lib/mcpServer'
 import { MARKETS as REQ_MARKETS, SERVICES as REQ_SERVICES } from '../src/lib/serviceRequest'
 import { ANSWER_DAYS as RULE_ANSWER, COLLECT_DAYS as RULE_COLLECT, CONSULTANT_RULES as RULES_CONSULTANT, CONTACT_DAYS as RULE_CONTACT, CUSTOMER_RULES as RULES_CUSTOMER, FREE_UNTIL as RULE_FREE, RULES_DATE as RULE_DATE } from '../src/lib/requestRules'
 // ⚠ s92 (№148): правила каталога берутся из ТОГО ЖЕ модуля, по которому строятся страницы.
@@ -4100,6 +4101,58 @@ const CHECKS: Check[] = [
       return {
         id: 'consultants-changelog', group: 'About', ok: problems.length === 0,
         headline: problems.length === 0 ? `both pages in place, ${CHANGELOG.length} changes listed` : `problems: ${problems.length}`,
+        detail: problems,
+      }
+    },
+  },
+  // s142: the page that the directories of Claude, ChatGPT and Google read as the documentation of the MCP server. The server is
+  // a separate Worker in mcp/ and is not part of the build, so nothing else would notice that the two say different things.
+  {
+    id: 'mcp-page',
+    group: 'About',
+    title: '/mcp/ (s142): built, in the sitemap, llms.txt and the footer of every page; the address and the calls equal the code of the server, in its order; the policy and the terms cover the server; no partner link; the texts of the server give the assistant no orders, and money has no weight in the search of the directory',
+    run: async () => {
+      const problems: string[] = []
+      const page = readPage('mcp/index.html') ?? ''
+      if (!page) return { id: 'mcp-page', group: 'About', ok: false, headline: 'no dist/mcp/index.html', detail: [] }
+      const main = page.slice(page.indexOf('<main'), page.lastIndexOf('</main>'))
+      if (/<meta[^>]+content="noindex/i.test(page)) problems.push('the page is noindex')
+      if (/fp_sid=|sponsored/.test(main)) problems.push('a partner link on the page')
+      if (!main.includes(MCP_URL)) problems.push(`the page does not print ${MCP_URL}`)
+      for (const [mark, n] of [['data-mcp-clients', MCP_CLIENTS.length], ['data-mcp-tools', MCP_TOOLS.length], ['data-mcp-examples', MCP_EXAMPLES.length]] as const) {
+        if (!main.includes(`${mark}="${n}"`)) problems.push(`the page has no ${mark}="${n}"`)
+      }
+
+      // The code of the server. The folder lies next to the site in the same repository.
+      const root = process.cwd()
+      const entry = readFileSync(join(root, 'mcp/src/index.ts'), 'utf8')
+      const registered = [...entry.matchAll(/registerTool\('([a-z_]+)'/g)].map((m) => m[1])
+      const printed = [...main.matchAll(/data-mcp-tool="([a-z_]+)"/g)].map((m) => m[1])
+      if (registered.join(' ') !== printed.join(' ')) problems.push(`the server has «${registered.join(' ')}», the page «${printed.join(' ')}»`)
+      if (!entry.includes(`const HOST = '${MCP_HOST}'`)) problems.push(`mcp/src/index.ts: HOST is not ${MCP_HOST}`)
+      for (const e of MCP_EXAMPLES) if (!registered.includes(e.tool)) problems.push(`an example names an unknown call: ${e.tool}`)
+      for (const file of readdirSync(join(root, 'mcp/src/tools')).filter((f) => f.endsWith('.ts'))) {
+        const code = readFileSync(join(root, 'mcp/src/tools', file), 'utf8')
+        const description = code.match(/description:\s*'((?:[^'\\]|\\.)*)'/)?.[1] ?? ''
+        if (!description) problems.push(`mcp/src/tools/${file}: no description found`)
+        if (/must be passed|have to reach|tell the user|pass this on|from memory|\balways\b|\bnever\b/i.test(description)) problems.push(`mcp/src/tools/${file}: the description gives the assistant an order; the directories refuse that`)
+      }
+      if (/featured:\s*\d/.test(readFileSync(join(root, 'mcp/src/tools/searchDirectory.ts'), 'utf8'))) problems.push('searchDirectory.ts: a paid entry has a weight of its own; the directories refuse paid placement')
+
+      for (const file of ['sitemap.xml', 'llms.txt']) if (!(readPage(file) ?? '').includes(`https://ghspictograms.com${MCP_HREF}`)) problems.push(`${file}: no ${MCP_HREF}`)
+      if (!(readPage('llms.txt') ?? '').includes(MCP_URL)) problems.push('llms.txt: no address of the server')
+      for (const rel of ['privacy', 'terms', 'tools', 'changelog']) if (!(readPage(`${rel}/index.html`) ?? '').split('<main')[1]?.split('</main>')[0].includes(`href="${MCP_HREF}"`)) problems.push(`/${rel}/ does not link ${MCP_HREF}`)
+      let seen = 0
+      let missing = 0
+      for (const { html } of allPages()) {
+        if (!html.includes('id="nav-mobile-panel"')) continue
+        seen++
+        if (!/<a href="\/mcp\/"[^>]*data-sf-mcp/.test(html)) missing++
+      }
+      if (missing) problems.push(`${missing} of ${seen} pages without the link in the footer`)
+      return {
+        id: 'mcp-page', group: 'About', ok: problems.length === 0,
+        headline: problems.length === 0 ? `${registered.length} calls, the same on the page and in the server; linked from ${seen} pages` : `problems: ${problems.length}`,
         detail: problems,
       }
     },

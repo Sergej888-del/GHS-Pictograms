@@ -14,6 +14,22 @@ export interface Env extends SiteEnv {
    * a file server, so that a measurement does not depend on the live site and a change can be tried before it is deployed.
    */
   SNAPSHOT_ORIGIN?: string;
+  /** Token of the ChatGPT plugin portal, printed at /.well-known/openai-apps-challenge. Public by nature. */
+  OPENAI_APPS_CHALLENGE?: string;
+  /** Contents of google-connected-apps.json from the Google Connected Console. Public by nature. */
+  GOOGLE_CONNECTED_APPS?: string;
+}
+
+/**
+ * ⚠ Two tables of the site name three categories differently. The classifier keeps the codes of the UN GHS (eye irritation 2A
+ * and 2B, «Lactation»), the statements of Annex IV the words of CLP (category 2, «Additional category»). On the site the two
+ * tools hand over H codes and never meet; here a class goes from one tool straight into the other, and without this map
+ * eye irritation came out with no precautionary statement at all (found on 26.12.2026).
+ */
+export function clpCategory(classCode: string, categoryCode: string): string {
+  if (classCode === 'EYE_DAMAGE_IRRIT' && /^2[AB]$/i.test(categoryCode)) return '2';
+  if (classCode === 'REPRO_TOX' && /^lactation$/i.test(categoryCode)) return 'Additional category';
+  return categoryCode;
 }
 
 export const SITE = 'https://ghspictograms.com';
@@ -85,7 +101,7 @@ export function isSnapshotFailure(err: unknown): string | null {
 }
 
 export const SNAPSHOT_UNAVAILABLE =
-  'The data file this tool reads from the site could not be read, so nothing was calculated. Say so rather than answering from memory. The same tool works on https://ghspictograms.com/tools/.';
+  'The data file this tool reads from the site could not be read, so nothing was calculated and this answer holds no result. The same tool works on https://ghspictograms.com/tools/.';
 
 export const CAP_REACHED = 'The free daily limit of this server is used up. It resets within 24 hours. The same tools work without this limit on https://ghspictograms.com/tools/.';
 export const UNAVAILABLE = 'The database did not answer. Try again in a minute.';

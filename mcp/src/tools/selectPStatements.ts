@@ -12,7 +12,7 @@ import {
 } from '../../../src/lib/pPrecedence.ts';
 import { precedence } from '../precedence.ts';
 import {
-  CAP_REACHED, DISCLAIMER, SNAPSHOT_UNAVAILABLE, UNAVAILABLE, answer, isSnapshotFailure, problem, siteLink, underDailyCap,
+  CAP_REACHED, DISCLAIMER, SNAPSHOT_UNAVAILABLE, UNAVAILABLE, answer, clpCategory, isSnapshotFailure, problem, siteLink, underDailyCap,
   type Env, type ToolAnswer,
 } from '../shared.ts';
 
@@ -22,8 +22,8 @@ const SELECTOR_PATH = '/p-statements/selector/';
 const STATUTORY_LIMIT = 6;
 
 const pair = z.object({
-  hazard_class: z.string().min(2).max(40).describe('Class code exactly as classify_mixture returns it, for example SKIN_CORR_IRRIT or AQUATIC_CHRONIC'),
-  category: z.string().max(10).describe('Category code as CLP prints it: 1, 1A, 1B, 2, 3, 4'),
+  hazard_class: z.string().min(2).max(40).describe('Class code (classCode) as classify_mixture returns it, for example SKIN_CORR_IRRIT or AQUATIC_CHRONIC'),
+  category: z.string().max(20).describe('Category as classify_mixture returns it: 1, 1A, 1B, 2, 3, 4, or a name such as Type B'),
 });
 
 const inputSchema = z.object({
@@ -46,16 +46,16 @@ export type PInput = z.infer<typeof inputSchema>;
 export const selectPStatementsConfig = {
   title: 'Choose the precautionary statements for a label',
   description:
-    'Select the precautionary (P) statements for an EU CLP label from the hazard classification of a product. Applies Annex IV of Regulation (EC) No 1272/2008, the ECHA recommendation levels, the combined statements, the duplicate and urgency rules and the six-statement ceiling of Article 28(3), and returns every statement with the rule that kept or dropped it. Takes the output of classify_mixture or a list of H codes. CLP lays down no procedure for this choice, so the result is a reproducible method and not the only lawful set: openQuestions and notes have to reach the user unchanged.',
+    'Selects the precautionary (P) statements for an EU CLP label from the hazard classification of a product. Use it when the user asks which P statements belong on a label, or whether the set on a supplier label can be shortened. It applies Annex IV of Regulation (EC) No 1272/2008, the ECHA recommendation levels, the combined statements, the duplicate and urgency rules and the six-statement ceiling of Article 28(3), and returns every statement with the rule that kept or dropped it. The input is a list of hazard classes or of H codes. CLP lays down no procedure for this choice, so the result is a reproducible method and not the only lawful set. The fields openQuestions and notes list the points that the supplier has to decide.',
   inputSchema,
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
 export async function selectPStatements(env: Env, input: PInput): Promise<ToolAnswer> {
-  const pairs: HazardPair[] = (input.classification ?? []).map((p) => ({
-    classCode: p.hazard_class.trim().toUpperCase(),
-    categoryCode: p.category.trim(),
-  }));
+  const pairs: HazardPair[] = (input.classification ?? []).map((p) => {
+    const classCode = p.hazard_class.trim().toUpperCase();
+    return { classCode, categoryCode: clpCategory(classCode, p.category.trim()) };
+  });
   const hCodes = (input.h_codes ?? []).map((h) => h.trim()).filter(Boolean);
   if (!pairs.length && !hCodes.length) {
     return problem('Nothing to work from. Pass the hazard classes under classification, or their H codes under h_codes. The classification of a mixture comes from classify_mixture.');
@@ -64,6 +64,15 @@ export async function selectPStatements(env: Env, input: PInput): Promise<ToolAn
   try {
     if (!(await underDailyCap(env, 'select_p_statements'))) return problem(CAP_REACHED);
     const { data, counts } = await precedence(env);
+    // A pair that Annex IV does not know would add nothing to the selection and nobody would notice. It stops the call instead.
+    const unknown = pairs.filter((p) => !data.hazardIndex.some((r) => r.classCode === p.classCode && r.categoryCode === p.categoryCode));
+    if (unknown.length) {
+      const known = (code: string) => data.hazardIndex.filter((r) => r.classCode === code).map((r) => r.categoryCode).join(', ');
+      return problem(`Nothing was selected. Annex IV has no statements under: ${unknown.map((p) => {
+        const list = known(p.classCode);
+        return `${p.classCode} ${p.categoryCode}${list ? ` (categories of this class: ${list})` : ' (unknown class code)'}`;
+      }).join('; ')}. The H codes of the product work as well: pass them under h_codes.`);
+    }
     const result = runEngine({
       pairs: pairs.length ? pairs : undefined,
       hCodes: pairs.length ? undefined : hCodes,
@@ -115,7 +124,7 @@ function present(result: PrecedenceResult, input: PInput, counts: Record<string,
     `For the label, in the order the method ranks them (${result.limit} kept of ${result.units.length} candidates — ${result.limitReason}):`,
     ...selected.map((u) => `- ${u.code} ${u.text ?? ''} [${u.type}${u.level ? `, ${u.level.replace('_', ' ')}` : ''}]`),
     toSds.length ? `Not on the label, into the safety data sheet instead (ECHA §7.2): ${toSds.map((u) => u.code).join(', ')}.` : '',
-    openQuestions.length ? `Put these to the user, they are not decided here:\n${openQuestions.map((q) => `- ${q}`).join('\n')}` : '',
+    openQuestions.length ? `Questions for the user, not decided here:\n${openQuestions.map((q) => `- ${q}`).join('\n')}` : '',
     diff ? `Against the codes you passed: only in this selection — ${diff.onlyOurs.join(', ') || 'none'}; only on the supplier set — ${diff.onlyTheirs.join(', ') || 'none'}; in both — ${diff.both.join(', ') || 'none'}.` : '',
     result.notes.length ? `Notes:\n${result.notes.map((n) => `- ${n}`).join('\n')}` : '',
     'CLP lays down no procedure for choosing precautionary statements, and ECHA says so itself. This is a reproducible method with a rule behind every statement, not the only lawful set.',

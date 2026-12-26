@@ -18,6 +18,8 @@ export interface DirectoryRow {
   country: string | null;
   countryName: string | null;
   tier: 'listed' | 'claimed' | 'featured';
+  /** The site can earn a commission from this vendor. Missing in snapshots built before 27.12.2026. */
+  affiliate?: boolean;
   description: string;
   jurisdictions: string[];
   services: string[];
