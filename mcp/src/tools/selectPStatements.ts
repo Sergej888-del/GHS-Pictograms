@@ -12,7 +12,8 @@ import {
 } from '../../../src/lib/pPrecedence.ts';
 import { precedence } from '../precedence.ts';
 import {
-  CAP_REACHED, DISCLAIMER, UNAVAILABLE, answer, problem, siteLink, underDailyCap, type Env, type ToolAnswer,
+  CAP_REACHED, DISCLAIMER, SNAPSHOT_UNAVAILABLE, UNAVAILABLE, answer, isSnapshotFailure, problem, siteLink, underDailyCap,
+  type Env, type ToolAnswer,
 } from '../shared.ts';
 
 const SELECTOR_PATH = '/p-statements/selector/';
@@ -74,8 +75,9 @@ export async function selectPStatements(env: Env, input: PInput): Promise<ToolAn
     }, data);
     return present(result, input, counts, data);
   } catch (err) {
-    console.error('select_p_statements failed', err instanceof Error ? err.message : 'unknown error');
-    return problem(UNAVAILABLE);
+    const snapshot = isSnapshotFailure(err);
+    console.error('select_p_statements failed', snapshot ?? (err instanceof Error ? err.message : 'unknown error'));
+    return problem(snapshot ? `${SNAPSHOT_UNAVAILABLE} (${snapshot})` : UNAVAILABLE);
   }
 }
 

@@ -6,7 +6,7 @@
 // on the page either, and an answer taken from the database would describe a page that does not show it. See the head of
 // src/pages/data/directory.json.ts.
 
-import { SITE, type Env } from './shared.ts';
+import { SITE, SNAPSHOT_HEADERS, snapshotFailure, type Env } from './shared.ts';
 
 export interface DirectoryRow {
   slug: string;
@@ -92,13 +92,13 @@ let memo: { index: DirectoryIndex; until: number } | null = null;
 export async function directory(env: Env): Promise<DirectoryIndex> {
   if (memo && memo.until > Date.now()) return memo.index;
   const SNAPSHOT_URL = new URL('/data/directory.json', env.SNAPSHOT_ORIGIN || SITE).toString();
-  const res = await fetch(SNAPSHOT_URL);
-  if (!res.ok) throw new Error(`${SNAPSHOT_URL}: HTTP ${res.status}`);
+  const res = await fetch(SNAPSHOT_URL, { headers: SNAPSHOT_HEADERS });
+  if (!res.ok) throw snapshotFailure(SNAPSHOT_URL, `HTTP ${res.status}`);
   const snapshot = (await res.json()) as Snapshot;
   // A short catalogue is not an empty answer, it is a wrong one: the server would say "nobody does that" about a vendor the
   // site lists. Refuse instead.
   if (!snapshot?.entries?.length || snapshot.entries.length < MIN_ENTRIES) {
-    throw new Error(`${SNAPSHOT_URL}: ${snapshot?.entries?.length ?? 0} entries, expected at least ${MIN_ENTRIES}`);
+    throw snapshotFailure(SNAPSHOT_URL, `${snapshot?.entries?.length ?? 0} entries, expected at least ${MIN_ENTRIES}`);
   }
   const index = indexOf(snapshot);
   memo = { index, until: Date.now() + TTL_MS };

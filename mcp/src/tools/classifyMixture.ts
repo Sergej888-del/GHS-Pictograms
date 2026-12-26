@@ -115,6 +115,10 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
     calculation: x.aggregate?.expr ?? null,
     provisional: x.provisional === true,
     cautions: x.warnings.filter((w) => w.level !== 'info').map((w) => w.message),
+    // ⚠ Info-level messages are kept, not dropped. They are where the engine says which rule it did NOT apply and why — the pH
+    // of an extreme mixture, a specific limit counted inside a sum. A user who entered a pH of 13,5 and got Warning instead of
+    // Danger has to be told why, and the assistant can only say it if the answer carries it.
+    explanations: x.warnings.filter((w) => w.level === 'info').map((w) => w.message),
   })));
 
   // What the engine leaves open is split in two: a class that an ingredient of this mixture carries, and the rest.
@@ -138,6 +142,10 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
   const supplemental = result.supplemental.map((s) => ({ kind: s.kind, code: s.code, text: s.text }));
   const warnings = result.warnings.filter((w) => w.level !== 'info').map((w) => w.message);
   const cautions = [...new Set(classification.flatMap((c) => c.cautions))];
+  const explanations = [...new Set([
+    ...result.warnings.filter((w) => w.level === 'info').map((w) => w.message),
+    ...classification.flatMap((c) => c.explanations),
+  ])];
   const link = siteLink(CLASSIFIER_PATH, 'classify_mixture');
   const data = {
     annex6: result.release?.atp ?? null,
@@ -154,6 +162,7 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
     ...classification.map((c) => `- ${c.hazardClass}, category ${c.category ?? 'not stated'}${c.hCode ? `, ${c.hCode}` : ''}. ${c.calculation ?? ''} (${c.rule})${c.provisional ? ' PROVISIONAL' : ''}`),
     `Signal word from these classes: ${label.signalWord ?? 'none'}. Pictograms: ${label.pictograms.join(', ') || 'none'} (${label.note})`,
     cautions.length ? `Cautions:\n${cautions.map((c) => `- ${c}`).join('\n')}` : '',
+    explanations.length ? `Why the result reads as it does — pass this on, it names the rules that were weighed and not applied:\n${explanations.map((e) => `- ${e}`).join('\n')}` : '',
     ...warnings,
     supplemental.length ? `Also:\n${[...new Set(supplemental.map((s) => `- ${s.code ? `${s.code}: ` : ''}${s.text}`))].join('\n')}` : '',
     `Not calculated and not carried by any harmonised entry in this mixture: ${notCalculated.join(', ') || 'none'}.`,
@@ -166,6 +175,6 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
   return answer(text, {
     status: stillOpen.length ? 'incomplete' : 'calculated',
     stillOpen, classification, label, supplemental, notCalculated,
-    declaredPercent: result.composition.sumConc, warnings, data, disclaimer: DISCLAIMER, link,
+    declaredPercent: result.composition.sumConc, warnings, explanations, data, disclaimer: DISCLAIMER, link,
   });
 }

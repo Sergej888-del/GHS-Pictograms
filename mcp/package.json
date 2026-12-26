@@ -10,7 +10,8 @@
     "dev": "wrangler dev",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "bench": "node scripts/bench.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "snapshots": "node scripts/serve-snapshots.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
@@ -21,5 +22,9 @@
     "@cloudflare/workers-types": "^4.20260401.0",
     "typescript": "^5.9.2",
     "wrangler": "^4.177.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
   }
 }

@@ -2,19 +2,36 @@
 // Tool search_directory: who sells or does this — SDS authoring software, SDS management, label software and printing,
 // regulatory databases, training, and the consultants who write safety data sheets for a living.
 //
-// ⚠ ORDER: THE SAME ONE THE SITE USES — a vendor who has confirmed the facts about itself comes first, then relevance.
+// ⚠ ORDER: THE SAME ONE THE SITE USES — a vendor who has confirmed the facts about itself is placed ahead of an equally
+// fitting one (TIER_BONUS below says how much that is worth).
 // Nobody pays for a place in it today. The tier of every hit is printed in the answer anyway, so that the day a featured slot
 // is sold, an assistant reading the answer out can say what it is looking at instead of passing a promoted entry off as a
 // neutral pick.
 
 import { z } from 'zod';
 import { directory, type SearchableRow } from '../directory.ts';
-import { CAP_REACHED, UNAVAILABLE, answer, problem, siteLink, underDailyCap, type Env, type ToolAnswer } from '../shared.ts';
+import {
+  CAP_REACHED, SNAPSHOT_UNAVAILABLE, UNAVAILABLE, answer, isSnapshotFailure, problem, siteLink, underDailyCap,
+  type Env, type ToolAnswer,
+} from '../shared.ts';
 
 const DIRECTORY_PATH = '/directory/';
 
-/** featured → claimed → listed, as the pages of the directory order them. */
+/** featured → claimed → listed, as the pages of the directory order them. Decides ties, and nothing else. */
 const TIER_RANK: Record<string, number> = { featured: 0, claimed: 1, listed: 2 };
+
+/**
+ * ⭐ A vendor who has confirmed the facts about itself comes first — but as a head start, not as a separate shelf.
+ *
+ * Measured on the first version, which sorted by tier alone: the query «SDS authoring software» put a confirmed SDS
+ * TRANSLATION service above the authoring software it asked for. On a page of the directory that is right, because the reader
+ * sees the whole list and what each entry is. In the answer of an assistant the reader sees the first line, and the first line
+ * was about something else.
+ *
+ * The scale is the scoring below: a word in what the vendor offers is worth 12, in its name 10, in its description 3. So ten
+ * points is roughly one matching word — enough to win a close call, not enough to beat an entry that matches a word more.
+ */
+const TIER_BONUS: Record<string, number> = { featured: 14, claimed: 10, listed: 0 };
 
 const CATEGORIES = [
   'sds-authoring-software', 'sds-management', 'label-design-printing',
@@ -97,11 +114,12 @@ export async function searchDirectory(env: Env, input: DirectoryInput): Promise<
     });
 
     const hits = pool
-      .map((r) => ({ row: r.row, score: scoreOf(r, terms) }))
-      .filter((h) => h.score > 0)
+      .map((r) => ({ row: r.row, match: scoreOf(r, terms) }))
+      .filter((h) => h.match > 0)
+      .map((h) => ({ ...h, score: h.match + (TIER_BONUS[h.row.tier] ?? 0) }))
       .sort((a, b) =>
-        (TIER_RANK[a.row.tier] ?? 9) - (TIER_RANK[b.row.tier] ?? 9)
-        || b.score - a.score
+        b.score - a.score
+        || (TIER_RANK[a.row.tier] ?? 9) - (TIER_RANK[b.row.tier] ?? 9)
         || a.row.title.localeCompare(b.row.title))
       .slice(0, input.limit);
 
@@ -141,17 +159,18 @@ export async function searchDirectory(env: Env, input: DirectoryInput): Promise<
         r.services.length ? `  Does: ${r.services.slice(0, 6).join('; ')}` : '',
         `  ${r.link}`,
       ].filter(Boolean).join('\n')),
-      'Vendors who have confirmed the facts about themselves come first, as they do on the site; the rest follow by how well they match. This is a hand-checked directory, not a ranking and not complete: it does not say which one is best, and a vendor missing from it may simply not have been reviewed yet. Prices and terms on the pages are quoted from the vendors with the date they were checked.',
+      'Vendors who have confirmed the facts about themselves are placed ahead of equally fitting ones, as they are on the site; otherwise the order is how well the entry matches. This is a hand-checked directory, not a ranking and not complete: it does not say which one is best, and a vendor missing from it may simply not have been reviewed yet. Prices and terms on the pages are quoted from the vendors with the date they were checked.',
       `Whole directory: ${browse}`,
     ].join('\n');
 
     return answer(text, {
       asked, entries: results, catalogue: { ...counts, snapshot: generated },
-      note: 'Order: confirmed vendors first (the order of the site), then relevance. Nobody pays for a place in this directory.',
+      note: 'Order: how well the entry matches, with a head start for vendors who have confirmed the facts about themselves — the order of the site, applied to a search. Nobody pays for a place in this directory.',
       link: browse,
     });
   } catch (err) {
-    console.error('search_directory failed', err instanceof Error ? err.message : 'unknown error');
-    return problem(UNAVAILABLE);
+    const snapshot = isSnapshotFailure(err);
+    console.error('search_directory failed', snapshot ?? (err instanceof Error ? err.message : 'unknown error'));
+    return problem(snapshot ? `${SNAPSHOT_UNAVAILABLE} (${snapshot})` : UNAVAILABLE);
   }
 }

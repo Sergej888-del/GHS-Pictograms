@@ -27,6 +27,9 @@ async function rpc(method, params) {
   return payload.result;
 }
 
+/** How many lines of an answer to print. The classification needs enough of them to show the hazard classes themselves. */
+const LINES = { classify_mixture: 14, select_p_statements: 10 };
+
 const cases = [
   ['tools/list', null, null],
   ['find_substance', { query: '67-56-1' }, 'methanol by CAS'],
@@ -52,7 +55,7 @@ for (const [name, args, note] of cases) {
     }
     const r = await rpc('tools/call', { name, arguments: args });
     const text = r.content?.[0]?.text ?? '';
-    const head = text.split('\n').slice(0, 3).join('\n    ');
+    const head = text.split('\n').slice(0, LINES[name] ?? 3).join('\n    ');
     console.log(`${r.isError ? '✗' : '✓'} ${name} — ${note} (${Date.now() - started} ms)\n    ${head}\n`);
     if (r.isError) failed++;
   } catch (err) {
