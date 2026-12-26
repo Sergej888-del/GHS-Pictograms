@@ -41,7 +41,7 @@ export const buildLabelLinkConfig = {
   description:
     'Builds a link that opens the label maker of ghspictograms.com with a classification already filled in. Use it when the user wants to make or print a GHS or CLP label. The input is a CAS number, or the H codes, P codes, pictograms and signal word of a mixture, plus the jurisdiction, the purpose of the label and the language. Returns the address and names every value that the address cannot carry. The tool only builds a link: it does not create or print a label, and nothing is stored.',
   inputSchema,
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  annotations: { title: 'Open the label maker with this classification', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
 export function buildLabelLink(input: LinkInput): ToolAnswer {

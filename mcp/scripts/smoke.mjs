@@ -56,6 +56,9 @@ for (const [name, args, note] of cases) {
     if (name === 'tools/list') {
       const r = await rpc('tools/list', {});
       console.log(`✓ tools/list — ${r.tools.length} tools: ${r.tools.map((t) => t.name).join(', ')} (${Date.now() - started} ms)`);
+      // The directory of Claude reads the name from annotations.title, not from the title next to it.
+      const bare = r.tools.filter((t) => !t.annotations?.title || t.annotations.readOnlyHint !== true).map((t) => t.name);
+      if (bare.length) { failed++; console.log(`✗ no annotations.title or readOnlyHint: ${bare.join(', ')}`); }
       continue;
     }
     const r = await rpc('tools/call', { name, arguments: args });

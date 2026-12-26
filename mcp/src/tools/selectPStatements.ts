@@ -48,7 +48,7 @@ export const selectPStatementsConfig = {
   description:
     'Selects the precautionary (P) statements for an EU CLP label from the hazard classification of a product. Use it when the user asks which P statements belong on a label, or whether the set on a supplier label can be shortened. It applies Annex IV of Regulation (EC) No 1272/2008, the ECHA recommendation levels, the combined statements, the duplicate and urgency rules and the six-statement ceiling of Article 28(3), and returns every statement with the rule that kept or dropped it. The input is a list of hazard classes or of H codes. CLP lays down no procedure for this choice, so the result is a reproducible method and not the only lawful set. The fields openQuestions and notes list the points that the supplier has to decide.',
   inputSchema,
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  annotations: { title: 'Choose the precautionary statements for a label', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
 export async function selectPStatements(env: Env, input: PInput): Promise<ToolAnswer> {

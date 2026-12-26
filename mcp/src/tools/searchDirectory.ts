@@ -58,7 +58,7 @@ export const searchDirectoryConfig = {
   description:
     'Searches the directory of ghspictograms.com for the chemical-safety market: SDS authoring and management software, GHS label software and printing, regulatory databases, training, and consultants who author safety data sheets. Use it when the user asks who sells such a product or does such work, or which options exist. Every entry is checked by hand and names the services, the regulations covered and the country. The order follows how well an entry matches, with a small head start for vendors who confirmed their own facts; nobody can pay for a place in it. The directory is not a ranking and not complete.',
   inputSchema,
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  annotations: { title: 'Find GHS software, databases and consultants', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9+ ]+/g, ' ').replace(/\s+/g, ' ').trim();

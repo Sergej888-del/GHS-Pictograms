@@ -9,11 +9,11 @@ import { CAP_REACHED, UNAVAILABLE, answer, problem, siteLink, underDailyCap, typ
 export const findSubstanceConfig = {
   title: 'Find a substance in CLP Annex VI',
   description:
-    'Looks up a chemical substance by CAS number, EC number, index number or name in EU CLP Annex VI Table 3. Use it when the user asks how a substance is classified in the EU, or which limits apply to it. Returns the harmonised classification: hazard classes and categories, H codes, specific concentration limits, M-factors and ATE values. Returns up to 5 entries. An empty result means there is no harmonised entry, not that the substance is safe.',
+    'Looks up a chemical substance by CAS number, EC number, index number or name in EU CLP Annex VI Table 3. Use it when the user asks how a substance is classified in the EU, or which limits apply to it. Returns the harmonised classification: hazard classes and categories, H codes, specific concentration limits, M-factors and ATE values. Returns up to 5 entries. An empty result for a number means that Annex VI has no entry for it, not that the substance is safe; a name can also be listed there in another form.',
   inputSchema: z.object({
     query: z.string().min(2).max(120).describe('CAS number, EC number, index number or name, for example "67-64-1" or "acetone"'),
   }),
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  annotations: { title: 'Find a substance in CLP Annex VI', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
 export async function findSubstance(env: Env, { query }: { query: string }): Promise<ToolAnswer> {

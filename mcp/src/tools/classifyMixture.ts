@@ -40,7 +40,7 @@ export const classifyMixtureConfig = {
   description:
     'Calculates the hazard classification of a chemical mixture under EU CLP (Regulation (EC) No 1272/2008, Annex I) from its composition in percent. Use it when the user gives the ingredients of a mixture with their concentrations and asks for its hazard classes, H codes, pictograms or signal word. It takes the harmonised Annex VI classification of each ingredient, applies specific and generic concentration limits, acute toxicity estimates and additivity, and returns every hazard class with the rule it rests on. The field stillOpen lists the hazard classes that the given data does not decide. Physical hazards such as flammability need testing and are not calculated. The composition is not stored.',
   inputSchema,
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  annotations: { title: 'Classify a mixture under EU CLP', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
 export async function classifyMixture(env: Env, input: ClassifyInput): Promise<ToolAnswer> {
