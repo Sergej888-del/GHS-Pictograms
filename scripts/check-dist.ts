@@ -6837,6 +6837,79 @@ const CHECKS: Check[] = [
     },
   },
   {
+    id: 'directory-snapshot',
+    group: 'Каталог',
+    title: 'Снимок /data/directory.json собран, сходится с базой, и каждая его ссылка ведёт на собранную страницу',
+    run: async () => {
+      /**
+       * ⚠⚠ ЗАЧЕМ. Тот же разряд, что у снимка P-фраз: файл не страница — он не попадает ни
+       * в `allPages()`, ни в sitemap, ни в обход ссылок. Его читает MCP-сервер, и читает
+       * ИЗДАЛЕКА: обрежься снимок — сборка зелёная, сайт целый, а ассистент отвечает
+       * «такого вендора нет» про вендора, который в каталоге есть.
+       *
+       * ⭐⭐ И ГЛАВНОЕ ЗДЕСЬ — ССЫЛКИ. Ответ MCP состоит из них: это единственное, что
+       * человек из ответа ассистента откроет. Ссылка на несобранную страницу — 404 с нашего
+       * домена в чужом интерфейсе, и узнать о ней на сайте неоткуда.
+       */
+      const rel = 'data/directory.json'
+      const abs = join(DIST, rel)
+      const id = 'directory-snapshot', group = 'Каталог'
+      if (!existsSync(abs)) {
+        return { id, group, ok: false, headline: `нет файла ${rel} — эндпоинт не отработал на сборке`,
+          detail: ['MCP-сервер на каждый поиск по каталогу будет отвечать отказом'] }
+      }
+      let snap: any
+      try { snap = JSON.parse(readFileSync(abs, 'utf8')) } catch (e) {
+        return { id, group, ok: false, headline: `${rel} не разбирается как JSON`, detail: [String(e)] }
+      }
+
+      const problems: string[] = []
+      const detail: string[] = []
+      const rows: any[] = Array.isArray(snap.entries) ? snap.entries : []
+
+      // ① Счётчик против собственного содержимого — порча файла.
+      if (snap.counts?.entries !== rows.length) {
+        problems.push(`счётчик entries=${snap.counts?.entries}, а в массиве ${rows.length}`)
+      }
+
+      // ② Состав против БАЗЫ — старый снимок. Живые записи и только они.
+      const live = await selectAll<{ slug: string; category: string; state: string }>(
+        'directory_entries', 'slug, category, state', (q) => q.eq('state', 'live'))
+      if (rows.length !== live.length) {
+        problems.push(`в снимке ${rows.length} записей, в базе живых ${live.length} — снимок собран не с этой базой`)
+      }
+      const inSnap = new Set(rows.map((r) => `${r.category}/${r.slug}`))
+      const missing = live.filter((e) => !inSnap.has(`${e.category}/${e.slug}`))
+      if (missing.length) {
+        problems.push(`${missing.length} живых записей не попали в снимок: ${missing.slice(0, 5).map((e) => e.slug).join(', ')}`)
+      }
+      detail.push(`сверено с базой: живых записей ${live.length}`)
+
+      // ③ ⭐ Каждая ссылка снимка — на собранную страницу.
+      const dead = rows.filter((r) => typeof r.href !== 'string' || !existsSync(join(DIST, r.href.replace(/^\//, ''), 'index.html')))
+      if (dead.length) {
+        problems.push(`${dead.length} ссылок снимка ведут в никуда: ${dead.slice(0, 5).map((r) => r.href ?? r.slug).join(', ')}`)
+      } else if (rows.length) {
+        detail.push(`все ${rows.length} ссылок ведут на собранные страницы`)
+      }
+
+      // ④ Пустые описания: ассистент пересказывает именно их.
+      const blank = rows.filter((r) => !String(r.description ?? '').trim())
+      if (blank.length) problems.push(`${blank.length} записей без описания: ${blank.slice(0, 5).map((r) => r.slug).join(', ')}`)
+
+      const kb = Math.round(readFileSync(abs).length / 1024)
+      detail.push(`${kb} КБ, категорий ${snap.counts?.categories ?? '?'}`)
+      return {
+        id, group,
+        ok: problems.length === 0,
+        headline: problems.length === 0
+          ? `снимок на месте (${kb} КБ), ${rows.length} записей сошлись с базой, ссылки живые`
+          : `${problems.length} расхождений в ${rel}`,
+        detail: problems.length === 0 ? detail : [...problems, ...detail].slice(0, 20),
+      }
+    },
+  },
+  {
     id: 'interface-language',
     group: 'Язык интерфейса',
     title: 'До браузера не доезжает ни одного русского слова: ни в бандлах, ни в комментариях страниц',

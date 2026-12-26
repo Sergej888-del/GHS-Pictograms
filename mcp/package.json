@@ -1,0 +1,25 @@
+{
+  "name": "ghspictograms-mcp",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "check:types": "tsc --noEmit -p tsconfig.json",
+    "bench": "node scripts/bench.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "agents": "0.38.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260401.0",
+    "typescript": "^5.9.2",
+    "wrangler": "^4.177.0"
+  }
+}

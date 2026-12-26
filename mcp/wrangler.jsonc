@@ -1,0 +1,14 @@
+{
+	// A separate Worker for the MCP server. It is NOT part of the Astro site and is not deployed by the site build.
+	"name": "ghspictograms-mcp",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	// Requests from the public address only: no *.workers.dev copy next to the custom domain.
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": { "enabled": true },
+	"vars": {
+		"PUBLIC_SUPABASE_URL": "https://zhvrbrlqgntgzneggqst.supabase.co"
+	}
+	// SUPABASE_SERVICE_ROLE_KEY is a secret: locally in mcp/.dev.vars (git-ignored), in production through `wrangler secret put`.
+}

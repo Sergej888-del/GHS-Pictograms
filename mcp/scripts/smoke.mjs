@@ -1,0 +1,64 @@
+// mcp/scripts/smoke.mjs
+// One call to every tool against a running server, so that a change can be tried without typing JSON into a shell.
+//   npm run smoke                      (against the local `npm run dev`)
+//   npm run smoke -- https://mcp.ghspictograms.com
+//
+// It prints the first lines of every answer and exits with 1 if any tool failed. It is a smoke test, not a check of the
+// numbers: the real checks of the engine live in the site repo (`npm run check:engine`, `check:p-precedence`).
+const base = (process.argv[2] ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
+
+let id = 0;
+async function rpc(method, params) {
+  const res = await fetch(`${base}/mcp`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      'MCP-Protocol-Version': '2025-06-18',
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${body.slice(0, 200)}`);
+  // The server answers as an event stream: the payload sits on the first `data:` line.
+  const line = body.split('\n').find((l) => l.startsWith('data: ')) ?? body;
+  const payload = JSON.parse(line.startsWith('data: ') ? line.slice(6) : line);
+  if (payload.error) throw new Error(JSON.stringify(payload.error).slice(0, 200));
+  return payload.result;
+}
+
+const cases = [
+  ['tools/list', null, null],
+  ['find_substance', { query: '67-56-1' }, 'methanol by CAS'],
+  ['classify_mixture', { ingredients: [
+    { substance: '1310-73-2', percent: 1 }, { substance: 'water', percent: 99 }], ph: 13.5 },
+    'NaOH 1 % at pH 13,5 — expect Skin Irrit. 2 by its own limit'],
+  ['select_p_statements', { h_codes: ['H314', 'H318', 'H226'], signal_word: 'Danger', audience: 'professional' },
+    'six statements for a corrosive flammable'],
+  ['build_label_link', { cas: '67-64-1', jurisdiction: 'clp', purpose: 'supplier', language: 'DE' },
+    'acetone, EU label in German'],
+  ['search_directory', { query: 'SDS authoring software', regime: 'EU CLP', limit: 3 },
+    'confirmed vendors first'],
+];
+
+let failed = 0;
+for (const [name, args, note] of cases) {
+  const started = Date.now();
+  try {
+    if (name === 'tools/list') {
+      const r = await rpc('tools/list', {});
+      console.log(`✓ tools/list — ${r.tools.length} tools: ${r.tools.map((t) => t.name).join(', ')} (${Date.now() - started} ms)`);
+      continue;
+    }
+    const r = await rpc('tools/call', { name, arguments: args });
+    const text = r.content?.[0]?.text ?? '';
+    const head = text.split('\n').slice(0, 3).join('\n    ');
+    console.log(`${r.isError ? '✗' : '✓'} ${name} — ${note} (${Date.now() - started} ms)\n    ${head}\n`);
+    if (r.isError) failed++;
+  } catch (err) {
+    failed++;
+    console.log(`✗ ${name} — ${err instanceof Error ? err.message : String(err)}\n`);
+  }
+}
+console.log(failed ? `${failed} tool(s) failed` : 'all tools answered');
+process.exit(failed ? 1 : 0);
