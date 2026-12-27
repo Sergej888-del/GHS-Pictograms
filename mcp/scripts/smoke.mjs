@@ -8,8 +8,8 @@
 const base = (process.argv[2] ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
 
 let id = 0;
-async function rpc(method, params) {
-  const res = await fetch(`${base}/mcp`, {
+async function rpc(method, params, path = '/mcp') {
+  const res = await fetch(`${base}${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -86,6 +86,22 @@ for (const [name, args, note, want = []] of cases) {
     failed++;
     console.log(`✗ ${name} — ${err instanceof Error ? err.message : String(err)}\n`);
   }
+}
+
+// s143: the address for the ChatGPT and Google directories. Four tools, no directory search, links with a mark of their own,
+// and no text of a tool names another tool (a rule of Google).
+try {
+  const { tools } = await rpc('tools/list', {}, '/apps/mcp');
+  const names = tools.map((t) => t.name);
+  const wrong = [];
+  if (names.join(' ') !== 'find_substance classify_mixture select_p_statements build_label_link') wrong.push(`tools: ${names.join(', ')}`);
+  for (const t of tools) for (const n of [...names, 'search_directory']) if (n !== t.name && JSON.stringify(t).includes(n)) wrong.push(`${t.name} names ${n}`);
+  const link = await rpc('tools/call', { name: 'build_label_link', arguments: { cas: '67-64-1', language: 'DE' } }, '/apps/mcp');
+  if (!JSON.stringify(link).includes('utm_source=mcp_apps&') || JSON.stringify(link).includes('utm_source=mcp&')) wrong.push('the links do not carry utm_source=mcp_apps');
+  if (wrong.length) { failed++; console.log(`✗ /apps/mcp — ${wrong.join('; ')}\n`); } else console.log(`✓ /apps/mcp — ${names.length} tools, no directory search\n`);
+} catch (err) {
+  failed++;
+  console.log(`✗ /apps/mcp — ${err instanceof Error ? err.message : String(err)}\n`);
 }
 console.log(failed ? `${failed} tool(s) failed` : 'all tools answered');
 process.exit(failed ? 1 : 0);

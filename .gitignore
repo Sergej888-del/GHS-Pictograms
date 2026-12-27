@@ -73,3 +73,6 @@ indexnow-*.txt
 sector-recon-*/
 service-recon-*/
 directory-sectors-*.json
+
+# s143: the archive for the ChatGPT directory is built from mcp/openai-plugin/.
+mcp/openai-plugin/*.zip

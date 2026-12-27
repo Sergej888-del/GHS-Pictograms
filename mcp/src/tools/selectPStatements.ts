@@ -22,8 +22,8 @@ const SELECTOR_PATH = '/p-statements/selector/';
 const STATUTORY_LIMIT = 6;
 
 const pair = z.object({
-  hazard_class: z.string().min(2).max(40).describe('Class code (classCode) as classify_mixture returns it, for example SKIN_CORR_IRRIT or AQUATIC_CHRONIC'),
-  category: z.string().max(20).describe('Category as classify_mixture returns it: 1, 1A, 1B, 2, 3, 4, or a name such as Type B'),
+  hazard_class: z.string().min(2).max(40).describe('Code of the hazard class, for example SKIN_CORR_IRRIT, EYE_DAMAGE_IRRIT or AQUATIC_CHRONIC. The classification of a mixture prints it in square brackets.'),
+  category: z.string().max(20).describe('Category of the class: 1, 1A, 1B, 2, 3, 4, or a name such as Type B'),
 });
 
 const inputSchema = z.object({
@@ -58,7 +58,7 @@ export async function selectPStatements(env: Env, input: PInput): Promise<ToolAn
   });
   const hCodes = (input.h_codes ?? []).map((h) => h.trim()).filter(Boolean);
   if (!pairs.length && !hCodes.length) {
-    return problem('Nothing to work from. Pass the hazard classes under classification, or their H codes under h_codes. The classification of a mixture comes from classify_mixture.');
+    return problem('Nothing to work from. Pass the hazard classes under classification, or their H codes under h_codes. The classification of a mixture has both.');
   }
 
   try {

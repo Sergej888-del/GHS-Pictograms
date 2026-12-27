@@ -6,7 +6,7 @@
 export const MCP_HREF = '/mcp/'
 export const MCP_HOST = 'mcp.ghspictograms.com'
 export const MCP_URL = `https://${MCP_HOST}/mcp`
-export const EXAMPLES_DATE = '26 December 2026'
+export const EXAMPLES_DATE = '27 December 2026'
 
 export interface McpClient { name: string; status: string; steps: readonly string[]; note: string; acc: string; line: string; soft: string; ink: string }
 
@@ -81,7 +81,7 @@ export const MCP_EXAMPLES: readonly McpExample[] = [
   { ask: 'Classify this liquid under EU CLP: 1 % sodium hydroxide (CAS 1310-73-2), 99 % water, pH 13.5.', tool: 'classify_mixture',
     get: 'Skin irritation 2 (H315) and eye irritation 2 (H319), signal word Warning. The answer explains why the pH does not lead to a stricter category and names what stays open.' },
   { ask: 'Which P-statements belong on a professional label with H314, H318 and H226, signal word Danger?', tool: 'select_p_statements',
-    get: 'Six statements: P280, P305+P351+P338, P310, P260, P210 and P403+P235, and the points that you have to decide.' },
+    get: 'Six statements: P280, P303+P361+P353, P305+P351+P338, P310, P210 and P260, and the points that you have to decide.' },
   { ask: 'Make me an EU label for acetone in German.', tool: 'build_label_link',
     get: 'A link to the label maker with acetone, EU CLP and German already chosen.' },
   { ask: 'Which companies in Canada write safety data sheets for the United States?', tool: 'search_directory',

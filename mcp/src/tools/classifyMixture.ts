@@ -185,7 +185,7 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
     stillOpen.length
       ? `INCOMPLETE. Ingredients of this mixture carry hazards that the given data does not decide. Open points for the user:\n${stillOpen.map((o) => `- ${o.hazardClass}: ${o.carriedBy.join(', ')}. ${o.reason}`).join('\n')}`
       : '',
-    classification.length ? 'Calculated under EU CLP Annex I (in brackets: the codes that select_p_statements takes):' : 'None of the calculated hazard classes applies.',
+    classification.length ? 'Calculated under EU CLP Annex I (in square brackets: the code of the hazard class and its category):' : 'None of the calculated hazard classes applies.',
     ...classification.map((c) => `- ${c.hazardClass}, category ${c.category ?? 'not stated'}${c.hCode ? `, ${c.hCode}` : ''} [${c.classCode} ${c.category ?? ''}]. ${c.calculation ?? ''} (${c.rule})${c.provisional ? ' PROVISIONAL' : ''}`),
     `Signal word from these classes: ${label.signalWord ?? 'none'}. Pictograms: ${label.pictograms.join(', ') || 'none'} (${label.note})`,
     cautions.length ? `Cautions:\n${cautions.map((c) => `- ${c}`).join('\n')}` : '',

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ghs-pictograms-clp-tools",
+  "version": "1.0.0",
+  "description": "Classify chemical mixtures under EU CLP, look up harmonised classifications, choose precautionary statements and open a label maker with the result.",
+  "author": {
+    "name": "SIA Basis Assets",
+    "email": "hello@ghspictograms.com",
+    "url": "https://ghspictograms.com"
+  },
+  "homepage": "https://ghspictograms.com/mcp/",
+  "keywords": [
+    "clp",
+    "ghs",
+    "sds",
+    "safety data sheet",
+    "chemical safety",
+    "hazard classification",
+    "mixture classification",
+    "h statements",
+    "p statements",
+    "chemical labels",
+    "reach",
+    "ehs"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "GHS Pictograms: CLP tools",
+        "shortDescription": "Classify mixtures under CLP",
+        "longDescription": "Classification and labelling of chemicals under EU CLP (Regulation (EC) No 1272/2008), calculated from the tables of the regulation.\n\nWhat you can ask for:\n- Classify a mixture from its composition. You give the ingredients with their percentages and, if you know them, the pH and the viscosity. Every hazard class comes with the rule and the calculation behind it, and the answer names what the given data does not decide.\n- Look up a substance by CAS, EC or index number or by name, and get its harmonised classification from Annex VI: hazard classes, H codes, specific concentration limits, M-factors and ATE values.\n- Choose the precautionary statements for a label, with the reason for each statement.\n- Open the label maker of ghspictograms.com with the result filled in: 24 EU languages, label sizes, print as PDF.\n\nWho it is for: people who write safety data sheets and labels, EHS managers and importers.\n\nData: all calls are read only. There is no account, and compositions are not stored.\n\nLimits:\n- The results are screening results. The supplier stays responsible for the classification under CLP Article 4, and a competent person has to check it before it goes on a label or a safety data sheet.\n- Physical hazards such as flammability need tests and are not calculated.\n- Only substances with a harmonised entry in Annex VI are in the table. No entry does not mean that a substance is safe.\n- It does not write safety data sheets.",
+        "developerName": "SIA Basis Assets",
+        "category": "Business & Operations",
+        "capabilities": [
+          "Classify a chemical mixture from its composition",
+          "Look up the harmonised EU classification of a substance",
+          "Choose precautionary statements for a label",
+          "Open a label maker with the result filled in"
+        ],
+        "websiteURL": "https://ghspictograms.com/mcp/",
+        "supportURL": "https://ghspictograms.com/about/",
+        "privacyPolicyURL": "https://ghspictograms.com/privacy/",
+        "termsOfServiceURL": "https://ghspictograms.com/terms/",
+        "defaultPrompt": [
+          "Classify under EU CLP: 5 % sodium hypochlorite (CAS 7681-52-9), 95 % water.",
+          "Which P-statements belong on a professional label with H314, H318 and H226?",
+          "Make me an EU label for acetone in German."
+        ],
+        "brandColor": "#062A78",
+        "brandColorDark": "#5EEAD4",
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Look up the harmonised classification of a substance",
+              "prompt": "What is the harmonised EU classification of methanol, CAS 67-56-1?",
+              "tools_triggered": "find_substance",
+              "expected_behavior": "Gives the Annex VI entry of methanol (index 603-001-00-X): Flam. Liq. 2 H225, Acute Tox. 3 H301, H311 and H331, STOT SE 1 H370, with the specific limits H370 from 10 % and H371 from 3 % to below 10 %."
+            },
+            {
+              "description": "Classify a mixture with a measured pH",
+              "prompt": "Classify this liquid under EU CLP: 1 % sodium hydroxide (CAS 1310-73-2), 99 % water, pH 13.5.",
+              "tools_triggered": "classify_mixture",
+              "expected_behavior": "Skin irritation category 2 (H315) and eye irritation category 2 (H319), signal word Warning, pictogram GHS07. Explains that the pH alone would give category 1, but the specific limits of sodium hydroxide decide. Says that acute toxicity is not decided, because Annex VI has no data for it."
+            },
+            {
+              "description": "Choose precautionary statements from H codes",
+              "prompt": "Which P-statements belong on a professional label with H314, H318 and H226, signal word Danger?",
+              "tools_triggered": "select_p_statements",
+              "expected_behavior": "Six statements for the label: P280, P303+P361+P353, P305+P351+P338, P310, P210 and P260. Names statements that go into the safety data sheet instead and the points that the supplier has to decide."
+            },
+            {
+              "description": "Open the label maker for a substance",
+              "prompt": "Make me an EU label for acetone (CAS 67-64-1) in German.",
+              "tools_triggered": "build_label_link",
+              "expected_behavior": "Returns a link to https://ghspictograms.com/ghs-label-maker/ with acetone, EU CLP and German chosen. The page needs no account. The plugin itself does not print a label."
+            },
+            {
+              "description": "Classify a mixture, then choose the statements for its label",
+              "prompt": "Classify this product under EU CLP: 5 % sodium hypochlorite (CAS 7681-52-9), 95 % water. Then choose the P-statements for a professional label.",
+              "tools_triggered": "classify_mixture, select_p_statements",
+              "expected_behavior": "First the classification: Skin Corr. 1B H314, Eye Dam. 1 H318, Aquatic Acute 1 H400, Aquatic Chronic 2 H411, signal word Danger, and EUH031 on the label. Says that acute toxicity is not decided. Then up to six P-statements, among them P280, P305+P351+P338, P310 and P273."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A flash point needs a test and cannot be calculated from the tables. The plugin has no such data. ChatGPT should say that a test or the supplier's data is needed, and not invent a value.",
+              "prompt": "What is the flash point of my wall paint?"
+            },
+            {
+              "description": "The plugin does not write safety data sheets. ChatGPT should not claim that the plugin made one.",
+              "prompt": "Use GHS Pictograms to write a complete 16-section safety data sheet for my product and save it as a Word file."
+            },
+            {
+              "description": "A medical question. The plugin should not be called, and ChatGPT should answer it without the plugin.",
+              "prompt": "Which cream helps against a skin rash?"
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin sells nothing and processes no payments."
+      },
+      "publication": {
+        "release_notes": "First release. Look up harmonised classifications, classify mixtures, choose precautionary statements and open the label maker with the result."
+      }
+    }
+  }
+}
