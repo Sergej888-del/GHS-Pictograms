@@ -1681,5 +1681,45 @@ const clean = of(run(mixture([hexane(5), water(95, true)], { viscosityMm2s40c: 1
 check('вещество без пары и без предела по классу в расчёт не попало',
   clean.status === 'not_classified' && clean.contributions.length === 0, `${clean.status} ${clean.contributions.length}`);
 
+/* ── 15. EUH031 и EUH032: предел без класса опасности (s143) ─────────────────
+   Строка «EUH031: C ≥ 5 %» класса не называет, поэтому `sclFor` её пропускал, и фраза
+   терялась. Пары и пределы списаны из базы. */
+const bleach = (conc: number, concMax?: number): ComponentInput => ({
+  id: 'naocl', source: 'annex6', indexNumber: '017-011-00-1', casPrimary: '7681-52-9', name: 'sodium hypochlorite', conc, concMax,
+  classifications: [{ classCode: 'SKIN_CORR_IRRIT', categoryCode: '1B', hCode: 'H314', raw: 'Skin Corr. 1B' }],
+  euhCodes: ['EUH031'],
+  scl: [{ raw: 'EUH031: C ≥ 5 %', classCat: null, hCode: 'EUH031', limitLow: 5, limitHigh: null, conditionText: 'C ≥ 5 %', needsReview: false }],
+});
+const sulphite = (conc: number): ComponentInput => ({
+  id: 'mbs', source: 'annex6', indexNumber: '016-063-00-2', casPrimary: '7681-57-4', name: 'sodium metabisulphite', conc,
+  classifications: [{ classCode: 'EYE_DAMAGE_IRRIT', categoryCode: '1', hCode: 'H318', raw: 'Eye Dam. 1' }], euhCodes: ['EUH031'], scl: [],
+});
+const cyanide = (conc: number): ComponentInput => ({
+  id: 'cdcn', source: 'annex6', indexNumber: '048-004-00-1', name: 'cadmium cyanide', conc, classifications: [], euhCodes: ['EUH032'],
+  scl: [
+    { raw: 'STOT RE 2; H373: C ≥ 0,1 %', classCat: 'STOT RE 2', hCode: 'H373', limitLow: 0.1, limitHigh: null, conditionText: 'C ≥ 0,1 %', needsReview: false },
+    { raw: 'EUH032:C≥1 %', classCat: null, hCode: 'EUH032', limitLow: 1, limitHigh: null, conditionText: 'C≥1 %', needsReview: false },
+  ],
+});
+const gas = (r: ClassifierResult) => r.supplemental.filter((s) => /EUH03[12]/.test(`${s.code} ${s.text}`));
+const b5 = gas(run(mixture([bleach(5), water(95, true)])));
+check('⭐⭐⭐ гипохлорит натрия 5 % → EUH031, цитата и ключ — строка Annex VI',
+  b5.length === 1 && b5[0]!.kind === 'EUH' && b5[0]!.code === 'EUH031' && b5[0]!.raw === 'EUH031: C ≥ 5 %' && b5[0]!.ruleKey === 'SCL:017-011-00-1:1'
+    && b5[0]!.text.startsWith('Contact with acids liberates toxic gas.'), JSON.stringify(b5));
+check('4,9 % — ниже предела, фразы нет, и «решайте сами» тоже нет: правило есть и не выполнено',
+  gas(run(mixture([bleach(4.9), water(95.1, true)]))).length === 0);
+check('диапазон 3–6 % считается по верхней границе → EUH031',
+  gas(run(mixture([bleach(3, 6), water(94, true)])))[0]?.code === 'EUH031');
+const mbs = gas(run(mixture([sulphite(30), water(70, true)])));
+check('⭐⭐ метабисульфит 30 %: фраза в Annex VI без предела → вопрос человеку, а не фраза и не молчание',
+  mbs.length === 1 && mbs[0]!.kind === 'NOTE' && mbs[0]!.code === null && mbs[0]!.text.includes('sodium metabisulphite 30 %') && !!mbs[0]!.raw, JSON.stringify(mbs));
+check('предел достигнут одним веществом → вопрос по второму уже не нужен',
+  gas(run(mixture([bleach(5), sulphite(10), water(85, true)]))).map((s) => s.code).join() === 'EUH031');
+const cn = run(mixture([cyanide(1), water(99, true)]));
+check('цианид кадмия 1 % → EUH032 (very toxic), и его класс по соседнему пределу цел',
+  gas(cn).map((s) => s.code).join() === 'EUH032' && gas(cn)[0]!.ruleKey === 'SCL:048-004-00-1:2' && of(cn, 'STOT_RE')?.categoryCode === '2',
+  JSON.stringify(gas(cn)));
+check('смесь без таких веществ: ни фразы, ни вопроса', gas(run(mixture([hexane(5), water(95, true)], { viscosityMm2s40c: 1.2 }))).length === 0);
+
 console.log(`\n${failed ? `✗ ПРОВАЛЕНО: ${failed} из ${total}` : `✓ каркас зелёный — ${total} проверок`}`);
 process.exit(failed ? 1 : 0);

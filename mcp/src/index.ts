@@ -34,7 +34,7 @@ function createServer(): McpServer {
   const server = new McpServer({
     name: 'ghspictograms',
     title: 'GHS Pictograms: CLP tools',
-    version: '1.0.1',
+    version: '1.1.0',
     websiteUrl: DOCS,
     icons: [{ src: `${SITE}/icon-512.png`, mimeType: 'image/png', sizes: ['512x512'] }],
   }, { instructions: INSTRUCTIONS });

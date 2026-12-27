@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { applyProfiles, loadProfiles, parseBody, MAX_COMPONENTS } from '../../../functions/api/classify/_shared.ts';
 import { classifyMixture as runEngine } from '../../../src/lib/classifier/engine.ts';
-import type { ClassifierData, ClassifierResult, Contribution } from '../../../src/lib/classifier/types.ts';
+import type { ClassifierData, ClassifierResult, Contribution, Warning } from '../../../src/lib/classifier/types.ts';
 import { isWaterQuery, normalizeSearchQuery } from '../../../src/lib/searchQuery.ts';
 import { reference } from '../reference.ts';
 import { isIdentifier, resolve } from '../substances.ts';
@@ -32,6 +32,7 @@ const inputSchema = z.object({
   ph: z.number().min(-2).max(16).optional().describe('pH of the mixture, when measured'),
   viscosity_mm2_s_40c: z.number().positive().optional().describe('Kinematic viscosity at 40 °C in mm²/s, needed for aspiration hazard'),
   rest_is_non_hazardous: z.boolean().optional().describe('true only when the user states that the undeclared rest up to 100 % is not hazardous'),
+  not_additive: z.boolean().optional().describe('true only when the user states that the effects of the ingredients on skin and eyes do not add up (CLP Annex I, 3.2.3.3.4 and 3.3.3.3.4). CLP names acids and bases, inorganic salts, aldehydes, phenols and surfactants.'),
 });
 export type ClassifyInput = z.infer<typeof inputSchema>;
 
@@ -79,7 +80,7 @@ export async function classifyMixture(env: Env, input: ClassifyInput): Promise<T
           ? { ...conc, source: 'annex6', indexNumber: r.candidate.indexNumber, name: r.candidate.name, knownNonhazard: r.item.no_acute_toxicity === true }
           : { ...conc, source: 'supplier', name: r.kind === 'water' ? 'water' : r.item.substance, knownNonhazard: true };
       }),
-      properties: { physicalState: input.physical_state, ph: input.ph, viscosityMm2s40c: input.viscosity_mm2_s_40c },
+      properties: { physicalState: input.physical_state, ph: input.ph, viscosityMm2s40c: input.viscosity_mm2_s_40c, additivityDoesNotApply: input.not_additive === true },
       remainderStatedNonhazard: input.rest_is_non_hazardous === true,
     });
     if (error || !parsed) return problem(error ?? 'The composition could not be read.');
@@ -96,6 +97,18 @@ export async function classifyMixture(env: Env, input: ClassifyInput): Promise<T
     return problem(UNAVAILABLE);
   }
 }
+
+/** The engine speaks to the form on the site. In a chat the same thing is a parameter of the call. */
+const inChat = (message: string): string => message
+  .replace('Enter it on the mixture properties tab and run the calculation again', 'It is the parameter viscosity_mm2_s_40c')
+  .replace('say so in the mixture properties', 'repeat the calculation with not_additive: true');
+
+/**
+ * Warnings of a class that was NOT assigned. Two kinds stay on the site: the general remark on a minimum classification, and an
+ * ingredient below the relevance limit that would change nothing. Everything else can turn "does not apply" into a class.
+ */
+const matters = (w: Warning): boolean => w.level !== 'info' && w.code !== 'STAR'
+  && (w.code !== 'BELOW_RELEVANCE' || (w.message.includes('the result would be: ') && !w.message.includes('the result would be: no classification')));
 
 function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
   const names = new Map(rules.registry.map((e) => [e.classCode, e.className ?? e.classCode]));
@@ -116,7 +129,7 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
     ruleText: x.raw,
     calculation: x.aggregate?.expr ?? null,
     provisional: x.provisional === true,
-    cautions: x.warnings.filter((w) => w.level !== 'info').map((w) => w.message),
+    cautions: x.warnings.filter((w) => w.level !== 'info').map((w) => inChat(w.message)),
     // ⚠ Info-level messages are kept, not dropped. They are where the engine says which rule it did NOT apply and why — the pH
     // of an extreme mixture, a specific limit counted inside a sum. A user who entered a pH of 13,5 and got Warning instead of
     // Danger has to be told why, and the assistant can only say it if the answer carries it.
@@ -128,12 +141,22 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
   const stillOpen = open.filter((d) => d.contributions.length).map((d) => ({
     hazardClass: nameOf(d.classCode),
     carriedBy: share(d.contributions),
-    // The engine speaks to the form on the site. In a chat the same thing is a parameter of the call.
     reason: d.status === 'insufficient_data'
-      ? d.reason?.replace('Enter it on the mixture properties tab and run the calculation again', 'It is the parameter viscosity_mm2_s_40c') ?? null
+      ? (d.reason ? inChat(d.reason) : null)
       : 'Not calculated: it needs a test or data that a composition does not give.',
   }));
   const notCalculated = open.filter((d) => !d.contributions.length).map((d) => nameOf(d.classCode));
+
+  // s143: these warnings used to be lost. A mixture whose ingredient has an unread limit came out as "no classes" without a word.
+  const byMessage = new Map<string, string[]>();
+  for (const d of result.decisions) {
+    if (d.status !== 'not_classified') continue;
+    for (const w of d.warnings.filter(matters)) {
+      const message = inChat(w.message);
+      byMessage.set(message, [...new Set([...(byMessage.get(message) ?? []), nameOf(d.classCode)])]);
+    }
+  }
+  const notAssigned = [...byMessage].map(([caution, hazardClasses]) => ({ hazardClasses, caution }));
 
   const unique = (list: (string | null)[]) => [...new Set(list.filter((x): x is string => !!x))];
   const signals = unique(result.labelPairs.map((p) => p.signalWord));
@@ -166,6 +189,7 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
     ...classification.map((c) => `- ${c.hazardClass}, category ${c.category ?? 'not stated'}${c.hCode ? `, ${c.hCode}` : ''} [${c.classCode} ${c.category ?? ''}]. ${c.calculation ?? ''} (${c.rule})${c.provisional ? ' PROVISIONAL' : ''}`),
     `Signal word from these classes: ${label.signalWord ?? 'none'}. Pictograms: ${label.pictograms.join(', ') || 'none'} (${label.note})`,
     cautions.length ? `Cautions:\n${cautions.map((c) => `- ${c}`).join('\n')}` : '',
+    notAssigned.length ? `Not assigned, with a caution:\n${notAssigned.map((n) => `- ${n.hazardClasses.join(', ')}: ${n.caution}`).join('\n')}` : '',
     explanations.length ? `Why the result reads as it does (rules that were weighed and not applied):\n${explanations.map((e) => `- ${e}`).join('\n')}` : '',
     ...warnings,
     supplemental.length ? `Also:\n${[...new Set(supplemental.map((s) => `- ${s.code ? `${s.code}: ` : ''}${s.text}`))].join('\n')}` : '',
@@ -178,7 +202,7 @@ function present(result: ClassifierResult, rules: ClassifierData): ToolAnswer {
 
   return answer(text, {
     status: stillOpen.length ? 'incomplete' : 'calculated',
-    stillOpen, classification, label, supplemental, notCalculated,
+    stillOpen, classification, notAssigned, label, supplemental, notCalculated,
     declaredPercent: result.composition.sumConc, warnings, explanations, data, disclaimer: DISCLAIMER, link,
   });
 }

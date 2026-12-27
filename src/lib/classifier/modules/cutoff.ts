@@ -32,6 +32,7 @@
 
 import { tokenizeClassCat } from '../annex6Abbrev.ts';
 import { decide, type AdditionalInput } from '../data.ts';
+import { acidGasStatements } from './euhLimits.ts';
 import type {
   Aggregate, ClassCat, ClassifierData, ClassifierModule, Candidate, Contribution, Decision,
   GenericLimitRow, ModuleContext, ModuleOutput, NormalizedComponent, NormalizedInput,
@@ -299,10 +300,12 @@ interface SclSplit {
  *
  * ⚠⚠ НЕРАЗОБРАННАЯ ИЛИ БЕСЧИСЛЕННАЯ СТРОКА SCL НЕ ВЫКЛЮЧАЕТ КОМПОНЕНТ ИЗ ОБЩЕГО
  * ПУТИ. Соблазн сказать «у него есть свой предел, значит общий не наш» тут
- * опасен в одну сторону: 36 строк SCL помечены `needs_review` и чисел не несут
- * («Carc. 1B; H350: C ≥ 0,01 % * oral»), и молчаливое исключение занизило бы
- * классификацию. Поэтому такие строки дают предупреждение, а компонент считается
- * по общему пределу.
+ * опасен в одну сторону: молчаливое исключение занизило бы классификацию. Поэтому
+ * такая строка даёт предупреждение, а компонент считается по общему пределу.
+ * До SQL 162 (s143) без числа стояли 36 строк, сейчас две: хлорная кислота, Ox. Liq.
+ *
+ * Строка без класса опасности («EUH031: C ≥ 5 %») здесь пропускается нарочно: её
+ * читает `euhLimits.ts`.
  */
 export function sclFor(c: NormalizedComponent, classCode: string): SclSplit {
   const usable: SclEntry[] = [];
@@ -1197,6 +1200,6 @@ export const cutoffModule: ClassifierModule = {
       }, rules, registry));
     }
 
-    return { decisions, supplemental: merged };
+    return { decisions, supplemental: [...merged, ...acidGasStatements(input.components)] };
   },
 };

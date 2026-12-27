@@ -39,6 +39,12 @@ const cases = [
   ['classify_mixture', { ingredients: [
     { substance: '1310-73-2', percent: 1 }, { substance: 'water', percent: 99 }], ph: 13.5 },
     'NaOH 1 % at pH 13,5 — expect Skin Irrit. 2 by its own limit'],
+  // s143: EUH031 has a limit of its own in Annex VI and no hazard class, so it used to be lost.
+  ['classify_mixture', { ingredients: [{ substance: '7681-52-9', percent: 5 }, { substance: 'water', percent: 95 }] },
+    'sodium hypochlorite 5 %: EUH031 by its own limit', ['EUH031: Contact with acids', 'H314']],
+  // s143: the cautions of a class that was not assigned used to be lost: "no classes" without a word about the pH.
+  ['classify_mixture', { ingredients: [{ substance: '1310-73-2', percent: 0.4 }, { substance: 'water', percent: 99.6 }] },
+    'NaOH 0.4 % without a pH: the answer asks for it', ['Not assigned, with a caution:', 'its pH was not entered']],
   ['select_p_statements', { h_codes: ['H314', 'H318', 'H226'], signal_word: 'Danger', audience: 'professional' },
     'six statements for a corrosive flammable'],
   // s143: the ECHA scale had lost these cells, see SQL 161. The lines for the label start with «- ».
