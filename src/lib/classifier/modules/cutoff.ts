@@ -302,10 +302,10 @@ interface SclSplit {
  * ПУТИ. Соблазн сказать «у него есть свой предел, значит общий не наш» тут
  * опасен в одну сторону: молчаливое исключение занизило бы классификацию. Поэтому
  * такая строка даёт предупреждение, а компонент считается по общему пределу.
- * До SQL 162 (s143) без числа стояли 36 строк, сейчас две: хлорная кислота, Ox. Liq.
+ * Before SQL 162 (s143) 36 rows had no number, now two: perchloric acid, Ox. Liq.
  *
- * Строка без класса опасности («EUH031: C ≥ 5 %») здесь пропускается нарочно: её
- * читает `euhLimits.ts`.
+ * A row without a hazard class ("EUH031: C >= 5 %") is skipped here on purpose:
+ * `euhLimits.ts` reads it.
  */
 export function sclFor(c: NormalizedComponent, classCode: string): SclSplit {
   const usable: SclEntry[] = [];

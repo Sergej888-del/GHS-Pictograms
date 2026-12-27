@@ -1681,9 +1681,9 @@ const clean = of(run(mixture([hexane(5), water(95, true)], { viscosityMm2s40c: 1
 check('вещество без пары и без предела по классу в расчёт не попало',
   clean.status === 'not_classified' && clean.contributions.length === 0, `${clean.status} ${clean.contributions.length}`);
 
-/* ── 15. EUH031 и EUH032: предел без класса опасности (s143) ─────────────────
-   Строка «EUH031: C ≥ 5 %» класса не называет, поэтому `sclFor` её пропускал, и фраза
-   терялась. Пары и пределы списаны из базы. */
+/* ── 15. EUH031 and EUH032: a limit without a hazard class (s143) ─────────────
+   The row "EUH031: C >= 5 %" names no class, so `sclFor` skipped it and the statement
+   was lost. The pairs and the limits are copied from the database. */
 const bleach = (conc: number, concMax?: number): ComponentInput => ({
   id: 'naocl', source: 'annex6', indexNumber: '017-011-00-1', casPrimary: '7681-52-9', name: 'sodium hypochlorite', conc, concMax,
   classifications: [{ classCode: 'SKIN_CORR_IRRIT', categoryCode: '1B', hCode: 'H314', raw: 'Skin Corr. 1B' }],
@@ -1703,23 +1703,23 @@ const cyanide = (conc: number): ComponentInput => ({
 });
 const gas = (r: ClassifierResult) => r.supplemental.filter((s) => /EUH03[12]/.test(`${s.code} ${s.text}`));
 const b5 = gas(run(mixture([bleach(5), water(95, true)])));
-check('⭐⭐⭐ гипохлорит натрия 5 % → EUH031, цитата и ключ — строка Annex VI',
+check('sodium hypochlorite 5 % → EUH031, the quote and the key are the row of Annex VI',
   b5.length === 1 && b5[0]!.kind === 'EUH' && b5[0]!.code === 'EUH031' && b5[0]!.raw === 'EUH031: C ≥ 5 %' && b5[0]!.ruleKey === 'SCL:017-011-00-1:1'
     && b5[0]!.text.startsWith('Contact with acids liberates toxic gas.'), JSON.stringify(b5));
-check('4,9 % — ниже предела, фразы нет, и «решайте сами» тоже нет: правило есть и не выполнено',
+check('4.9 % is below the limit: no statement and no open question, because the rule exists and is not met',
   gas(run(mixture([bleach(4.9), water(95.1, true)]))).length === 0);
-check('диапазон 3–6 % считается по верхней границе → EUH031',
+check('a range of 3–6 % counts by its upper bound → EUH031',
   gas(run(mixture([bleach(3, 6), water(94, true)])))[0]?.code === 'EUH031');
 const mbs = gas(run(mixture([sulphite(30), water(70, true)])));
-check('⭐⭐ метабисульфит 30 %: фраза в Annex VI без предела → вопрос человеку, а не фраза и не молчание',
+check('metabisulphite 30 %: no limit in Annex VI → a question for the person, neither the statement nor silence',
   mbs.length === 1 && mbs[0]!.kind === 'NOTE' && mbs[0]!.code === null && mbs[0]!.text.includes('sodium metabisulphite 30 %') && !!mbs[0]!.raw, JSON.stringify(mbs));
-check('предел достигнут одним веществом → вопрос по второму уже не нужен',
+check('one ingredient reaches the limit → no open question about the other',
   gas(run(mixture([bleach(5), sulphite(10), water(85, true)]))).map((s) => s.code).join() === 'EUH031');
 const cn = run(mixture([cyanide(1), water(99, true)]));
-check('цианид кадмия 1 % → EUH032 (very toxic), и его класс по соседнему пределу цел',
+check('cadmium cyanide 1 % → EUH032 (very toxic), and its class from the next limit is intact',
   gas(cn).map((s) => s.code).join() === 'EUH032' && gas(cn)[0]!.ruleKey === 'SCL:048-004-00-1:2' && of(cn, 'STOT_RE')?.categoryCode === '2',
   JSON.stringify(gas(cn)));
-check('смесь без таких веществ: ни фразы, ни вопроса', gas(run(mixture([hexane(5), water(95, true)], { viscosityMm2s40c: 1.2 }))).length === 0);
+check('a mixture without such ingredients: neither the statement nor a question', gas(run(mixture([hexane(5), water(95, true)], { viscosityMm2s40c: 1.2 }))).length === 0);
 
 console.log(`\n${failed ? `✗ ПРОВАЛЕНО: ${failed} из ${total}` : `✓ каркас зелёный — ${total} проверок`}`);
 process.exit(failed ? 1 : 0);

@@ -1,15 +1,15 @@
 // src/lib/classifier/modules/euhLimits.ts
-// EUH031 и EUH032: газ при контакте с кислотами (Annex II 1.2.2 и 1.2.3), s143.
+// EUH031 and EUH032: gas in contact with acids (Annex II 1.2.2 and 1.2.3), s143.
 //
-// ⭐⭐⭐ ДВА РАЗНЫХ ОТВЕТА, И ИХ НЕЛЬЗЯ СМЕШИВАТЬ:
-//   • у четырёх записей Annex VI фраза стоит В КОЛОНКЕ ПРЕДЕЛОВ («EUH031: C ≥ 5 %» у гипохлорита
-//     натрия). Это готовое правило для смеси: предел достигнут, значит фраза идёт на этикетку;
-//   • у остальных (метабисульфит натрия, азид натрия, фосфиды) фраза стоит без предела. Для смеси
-//     CLP расчёта не даёт: Annex II спрашивает, выделяет ли газ САМА СМЕСЬ. Здесь движок фразу не
-//     ставит и не молчит, а говорит, что решать надо по химии или испытанием.
+// Two different answers that must not be mixed up:
+//   - four entries of Annex VI carry the statement in the column of LIMITS ("EUH031: C >= 5 %" of sodium hypochlorite). That is
+//     a ready rule for a mixture: the limit is reached, so the statement goes on the label;
+//   - the others (sodium metabisulphite, sodium azide, phosphides) carry it without a limit. CLP has no calculation for a mixture
+//     then: Annex II asks whether the MIXTURE gives off the gas. The engine does not print the statement and does not keep quiet
+//     either, it says that the chemistry or a test decides.
 //
-// До s143 строки «EUH031: C ≥ 5 %» терялись: `sclFor` ищет класс опасности, а у этой строки его нет.
-// ⛔ Чисел в файле нет, пределы приходят с компонентом. Строки для человека по-английски.
+// Before s143 the rows "EUH031: C >= 5 %" were lost: `sclFor` looks for a hazard class, and such a row has none.
+// No numbers in this file: the limits come with the ingredient.
 
 import type { NormalizedComponent, SclRow, Supplemental } from '../types.ts';
 

@@ -31,6 +31,10 @@
  *   по слову-маркеру (номер акта «2020/878», «1910.1200», страна, «working days», год). Они не гейтятся
  *   (PHASE_C_KINDS в GATED_KINDS: неподтверждённые не печатаются, как цены) — отчёт и карточка считают только confirmed.
  *
+ * ⚠⚠ s143, rule of Sergej: the script may CONFIRM a fact and may point to a page worth reading. It never takes a fact
+ *   away: «not found» means «this script did not see it» (text drawn by script, shop closed to robots, other words,
+ *   other page). Reading is done by a person or an agent on the whole site of the vendor, and only that unconfirms.
+ *
  * ⚠ Как читать «мёртвый». DNS-ошибка, отказ соединения, 404 и 410 — мёртвый адрес. 401/403/429 и
  * страница-заглушка Cloudflare — «закрыт от скриптов»: сайт жив, проверить его можно только глазами
  * в браузере. Мёртвый адрес записи → кандидат в `closed` (правило 5), решает человек, не скрипт.
@@ -131,7 +135,12 @@ function evidenceFound(f: Fact, text: string): boolean {
     const page = normWords(text)
     return f.evidence.split(' ||| ').every((part) => page.includes(normWords(part)))
   }
-  return phraseRe(f.evidence).test(text)
+  return phraseRe(plainQuotes(f.evidence)).test(plainQuotes(text))
+}
+
+/** s143: a page prints «agency’s» or «agency's», the seed keeps one of them; the kind of quotation mark proves nothing. */
+function plainQuotes(s: string): string {
+  return s.replace(/[‘’ʼ′]/g, "'").replace(/[“”„«»]/g, '"')
 }
 
 /**
@@ -300,7 +309,9 @@ async function main() {
   }
   console.log('Факты с evidence (найдено / всего):')
   for (const [k, v] of [...kinds].sort()) console.log(`  ${k.padEnd(16)} ${v.found} / ${v.total}`)
-  if (report.unconfirm.length) console.log(`⚠ Были подтверждены, а теперь не найдены: ${report.unconfirm.length} — цены/цитаты могли измениться`)
+  // s143 (Sergej's rule): this list is a reading list, never a reason to take a fact off a card. The script sees one page
+  // and only the same words; a fact loses its confirmation only after somebody has read the vendor's site.
+  if (report.unconfirm.length) console.log(`Подтверждённые факты, которых скрипт не увидел: ${report.unconfirm.length} — это список страниц для чтения, подтверждение по нему не снимается`)
   if (deadOwn.length) {
     console.log(`\n✗ Мёртвый адрес у живой записи (${deadOwn.length}) — кандидаты в closed, решает человек:`)
     for (const d of deadOwn) console.log(`  #${d.id} ${d.title} — ${d.url} (${d.error})`)
