@@ -71,7 +71,9 @@ export async function selectPStatements(env: Env, input: PInput): Promise<ToolAn
       return problem(`Nothing was selected. Annex IV has no statements under: ${unknown.map((p) => {
         const list = known(p.classCode);
         return `${p.classCode} ${p.categoryCode}${list ? ` (categories of this class: ${list})` : ' (unknown class code)'}`;
-      }).join('; ')}. The H codes of the product work as well: pass them under h_codes.`);
+      }).join('; ')}. The H codes of the product work as well: pass them under h_codes.${
+        // A guessed code (EYE_DAM_IRRIT) ends here with the right ones, not with a second guess.
+        unknown.some((p) => !known(p.classCode)) ? ` Class codes: ${[...new Set(data.hazardIndex.map((r) => r.classCode))].filter((c) => c !== 'ANY').sort().join(', ')}.` : ''}`);
     }
     const result = runEngine({
       pairs: pairs.length ? pairs : undefined,
@@ -108,7 +110,10 @@ function unitOf(u: PUnit) {
 
 function present(result: PrecedenceResult, input: PInput, counts: Record<string, number>, data: PrecedenceData): ToolAnswer {
   const selected = result.selected.map(unitOf);
-  const toSds = result.toSds.map((u) => ({ code: u.code, text: u.text, why: u.reasons.at(-1)?.text ?? null }));
+  // Parts of a combined statement are no statements of their own: P305 is printed inside P305+P351+P338. In the list they read as
+  // if half of the label had been thrown out.
+  const isPart = (u: PUnit) => u.verdict === 'absorbed' || (u.verdict === 'dropped' && u.reasons.some((r) => r.rule === 'no-echa-level'));
+  const toSds = result.toSds.filter((u) => !isPart(u)).map((u) => ({ code: u.code, text: u.text, why: u.reasons.at(-1)?.text ?? null }));
 
   // Everything the method could not settle by itself. An assistant that drops this hands the user a label it has not earned.
   const openQuestions = [
@@ -121,7 +126,7 @@ function present(result: PrecedenceResult, input: PInput, counts: Record<string,
   const diff = result.diff;
   const lines = [
     `Classification read: ${result.pairs.map((p) => `${p.classCode}${p.categoryCode ? ` ${p.categoryCode}` : ''}`).join('; ') || 'none'}.`,
-    `For the label, in the order the method ranks them (${result.limit} kept of ${result.units.length} candidates — ${result.limitReason}):`,
+    `For the label, in the order the method ranks them (${result.selected.length} kept of ${result.units.filter((u) => !isPart(u)).length} candidates, limit ${result.limit} — ${result.limitReason}):`,
     ...selected.map((u) => `- ${u.code} ${u.text ?? ''} [${u.type}${u.level ? `, ${u.level.replace('_', ' ')}` : ''}]`),
     toSds.length ? `Not on the label, into the safety data sheet instead (ECHA §7.2): ${toSds.map((u) => u.code).join(', ')}.` : '',
     openQuestions.length ? `Questions for the user, not decided here:\n${openQuestions.map((q) => `- ${q}`).join('\n')}` : '',

@@ -6734,16 +6734,39 @@ const CHECKS: Check[] = [
       detail.push(`сверено с базой: ${vsBase.map(([n, , w]) => `${n} ${w}`).join(' · ')}`)
 
       // ③ ⛔⛔ ДВА ПОЛЮСА ДЕФЕКТА SESSION 66 — счёт их не ловит.
-      // `P330` ECHA оценивает (у ACUTE_TOX_ORAL 4) — он ОБЯЗАН быть в списке,
-      // иначе движок снова выбросит «Rinse mouth» у категорий 1–3.
+      // `P330` ECHA оценивает — он ОБЯЗАН быть в списке, иначе движок снова
+      // выбросит «Rinse mouth» там, где у класса своего уровня нет.
       // `P301` ECHA не оценивает нигде — его в списке быть НЕ ДОЛЖНО, иначе
       // правило затупится и на этикетку пойдёт голая часть пары.
       const graded: string[] = Array.isArray(snap.gradedCodes) ? snap.gradedCodes : []
       if (!graded.includes('P330')) problems.push('P330 нет в gradedCodes — вернётся дефект session 66')
       if (graded.includes('P301')) problems.push('P301 попал в gradedCodes — правило «нет уровня нигде» затупилось')
       if (graded.includes('P330') && !graded.includes('P301')) {
-        detail.push('полюса на месте: P330 в списке (ECHA оценивает у ACUTE_TOX_ORAL 4), P301 вне списка (не оценивает нигде)')
+        detail.push('полюса на месте: P330 в списке (ECHA его оценивает), P301 вне списка (не оценивает нигде)')
       }
+
+      /**
+       * ③½ s143: POLES OF THE THREE LOSSES THAT A SECOND READING OF THE GUIDANCE FOUND (SQL 161). Counts cannot see them: a row
+       * stored for the label instead of the safety data sheet is still one row.
+       */
+      const scale = (cls: string, cat: string, code: string) => ((snap.echa ?? []) as any[][])
+        .filter((r) => r[0] === cls && r[1] === cat && r[2] === code).map((r) => `${r[4]}/${r[5]}/${r[6]}`)
+      const POLES: [string, string, string, string][] = [
+        ['SKIN_CORR_IRRIT', '1', 'P303+P361+P353', 'highly_recommended/label/both'],
+        ['SKIN_CORR_IRRIT', '1A', 'P303+P361+P353', 'highly_recommended/label/both'],
+        ['SKIN_CORR_IRRIT', '2', 'P302+P352', 'recommended/sds/both'],
+        ['ACUTE_TOX_ORAL', '1', 'P330', 'highly_recommended/label/general_public'],
+        ['FLAM_LIQ', '2', 'P501', 'mandatory/label/general_public'],
+        ['AEROSOL', '1', 'P211', 'mandatory/label/both'],
+        ['AEROSOL', '3', 'P410+P412', 'mandatory/label/both'],
+      ]
+      for (const [cls, cat, code, want] of POLES) {
+        if (!scale(cls, cat, code).includes(want)) problems.push(`${cls} ${cat} ${code}: ждём ${want}, в снимке ${scale(cls, cat, code).join(', ') || 'ничего'} — SQL 161 не применён?`)
+      }
+      const misplaced = ((snap.echa ?? []) as any[][]).filter((r) => r[5] === 'label' && /recommended for inclusion in/i.test(snap.conds?.[r[7]] ?? ''))
+      if (misplaced.length) problems.push(`${misplaced.length} строк ECHA «for inclusion in the safety data sheet» стоят на этикетку: ${misplaced.slice(0, 4).map((r) => `${r[0]} ${r[1]} ${r[2]}`).join(', ')}`)
+      if (!misplaced.length) detail.push(`полюса второго чтения методички на месте: ${POLES.length}`)
+
       const gradedWrong = graded.filter((c) => !gradedExpected.has(c))
       if (gradedWrong.length) problems.push(`в gradedCodes ${gradedWrong.length} кодов, которых база не даёт: ${gradedWrong.slice(0, 6).join(', ')}`)
 

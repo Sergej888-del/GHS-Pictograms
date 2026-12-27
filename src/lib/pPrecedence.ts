@@ -205,6 +205,9 @@ export type ProtocolLine = {
     | 'duplicate'       // та же фраза от нескольких опасностей
     | 'ladder'          // старшинство по срочности (P310 › P311 › P312 › P313)
     | 'sds-only'        // ECHA относит фразу к SDS, не к этикетке
+    | 'exceptional'     // s143: ECHA gives the level "only in exceptional cases" - a person has to confirm the case
+    | 'echa-unless'     // s143: ECHA gives the level "unless Pxxx is assigned", and Pxxx is there
+    | 'directive'       // s143: required by Directive 75/324/EEC on every aerosol dispenser
     | 'anchor-disposal' // закреп ст. 28(2)
     | 'level'           // ранг по шкале ECHA
     | 'coverage'        // сколько опасностей закрывает
@@ -235,6 +238,11 @@ export type PUnit = {
   levelConditional: { best: EchaLevel; worst: EchaLevel; conditions: string[] } | null;
   /** Какие опасности вещества эта единица закрывает. Ключ №4 ранжирования. */
   hazards: HazardPair[];
+  /**
+   * How many different hazards that is. NOT hazards.length: H314 without a sub-category is read as 1, 1A, 1B and 1C, and a
+   * statement of one corrosive product "covered 4 hazards" and outranked statements that cover two real ones (s143).
+   */
+  covers: number;
   /** Условия колонки 5 Annex IV, требующие ответа человека. */
   conditions: string[];
   /**
@@ -447,9 +455,8 @@ export function resolveHazardPairs(
   const ambiguity: { hCode: string; candidates: HazardPair[] }[] = [];
 
   const pSetOf = (p: HazardPair) =>
-    data.matrix
-      .filter((m) => m.classCode === p.classCode && norm(m.categoryCode) === norm(p.categoryCode))
-      .map((m) => m.pCode)
+    matrixRowsFor(p, data)
+      .map((m) => m.row.pCode)
       .sort()
       .join(',');
 
@@ -527,7 +534,7 @@ export function echaLevelFor(
   pair: HazardPair,
   audience: Audience,
   data: PrecedenceData,
-): { level: EchaLevel | null; conditional: PUnit['levelConditional']; sdsOnly: boolean; conditions: string[] } {
+): { level: EchaLevel | null; conditional: PUnit['levelConditional']; sdsOnly: boolean; conditions: string[]; rows: EchaRow[] } {
   const rows = data.echa.filter(
     (r) =>
       r.pCode === pCode &&
@@ -535,7 +542,7 @@ export function echaLevelFor(
       norm(r.categoryCode) === norm(pair.categoryCode) &&
       (r.audience === 'both' || r.audience === audience),
   );
-  if (!rows.length) return { level: null, conditional: null, sdsOnly: false, conditions: [] };
+  if (!rows.length) return { level: null, conditional: null, sdsOnly: false, conditions: [], rows: [] };
 
   const label = rows.filter((r) => r.scope === 'label');
   if (!label.length) {
@@ -544,6 +551,7 @@ export function echaLevelFor(
       conditional: null,
       sdsOnly: true,
       conditions: rows.map((r) => r.conditionText).filter(Boolean),
+      rows: [],
     };
   }
 
@@ -555,16 +563,18 @@ export function echaLevelFor(
   );
   const use = namesOurs.length ? namesOurs : notAboutSiblings.length ? notAboutSiblings : label;
 
-  const levels = [...new Set(use.map((r) => r.level))];
+  return { ...bestOf(use), sdsOnly: false, conditions: use.map((r) => r.conditionText).filter(Boolean), rows: use };
+}
+
+/** The highest level of a set of rows, and the span when the rows disagree. */
+function bestOf(rows: EchaRow[]): { level: EchaLevel | null; conditional: PUnit['levelConditional'] } {
+  if (!rows.length) return { level: null, conditional: null };
+  const levels = [...new Set(rows.map((r) => r.level))];
   const best = levels.reduce<EchaLevel>((a, b) => (levelWeight(b) > levelWeight(a) ? b : a), levels[0]);
   const worst = levels.reduce<EchaLevel>((a, b) => (levelWeight(b) < levelWeight(a) ? b : a), levels[0]);
-
   return {
     level: best,
-    conditional:
-      levels.length > 1 ? { best, worst, conditions: use.map((r) => r.conditionText).filter(Boolean) } : null,
-    sdsOnly: false,
-    conditions: use.map((r) => r.conditionText).filter(Boolean),
+    conditional: levels.length > 1 ? { best, worst, conditions: rows.map((r) => r.conditionText).filter(Boolean) } : null,
   };
 }
 
@@ -582,9 +592,12 @@ export function echaLevelFor(
  * Отсюда и лечение дефекта: пара атомарна, разорвать её нельзя в принципе, а
  * её компоненты из набора уходят — они уже напечатаны внутри пары.
  */
-function buildUnits(pairs: HazardPair[], audience: Audience, data: PrecedenceData): PUnit[] {
+function buildUnits(
+  pairs: HazardPair[], audience: Audience, data: PrecedenceData,
+): { units: PUnit[]; grades: Map<string, Grade[]> } {
   const comboByCode = new Map(data.combos.map((c) => [c.code, c.components.map(norm)]));
   const units = new Map<string, PUnit>();
+  const grades = new Map<string, Grade[]>();
 
   for (const pair of pairs) {
     // ⚠ Класс ANY — раздел Annex IV «Consumer products». Профессионалу он не
@@ -592,43 +605,37 @@ function buildUnits(pairs: HazardPair[], audience: Audience, data: PrecedenceDat
     // значит утверждать то, чего регламент не требует.
     if (pair.classCode === 'ANY' && audience !== 'general_public') continue;
 
-    const rows = data.matrix.filter(
-      (m) => m.classCode === pair.classCode && norm(m.categoryCode) === norm(pair.categoryCode),
-    );
-    for (const row of rows) {
+    for (const { row, readAs } of matrixRowsFor(pair, data)) {
       const code = norm(row.pCode);
       if (!code) continue;
+      const lv = echaLevelFor(code, pair, audience, data);
+      if (!grades.has(code)) grades.set(code, []);
+      grades.get(code)!.push({ pair, rows: lv.rows, sdsConditions: lv.sdsOnly ? lv.conditions : null });
+
       const existing = units.get(code);
       if (existing) {
         existing.hazards.push(pair);
-        // ⭐ Уровень от разных опасностей берём самый высокий — «the most
-        // stringent P-statement should be selected» (ECHA §7.2).
-        const lv = echaLevelFor(code, pair, audience, data);
-        if (levelWeight(lv.level) > levelWeight(existing.level)) {
-          existing.level = lv.level;
-          existing.levelConditional = lv.conditional;
-        }
         for (const c of lv.conditions) if (!existing.echaConditions.includes(c)) existing.echaConditions.push(c);
         if (row.conditionText && !existing.conditions.includes(row.conditionText)) {
           existing.conditions.push(row.conditionText);
         }
         existing.reasons.push({
           rule: 'duplicate',
-          text: `Also required by ${pair.classCode} ${pair.categoryCode || ''}`.trim(),
-          citation: 'CLP Annex IV, the precautionary matrix',
+          text: `Also required by ${pair.classCode} ${pair.categoryCode || ''}`.trim() + (readAs ? `. ${readAs.text}` : ''),
+          citation: readAs ? readAs.citation : 'CLP Annex IV, the precautionary matrix',
         });
         continue;
       }
 
-      const lv = echaLevelFor(code, pair, audience, data);
-      const unit: PUnit = {
+      units.set(code, {
         code,
         components: comboByCode.get(code) ?? [],
         type: norm(row.statementType) || 'other',
         text: data.text?.[code] ?? null,
-        level: lv.level,
-        levelConditional: lv.conditional,
+        level: null,
+        levelConditional: null,
         hazards: [pair],
+        covers: 0,
         conditions: row.conditionText ? [row.conditionText] : [],
         echaConditions: [...lv.conditions],
         verdict: 'selected',
@@ -638,32 +645,85 @@ function buildUnits(pairs: HazardPair[], audience: Audience, data: PrecedenceDat
             text:
               pair.classCode === 'ANY'
                 ? 'General section of Annex IV — applies because the product is supplied to the general public'
-                : `Required by ${pair.classCode} ${pair.categoryCode || ''}`.trim(),
-            citation: 'CLP Annex IV, chapeau: «All specific elements relating to particular hazard classes shall be used»',
+                : `Required by ${pair.classCode} ${pair.categoryCode || ''}`.trim() + (readAs ? `. ${readAs.text}` : ''),
+            citation: readAs
+              ? readAs.citation
+              : 'CLP Annex IV, chapeau: «All specific elements relating to particular hazard classes shall be used»',
           },
         ],
         rank: 0,
-      };
-      if (lv.sdsOnly) {
-        unit.verdict = 'sds-only';
-        unit.reasons.push({
-          rule: 'sds-only',
-          text: `ECHA places this statement in the safety data sheet rather than on the label: ${lv.conditions[0] ?? ''}`.trim(),
-          citation: 'ECHA Guidance on Labelling and Packaging v4.2, §7.3',
-        });
-      }
-      if (lv.conditional) {
-        unit.reasons.push({
-          rule: 'ambiguous-level',
-          text: `The level depends on a condition ECHA leaves to you — ${lv.conditional.best} or ${lv.conditional.worst}: ${lv.conditional.conditions.join(' | ')}`,
-          citation: 'ECHA Guidance v4.2, §7.3 — conditions for use',
-        });
-      }
-      units.set(code, unit);
+      });
     }
   }
 
-  return [...units.values()];
+  // The hazard behind a pair is its H statement: 1A, 1B and 1C are one hazard (H314), H335 and H336 are two, and H271 stays one
+  // although it is read both as a liquid and as a solid.
+  const hazardOf = (p: HazardPair) => {
+    const row = data.hazardIndex.find((r) => r.classCode === p.classCode && norm(r.categoryCode) === norm(p.categoryCode));
+    return row?.hCodes.length ? [...row.hCodes].sort().join(',') : key(p);
+  };
+  for (const u of units.values()) {
+    u.covers = new Set(u.hazards.map(hazardOf)).size;
+    const own = grades.get(u.code)!;
+    settleLevel(u, own.map((g) => g.rows));
+    /**
+     * ⛔ ORDER USED TO DECIDE THIS (s143). The verdict was taken from the FIRST hazard of the product: with H317 before H312
+     * "IF ON SKIN: Wash" went to the safety data sheet, with H312 before H317 it stayed. The statement leaves the label only
+     * when every hazard that carries it says so.
+     */
+    if (own.every((g) => g.sdsConditions)) {
+      u.verdict = 'sds-only';
+      u.reasons.push({
+        rule: 'sds-only',
+        text: `ECHA places this statement in the safety data sheet rather than on the label: ${own[0].sdsConditions?.[0] ?? ''}`.trim(),
+        citation: 'ECHA Guidance on Labelling and Packaging v4.2, §7.3',
+      });
+    }
+  }
+
+  return { units: [...units.values()], grades };
+}
+
+/** What §7.3 says about one statement for one hazard. Kept apart until the whole set is known: some levels depend on it. */
+type Grade = { pair: HazardPair; rows: EchaRow[]; sdsConditions: string[] | null };
+
+/** ⭐ «The most stringent P-statement should be selected» (ECHA §7.2): of several hazards the highest level counts. */
+function settleLevel(u: PUnit, perHazard: EchaRow[][]): void {
+  u.level = null;
+  u.levelConditional = null;
+  for (const rows of perHazard) {
+    const lv = bestOf(rows);
+    if (levelWeight(lv.level) <= levelWeight(u.level)) continue;
+    u.level = lv.level;
+    u.levelConditional = lv.conditional;
+  }
+}
+
+/**
+ * ⛔⛔ SKIN CORROSION, CATEGORY 1 WITHOUT A SUB-CATEGORY (s143). Annex I, Table 3.2.5 has one column for "Sub-Categories 1A/1B/1C
+ * and Category 1": the same statements for all four. Annex IV was not brought in line, sixteen of its rows still read
+ * "1A, 1B, 1C", P280 and P305+P351+P338 of the eyes among them. A mixture is often classified in Category 1 (the classifier of
+ * this site returns it when the parts are not split), and its label lost sixteen statements without a word.
+ */
+const ONE_COLUMN_IN_ANNEX_I: Record<string, { like: string; text: string; citation: string }> = {
+  'SKIN_CORR_IRRIT|1': {
+    like: '1A',
+    text: 'Annex I gives Category 1 and Sub-Categories 1A, 1B and 1C one and the same set of statements; Annex IV names only the sub-categories here',
+    citation: 'CLP Annex I, Table 3.2.5',
+  },
+};
+
+function matrixRowsFor(pair: HazardPair, data: PrecedenceData): { row: MatrixRow; readAs: { text: string; citation: string } | null }[] {
+  const of = (category: string) =>
+    data.matrix.filter((m) => m.classCode === pair.classCode && norm(m.categoryCode) === norm(category));
+  const own = of(pair.categoryCode);
+  const same = ONE_COLUMN_IN_ANNEX_I[key({ classCode: pair.classCode, categoryCode: norm(pair.categoryCode) })];
+  if (!same || !own.length) return own.map((row) => ({ row, readAs: null }));
+  const have = new Set(own.map((m) => norm(m.pCode)));
+  return [
+    ...own.map((row) => ({ row, readAs: null })),
+    ...of(same.like).filter((m) => !have.has(norm(m.pCode))).map((row) => ({ row, readAs: { text: same.text, citation: same.citation } })),
+  ];
 }
 
 /** Компоненты пар, попавшие в набор, поглощаются самой парой. */
@@ -720,6 +780,10 @@ function absorbComponents(units: PUnit[]): void {
  * категорий 1–3 — выходило, что при менее тяжёлом отравлении рот полоскать
  * надо, а при более тяжёлом нет.
  *
+ * ⚠⚠ s143: THE EXAMPLE ABOVE WAS OUR OWN LOSS, THE RULE IS RIGHT. ECHA does grade P330 for categories 1 to 3; the parser of
+ * session 63 lost the cell at a page break, and so did the next reader, who trusted the table. SQL 161 brought the cell back. A
+ * live example where the guidance really is silent: P233 of desensitised explosives, a class younger than version 4.2.
+ *
  * ⭐⭐ ЧТО ДЕЛАЕМ. Молчание методички — не разрешение не печатать то, чего
  * требует регламент. Методичка НИЖЕ регламента, а не выше. Фраза остаётся
  * кандидатом с уровнем `null`: в ранжировании она весит ноль и встаёт ниже всех
@@ -761,6 +825,17 @@ function dropUngradedComponents(units: PUnit[], data: PrecedenceData): void {
         rule: 'no-echa-level',
         text: 'Component of a combined statement: ECHA grades no level for it anywhere in §7.3 — only the assembled combination is printed on the label',
         citation: 'ECHA Guidance v4.2, §7.3 — the tables carry no block for this code at all',
+      });
+      continue;
+    }
+
+    // Graded for this very class, but for the other audience (P235 of self-heating substances: the general public only).
+    if (u.hazards.some((p) => data.echa.some((r) =>
+      norm(r.pCode) === u.code && r.classCode === p.classCode && norm(r.categoryCode) === norm(p.categoryCode)))) {
+      u.reasons.push({
+        rule: 'ungraded-here',
+        text: 'Annex IV requires this statement here. ECHA §7.3 grades it for this class, but only for the other audience, so it has no level for yours and ranks below every graded statement. Kept rather than dropped. Worth a look by hand.',
+        citation: 'CLP Annex IV, chapeau + ECHA Guidance v4.2, §7.3 (graded for the other audience only)',
       });
       continue;
     }
@@ -808,12 +883,17 @@ function dropUngradedComponents(units: PUnit[], data: PrecedenceData): void {
  * копия разошлась бы с базой молча — ровно тот дефект, что ловили в session 39
  * со списком кодов знаков.
  */
-function applyOmissionRules(units: PUnit[]): void {
+function applyOmissionRules(units: PUnit[], audience: Audience): Map<PUnit, string> {
   const alive = () => new Set(units.filter((u) => u.verdict === 'selected').map((u) => u.code));
+  /** Which statement made room for which. The limit may still push that other one off: see `restoreOmitted`. */
+  const madeRoomFor = new Map<PUnit, string>();
 
   for (const u of units) {
     if (u.verdict !== 'selected') continue;
     for (const cond of u.conditions) {
+      // «Consumer products – omit where P202 is used» speaks about consumer products only (s143). The engine used it for everybody:
+      // a carcinogen for professional users lost P201, which ECHA highly recommends for categories 1A and 1B.
+      if (/^\W*consumer products/i.test(cond) && audience !== 'general_public') continue;
       // «may be omitted if P234 is given on the label», «omit where P202 is used»,
       // «may be omitted when P333 + P313 is given on the label»
       const m = cond.match(/omit(?:ted)?\s+(?:if|when|where)\s+(P\d{3}(?:\s*\+\s*P\d{3})*)/i);
@@ -821,14 +901,29 @@ function applyOmissionRules(units: PUnit[]): void {
       const target = m[1].replace(/\s*\+\s*/g, '+').toUpperCase();
       if (!alive().has(target)) continue;
       u.verdict = 'omitted';
-      u.reasons.push({
-        rule: 'omit-if',
-        text: `Column 5 of Annex IV allows this to be omitted because ${target} is already on the label. A permission, not an obligation — you can put it back.`,
-        citation: 'CLP Annex IV, column 5 (as amended by ▼M12)',
-      });
+      madeRoomFor.set(u, target);
       break;
     }
   }
+  return madeRoomFor;
+}
+
+/**
+ * ⛔⛔ X MADE ROOM FOR Y, AND THEN Y FELL OFF ITSELF (s143). Column 5 lets a statement go «if Pxxx is given on the label», and the
+ * engine asked only whether Pxxx was a candidate. P201 of a carcinogen left because of P202, P202 is optional and ranks last, the
+ * limit pushed it off: the label had neither. So the permission is checked against the finished set. Returns true when a statement
+ * came back and the set has to be ranked again.
+ */
+function restoreOmitted(madeRoomFor: Map<PUnit, string>, selected: PUnit[]): boolean {
+  const onLabel = new Set(selected.map((u) => u.code));
+  let changed = false;
+  for (const [u, target] of [...madeRoomFor]) {
+    if (onLabel.has(target)) continue;
+    u.verdict = 'selected';
+    madeRoomFor.delete(u);
+    changed = true;
+  }
+  return changed;
 }
 
 /** Старшинство по срочности внутри одного пути воздействия. */
@@ -868,6 +963,77 @@ function applyMedicalLadder(units: PUnit[]): void {
     }
   }
 }
+
+/** «Highly recommended only in exceptional cases where specific treatment is known and required» — P320, P321, P284. */
+const EXCEPTIONAL = /\bin exceptional cases\b/i;
+/** «…, unless P280 has already been assigned», «…, unless P301+P330+P331 is assigned». */
+const UNLESS_ASSIGNED = /\bunless\s+(P\s*\d{3}(?:\s*\+\s*P\s*\d{3})*)\s+(?:has\s+already\s+been|is)\s+assigned/i;
+
+/**
+ * ⛔⛔ TWO CONDITIONS OF ECHA THAT THE ENGINE USED TO PRINT AND NOT APPLY (s143).
+ *
+ * ① «Only in exceptional cases where specific treatment is known.» P321 «Specific treatment (see … on this label)» carries the
+ *    level "highly recommended" under that condition in nine tables, and the engine took the level without the condition. On the
+ *    label of methanol for consumers P321 came third, P210 and P301+P310 fell off. The statement points at text that only the
+ *    supplier has. So it is never chosen by itself: it leaves the label with the reason, and a note says what to do.
+ * ② «Unless P280 has already been assigned.» With P280 on the label ECHA does not give P264 this level, and P264 took the place of
+ *    another statement. The level is withheld when the other statement stands in the set and ranks at least as high.
+ *
+ * ⚠ Per hazard, not per statement: P264 of H314 has the condition, P264 of H301 has none, and the second level holds.
+ */
+function applyEchaConditions(units: PUnit[], grades: Map<string, Grade[]>): void {
+  const live = units.filter((u) => u.verdict === 'selected');
+  const holderOf = (code: string) => live.find((u) => u.code === code || u.components.includes(code));
+
+  for (const u of live) {
+    const own = grades.get(u.code) ?? [];
+    const all = own.flatMap((g) => g.rows);
+    if (!all.length) continue;
+
+    const withheld = new Map<string, string>();
+    const keeps = (r: EchaRow): boolean => {
+      if (EXCEPTIONAL.test(r.conditionText)) return false;
+      const m = r.conditionText.match(UNLESS_ASSIGNED);
+      if (!m) return true;
+      const other = holderOf(m[1].replace(/\s+/g, '').toUpperCase());
+      if (!other || other === u || levelWeight(other.level) < levelWeight(r.level)) return true;
+      withheld.set(r.conditionText, other.code);
+      return false;
+    };
+    const kept = own.map((g) => g.rows.filter(keeps));
+
+    if (!kept.some((rows) => rows.length) && all.every((r) => EXCEPTIONAL.test(r.conditionText))) {
+      u.verdict = 'dropped';
+      u.reasons.push({
+        rule: 'exceptional',
+        text: `ECHA gives this statement for exceptional cases only: “${all[0].conditionText}”. The tool cannot know whether that is your case, so it leaves the statement off. Add it by hand, together with the text it refers to, when the case applies.`,
+        citation: 'ECHA Guidance v4.2, §7.3 — conditions for use',
+      });
+      continue;
+    }
+
+    settleLevel(u, kept);
+    for (const [condition, other] of withheld) {
+      u.reasons.push({
+        rule: 'echa-unless',
+        text: `“${condition}” — ${other} is in the set, so ECHA does not give this level here`,
+        citation: 'ECHA Guidance v4.2, §7.3 — conditions for use',
+      });
+    }
+    if (u.levelConditional) {
+      u.reasons.push({
+        rule: 'ambiguous-level',
+        text: `The level depends on a condition ECHA leaves to you — ${u.levelConditional.best} or ${u.levelConditional.worst}: ${u.levelConditional.conditions.join(' | ')}`,
+        citation: 'ECHA Guidance v4.2, §7.3 — conditions for use',
+      });
+    }
+  }
+}
+
+/** «Assigned in accordance with Directive 75/324/EEC» — the guidance gives no level there, because it is no recommendation. */
+const AEROSOL_DIRECTIVE = /75\/324\/EEC/;
+const byDirective = (u: PUnit) => u.echaConditions.some((c) => AEROSOL_DIRECTIVE.test(c));
+const DIRECTIVE_CITATION = 'Directive 75/324/EEC, Annex, point 2.2 (as amended by Directive (EU) 2016/2037), with CLP Annex I, Table 2.3.1';
 
 /**
  * ⭐⭐ «Highly recommended, IN COMBINATION WITH P303+P361+P353, P305+P351+P338
@@ -918,6 +1084,8 @@ function checkCompanions(selected: PUnit[]): void {
  *   ② уровень ECHA для этого класса и этой аудитории;
  *   ③ сколько разных опасностей закрывает единица (ст. 28(1) от обратного:
  *      фраза, закрывающая три класса, «unnecessary» не назовёшь);
+ *   ③½ (s143) a level without a condition before a level with a condition the tool cannot check («if specific extinguishing media
+ *      are required», «provided that medical advice indicates …»): a statement that applies for certain goes first;
  *   ④ тип раздела и код — только чтобы результат был воспроизводим.
  *
  * ⚠ Тип фразы из ключей УШЁЛ. В первой редакции замысла он был ключом №4, но
@@ -925,7 +1093,14 @@ function checkCompanions(selected: PUnit[]): void {
  */
 const TYPE_ORDER = ['general', 'prevention', 'response', 'storage', 'disposal'];
 
-function rankUnits(units: PUnit[], audience: Audience): void {
+/** A condition of ECHA that only the supplier can check. «Unless Pxxx is assigned» is not one: the engine has settled it. */
+const TO_CHECK = /\b(?:if|where|provided)\b/i;
+const hasOpenCondition = (u: PUnit, grades: Map<string, Grade[]>): boolean => {
+  const best = (grades.get(u.code) ?? []).flatMap((g) => g.rows).filter((r) => r.level === u.level && !EXCEPTIONAL.test(r.conditionText));
+  return best.length > 0 && best.every((r) => TO_CHECK.test(r.conditionText));
+};
+
+function rankUnits(units: PUnit[], audience: Audience, grades: Map<string, Grade[]>, explain: boolean): PUnit[] {
   const live = units.filter((u) => u.verdict === 'selected');
 
   /**
@@ -952,7 +1127,7 @@ function rankUnits(units: PUnit[], audience: Audience): void {
       .filter((u) => u.type === 'disposal')
       .sort((a, b) => levelWeight(b.level) - levelWeight(a.level) || a.code.localeCompare(b.code))[0];
     if (disposal) {
-      disposal.reasons.push({
+      if (explain) disposal.reasons.push({
         rule: 'anchor-disposal',
         text: 'Anchored by law: where the product is supplied to the general public, one disposal statement must appear on the label',
         citation: 'CLP Art. 28(2)',
@@ -962,7 +1137,12 @@ function rankUnits(units: PUnit[], audience: Audience): void {
 
     const p102 = live.find((u) => u.code === 'P102');
     if (p102) {
-      p102.reasons.push({
+      const aerosol = live.some(byDirective);
+      if (explain) p102.reasons.push(aerosol ? {
+        rule: 'directive',
+        text: 'Anchored by law: an aerosol dispenser that is a consumer product must bear P102',
+        citation: DIRECTIVE_CITATION,
+      } : {
         rule: 'anchor-disposal',
         text: '⚠ Anchored by OUR decision, not by the regulation. In Annex IV “Keep out of reach of children” carries a condition for use (“Consumer products”), not an obligation, and the general section has no ECHA importance scale at all — so without this anchor the statement drifted to the bottom of the list, behind storage advice. Market practice is the basis here, not the regulation. You can unpin it.',
         citation: 'CLP Annex IV, Part 1, general statements (condition for use: “Consumer products”)',
@@ -976,7 +1156,8 @@ function rankUnits(units: PUnit[], audience: Audience): void {
     pinOrder.has(u) ? 0 : 1,
     pinOrder.get(u) ?? 0,
     -levelWeight(u.level),
-    -u.hazards.length,
+    -u.covers,
+    hasOpenCondition(u, grades) ? 1 : 0,
     TYPE_ORDER.indexOf(u.type) < 0 ? TYPE_ORDER.length : TYPE_ORDER.indexOf(u.type),
     u.code,
   ];
@@ -993,14 +1174,24 @@ function rankUnits(units: PUnit[], audience: Audience): void {
 
   live.forEach((u, i) => {
     u.rank = i;
+    if (!explain) return;
+    if (byDirective(u)) {
+      u.reasons.push({
+        rule: 'directive',
+        text: 'Required on the label of an aerosol dispenser by a law of its own, not by the ECHA scale: it is not up for selection',
+        citation: DIRECTIVE_CITATION,
+      });
+      return;
+    }
     u.reasons.push({
       rule: 'level',
       text: u.level
-        ? `ECHA level: ${u.level}; covers ${u.hazards.length} of this product's hazards`
-        : `ECHA gives no level; covers ${u.hazards.length} of this product's hazards`,
+        ? `ECHA level: ${u.level}; covers ${u.covers} of this product's hazards`
+        : `ECHA gives no level here; covers ${u.covers} of this product's hazards`,
       citation: 'ECHA Guidance v4.2, §7.3 + CLP Art. 28(1)',
     });
   });
+  return live;
 }
 
 // ── Проход 0.5: послабления по объёму тары ──────────────────────────────────
@@ -1168,7 +1359,7 @@ export function selectPStatements(input: PrecedenceInput, data: PrecedenceData):
   );
   if (ungraded.length) {
     notes.push(
-      `${ungraded.map((p) => `${p.classCode} ${p.categoryCode}`.trim()).join(', ')} has no ECHA importance scale: guidance version 4.2 (March 2021) predates the class. For it the selection rests on Annex IV and Article 28 alone.`,
+      `${ungraded.map((p) => `${p.classCode} ${p.categoryCode}`.trim()).join(', ')} has no ECHA importance scale: guidance version 4.2 (March 2021) has no table for it. For it the selection rests on Annex IV and Article 28 alone.`,
     );
   }
   for (const a of resolved.ambiguity) {
@@ -1177,12 +1368,13 @@ export function selectPStatements(input: PrecedenceInput, data: PrecedenceData):
     );
   }
 
-  const units = buildUnits(resolved.pairs, input.audience, data);
+  const { units, grades } = buildUnits(resolved.pairs, input.audience, data);
   absorbComponents(units);
   dropUngradedComponents(units, data);
-  applyOmissionRules(units);
   applyMedicalLadder(units);
-  rankUnits(units, input.audience);
+  // ⚠ Before the omissions: a statement that comes back from there must already have its settled level.
+  applyEchaConditions(units, grades);
+  const madeRoomFor = applyOmissionRules(units, input.audience);
 
   const statutory = input.statutoryLimit ?? 6;
   const fit = input.fitCapacity ?? Infinity;
@@ -1192,7 +1384,16 @@ export function selectPStatements(input: PrecedenceInput, data: PrecedenceData):
       ? `Label size is the constraint: the measurement fits ${fit} statements, not ${statutory}. Measured on the tightest language on the label — Art. 17(2) requires the same information in every language.`
       : `Article 28(3) ceiling: no more than ${statutory} statements, “unless necessary to reflect the nature and the severity of the hazards”.`;
 
-  const live = units.filter((u) => u.verdict === 'selected').sort((a, b) => a.rank - b.rank);
+  // Each round puts at least one statement back, so the loop ends after as many rounds as there are omitted statements.
+  while (restoreOmitted(madeRoomFor, rankUnits(units, input.audience, grades, false).slice(0, limit)));
+  for (const [u, target] of madeRoomFor) {
+    u.reasons.push({
+      rule: 'omit-if',
+      text: `Column 5 of Annex IV allows this to be omitted because ${target} is already on the label. A permission, not an obligation — you can put it back.`,
+      citation: 'CLP Annex IV, column 5 (as amended by ▼M12)',
+    });
+  }
+  const live = rankUnits(units, input.audience, grades, true);
   const selected = live.slice(0, limit);
   for (const u of live.slice(limit)) {
     u.verdict = 'dropped';
@@ -1204,6 +1405,44 @@ export function selectPStatements(input: PrecedenceInput, data: PrecedenceData):
   }
 
   checkCompanions(selected);
+
+  /**
+   * What the ceiling pushed off (s143). Six is the ceiling of Article 28(3), and the same sentence allows more «unless necessary to
+   * reflect the nature and the severity of the hazards». A corrosive product for consumers has seven statements that ECHA highly
+   * recommends: which of them stay is then decided by the order of the codes. The user has to see that, and a consumer gets no
+   * safety data sheet to read the rest in.
+   */
+  const strongLeftOut = live.slice(limit).filter((u) => levelWeight(u.level) >= LEVEL_WEIGHT.highly_recommended);
+  if (strongLeftOut.length) {
+    notes.push(
+      `The limit of ${limit} left out statements that ECHA highly recommends: ${strongLeftOut.map((u) => u.code).join(', ')}. ` +
+      `Article 28(3) allows more than six where the nature and the severity of the hazards call for it, and the supplier decides that. ` +
+      (input.audience === 'general_public' ? 'Consumers do not receive a safety data sheet: what is not on the label does not reach them.' : ''),
+    );
+  }
+  const directive = units.filter((u) => u.verdict !== 'absorbed' && byDirective(u));
+  if (directive.length) {
+    notes.push(
+      `Aerosol: ${directive.map((u) => u.code).join(', ')}${input.audience === 'general_public' ? ' and P102' : ''} are required by Directive 75/324/EEC on every such dispenser, so they come before everything that ECHA recommends. ` +
+      `They take ${selected.filter((u) => u.reasons.some((r) => r.rule === 'directive')).length} of the ${limit} places. Check the statements for the contents of the can by hand.`,
+    );
+  }
+  const exceptional = units.filter((u) => u.reasons.some((r) => r.rule === 'exceptional'));
+  if (exceptional.length) {
+    notes.push(
+      `Left off on purpose: ${exceptional.map((u) => u.code).join(', ')}. ECHA gives ${exceptional.length > 1 ? 'them' : 'it'} for exceptional cases only, and the tool cannot know whether yours is one. ` +
+      `When it is, add the statement together with the text it refers to.`,
+    );
+  }
+  // Free places, and statements of Annex IV that ECHA sends to the safety data sheet: a choice of the supplier, not a rule.
+  const free = limit - selected.length;
+  const sdsOnly = units.filter((u) => u.verdict === 'sds-only')
+    .sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || a.code.localeCompare(b.code));
+  if (free > 0 && sdsOnly.length) {
+    notes.push(
+      `There is room for ${free} more. Annex IV also gives these hazards ${sdsOnly.map((u) => u.code).join(', ')}; for ${input.audience === 'professional' ? 'professional users' : 'this audience'} ECHA recommends the safety data sheet for ${sdsOnly.length > 1 ? 'them' : 'it'}. That is guidance, not a prohibition: you can print ${sdsOnly.length > 1 ? 'them' : 'it'} on the label.`,
+    );
+  }
 
   /**
    * ⚠⚠ ЧЕСТНАЯ ОГОВОРКА, А НЕ КОСМЕТИКА. Ранжирование стоит на шкале ECHA, а у

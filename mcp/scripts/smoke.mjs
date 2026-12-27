@@ -30,6 +30,7 @@ async function rpc(method, params) {
 /** How many lines of an answer to print. The classification needs enough of them to show the hazard classes themselves. */
 const LINES = { classify_mixture: 14, select_p_statements: 10 };
 
+/** The fourth element of a case: what the text of the answer must contain, and with a leading «!» must not. */
 const cases = [
   ['tools/list', null, null],
   ['find_substance', { query: '67-56-1' }, 'methanol by CAS'],
@@ -40,6 +41,13 @@ const cases = [
     'NaOH 1 % at pH 13,5 — expect Skin Irrit. 2 by its own limit'],
   ['select_p_statements', { h_codes: ['H314', 'H318', 'H226'], signal_word: 'Danger', audience: 'professional' },
     'six statements for a corrosive flammable'],
+  // s143: the ECHA scale had lost these cells, see SQL 161. The lines for the label start with «- ».
+  ['select_p_statements', { h_codes: ['H314'], signal_word: 'Danger', audience: 'professional' },
+    'corrosive to the skin', ['- P303+P361+P353 ', '- P305+P351+P338 ', '- P280 ', '!- P321 Spec']],
+  ['select_p_statements', { h_codes: ['H222', 'H229', 'H319'], signal_word: 'Danger', audience: 'general_public' },
+    'aerosol: required by Directive 75/324/EEC', ['- P210 ', '- P211 ', '- P251 ', '- P410+P412 ', '- P102 ']],
+  ['select_p_statements', { classification: [{ hazard_class: 'SKIN_CORR_IRRIT', category: '1' }] },
+    'skin corrosion 1 without a sub-category, as classify_mixture returns it', ['- P280 ', '- P303+P361+P353 ', '- P305+P351+P338 ']],
   // Eye irritation is 2A in one table of the site and 2 in the other: this pair once came back without a single statement.
   ['select_p_statements', { classification: [{ hazard_class: 'EYE_DAMAGE_IRRIT', category: '2A' }] },
     'eye irritation as a class — expect P280, P337+P313, P264'],
@@ -50,7 +58,7 @@ const cases = [
 ];
 
 let failed = 0;
-for (const [name, args, note] of cases) {
+for (const [name, args, note, want = []] of cases) {
   const started = Date.now();
   try {
     if (name === 'tools/list') {
@@ -66,6 +74,8 @@ for (const [name, args, note] of cases) {
     const head = text.split('\n').slice(0, LINES[name] ?? 3).join('\n    ');
     console.log(`${r.isError ? '✗' : '✓'} ${name} — ${note} (${Date.now() - started} ms)\n    ${head}\n`);
     if (r.isError) failed++;
+    const missed = want.filter((w) => (w.startsWith('!') ? text.includes(w.slice(1)) : !text.includes(w)));
+    if (missed.length) { failed++; console.log(`✗ ${name} — ${note}: not as expected: ${missed.join(' | ')}\n`); }
   } catch (err) {
     failed++;
     console.log(`✗ ${name} — ${err instanceof Error ? err.message : String(err)}\n`);

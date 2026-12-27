@@ -21,8 +21,10 @@ import type { PrecedenceData } from './pPrecedence'
  * которого движок отказывается работать, — и без смены адреса такой посетитель
  * увидел бы сломанный инструмент до конца суток. Метку менять при КАЖДОМ
  * изменении состава снимка.
+ *
+ * v=3 (s143): the ECHA scale was read a second time, SQL 161 corrected 55 cells.
  */
-export const P_PRECEDENCE_URL = '/data/p-precedence.json?v=2'
+export const P_PRECEDENCE_URL = '/data/p-precedence.json?v=3'
 
 export type Snapshot = {
   counts: Record<string, number>

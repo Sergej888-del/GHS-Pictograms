@@ -82,32 +82,22 @@ check('P312 снят лестницей срочности в пользу P311'
   JSON.stringify(a.units.find((u) => u.code === 'P312')?.verdict));
 check('класса ANY у профессионала нет', !a.units.some((u) => u.code === 'P102'));
 
-// ── 1b. ⛔⛔ ДЕФЕКТ SESSION 66: P330 у ACUTE_TOX_ORAL 3 ──────────────────────
-// Annex I, таблица 3.1.1, Precautionary Statement Response (oral):
-//   кат. 1 · 2 · 3 → P301 + P310, P321, P330
-//   кат. 4        → P301 + P312, P330
-// Фраза положена ВСЕМ четырём категориям. ECHA §7.3 оценивает её только у
-// категории 4 — и правило «компонент без уровня ECHA не кандидат» выбрасывало её
-// у категорий 1–3. Выходило, что при менее тяжёлом отравлении рот полоскать
-// надо, а при более тяжёлом нет. Замер: 481 вещество в базе, 443 из них на P330.
-//
-// ⚠ Эти пять проверок ПАДАЮТ на коде session 65 — прогнано.
+// ── 1b. ⛔⛔ THE GUIDANCE IS SILENT ABOUT A CLASS ────────────────────────────
+// Session 66 found that "no level for this class" was read as "no level anywhere" and the statement left the label. Its example
+// was P330 of acute oral toxicity 1-3. In s143 a second reading of the guidance showed that ECHA does grade P330 there: the
+// parser had lost the cell. The rule stays, the example is now a class that is younger than the guidance.
 const p330 = a.units.find((u) => u.code === 'P330');
-check('P330 НЕ выброшен как «нет уровня у ECHA» (дефект session 66)',
-  !p330?.reasons.some((r) => r.rule === 'no-echa-level'),
-  JSON.stringify(p330?.reasons.map((r) => r.rule)));
-check('P330 остался кандидатом: вердикт не dropped по причине уровня',
-  p330?.verdict === 'selected' || p330?.reasons[p330.reasons.length - 1]?.rule === 'limit',
-  `${p330?.verdict} / ${p330?.reasons[p330.reasons.length - 1]?.rule}`);
-check('у P330 стоит причина ungraded-here',
-  !!p330?.reasons.some((r) => r.rule === 'ungraded-here'),
-  JSON.stringify(p330?.reasons.map((r) => r.rule)));
-const p330why = p330?.reasons.find((r) => r.rule === 'ungraded-here')?.text ?? '';
-check('в протоколе сказано, что молчание методички — не разрешение не печатать',
-  /Annex IV requires/.test(p330why) && /not permission/i.test(p330why), p330why.slice(0, 110));
-check('оговорка про ungraded-here попала в notes',
-  a.notes.some((n) => /ungraded by ECHA for this hazard class/.test(n)),
-  JSON.stringify(a.notes));
+check('P330 of ACUTE_TOX_ORAL 3 has its ECHA level: optional for professionals (s143)', p330?.level === 'optional', String(p330?.level));
+const silent = selectPStatements({ pairs: [{ classCode: 'DESENS_EXPLOSIVE', categoryCode: '1' }], audience: 'professional' }, data);
+const p233 = silent.units.find((u) => u.code === 'P233');
+check('P233 of a desensitised explosive is not dropped as "no level anywhere"',
+  !p233?.reasons.some((r) => r.rule === 'no-echa-level') && !!p233?.reasons.some((r) => r.rule === 'ungraded-here'),
+  JSON.stringify(p233?.reasons.map((r) => r.rule)));
+const p233why = p233?.reasons.find((r) => r.rule === 'ungraded-here')?.text ?? '';
+check('the protocol says that silence of the guidance is no permission to leave the statement out',
+  /Annex IV requires/.test(p233why) && /not permission/i.test(p233why), p233why.slice(0, 110));
+check('the note about ungraded statements is there',
+  silent.notes.some((n) => /ungraded by ECHA for this hazard class/.test(n)), JSON.stringify(silent.notes));
 
 // ⭐⭐ И ОБРАТНАЯ СТОРОНА: правило не должно затупиться. Кодов, которым ECHA не
 // даёт уровня НИГДЕ, — 38 (P301, P304, P313, P351…). Они по-прежнему уходят.
@@ -151,12 +141,10 @@ check('и сказано, что закреп можно снять',
 check('протокол на английском: кириллицы в reasons нет',
   !b.units.some((u) => u.reasons.some((r) => /[\u0410-\u044f\u0401\u0451]/.test(r.text + r.citation))),
   b.units.flatMap((u) => u.reasons).find((r) => /[\u0410-\u044f]/.test(r.text + r.citation))?.text?.slice(0, 90) ?? '');
-check('P103 снят колонкой 5, потому что есть P202',
-  b.units.find((u) => u.code === 'P103')?.verdict === 'omitted',
-  b.units.find((u) => u.code === 'P103')?.verdict);
-check('P201 снят колонкой 5 по той же причине',
-  b.units.find((u) => u.code === 'P201')?.verdict === 'omitted',
-  b.units.find((u) => u.code === 'P201')?.verdict);
+// s143: column 5 lets P201 and P103 go "where P202 is used". Here the limit pushes P202 off, so they must not go because of it.
+check('P202 is not on this label, so P201 and P103 are not omitted in its favour',
+  !b.selected.some((u) => u.code === 'P202') && !['P103', 'P201'].some((c) => b.units.find((u) => u.code === c)?.verdict === 'omitted'),
+  ['P103', 'P201', 'P202'].map((c) => `${c} ${b.units.find((u) => u.code === c)?.verdict}`).join(', '));
 check('послабление §1.5.2.1.2 найдено для AQUATIC_CHRONIC 3',
   b.derogations.some((d) => d.allows === 'p-only' && d.classes.some((c) => c.classCode === 'AQUATIC_CHRONIC')));
 
@@ -170,7 +158,7 @@ console.log('проверки:');
 check('лимит 4, а не 6', c.limit === 4, String(c.limit));
 check('выбрано 4', c.selected.length === 4, String(c.selected.length));
 check('H314 неоднозначен, но предупреждения нет — наборы фраз совпадают',
-  c.ambiguity.length === 0 && c.pairs.length === 3, JSON.stringify(c.ambiguity));
+  c.ambiguity.length === 0 && c.pairs.length === 4, JSON.stringify(c.ambiguity));
 check('P310 не остался голым: он компонент? нет — но у него есть уровень',
   c.units.find((u) => u.code === 'P310')?.level === 'highly_recommended');
 check('P301, P330, P331 поглощены парой P301+P330+P331',
@@ -189,4 +177,63 @@ console.log('   у них, но не у нас:', d.diff?.onlyTheirs.join(', '))
 console.log('   совпало:', d.diff?.both.join(', '));
 check('диф посчитан', !!d.diff && d.diff.both.length > 0);
 
+// ── 5. s143: what a second reading of the guidance and of Annex I brought up ─
+console.log('\n━━ s143');
+type Audience = 'professional' | 'general_public';
+const run = (hCodes: string[], audience: Audience, signalWord = 'Danger', extra = {}) => selectPStatements({ hCodes, signalWord, audience, ...extra }, data);
+const codes = (r: ReturnType<typeof selectPStatements>) => r.selected.map((u) => u.code);
+const has = (r: ReturnType<typeof selectPStatements>, ...want: string[]) => want.every((w) => codes(r).includes(w));
+const unit = (r: ReturnType<typeof selectPStatements>, code: string) => r.units.find((u) => u.code === code);
+
+const irritant = run(['H315', 'H319'], 'professional', 'Warning');
+check('H315 + H319, professional: the statements for the label are those ECHA grades for the label',
+  codes(irritant).sort().join(' ') === 'P264 P280 P332+P313 P337+P313 P362+P364', codes(irritant).join(' '));
+check('P302+P352 and P305+P351+P338 go to the safety data sheet together, not one of them',
+  ['P302+P352', 'P305+P351+P338'].every((c) => unit(irritant, c)?.verdict === 'sds-only'), `${unit(irritant, 'P302+P352')?.verdict} ${unit(irritant, 'P305+P351+P338')?.verdict}`);
+check('and a note says that there is room for them on the label', irritant.notes.some((n) => /room for 1 more/.test(n) && /P305\+P351\+P338/.test(n)), JSON.stringify(irritant.notes));
+check('H315 + H319, consumer: both rinses are on the label', has(run(['H315', 'H319'], 'general_public', 'Warning'), 'P302+P352', 'P305+P351+P338'));
+
+for (const h of [['H314'], ['H314', 'H318']]) for (const who of ['professional', 'general_public'] as const) {
+  const r = run(h, who);
+  check(`${h.join(' + ')}, ${who}: the rinse of the eyes is on the label, the rinse of the skin too or named in a note`,
+    has(r, 'P305+P351+P338') && (has(r, 'P303+P361+P353') || r.notes.some((n) => /ECHA highly recommends/.test(n) && n.includes('P303+P361+P353'))), codes(r).join(' '));
+}
+const plain = selectPStatements({ pairs: [{ classCode: 'SKIN_CORR_IRRIT', categoryCode: '1' }], audience: 'professional' }, data);
+const sub = selectPStatements({ pairs: [{ classCode: 'SKIN_CORR_IRRIT', categoryCode: '1B' }], audience: 'professional' }, data);
+check('skin corrosion 1 without a sub-category gets the set of 1B (Annex I, Table 3.2.5)', codes(plain).join() === codes(sub).join() && has(plain, 'P280', 'P305+P351+P338'), codes(plain).join(' '));
+check('and the borrowed rows name Table 3.2.5 as their source', !!unit(plain, 'P280')?.reasons.some((r) => /Table 3\.2\.5/.test(r.citation)));
+
+const methanol = ['H225', 'H301', 'H311', 'H331', 'H370'];
+for (const who of ['professional', 'general_public'] as const) {
+  const r = run(methanol, who);
+  check(`methanol, ${who}: P321 is not chosen by the tool, and a note says so`, unit(r, 'P321')?.verdict === 'dropped' && r.notes.some((n) => /Left off on purpose: P321/.test(n)), String(unit(r, 'P321')?.verdict));
+  check(`methanol, ${who}: P210 is on the label`, has(r, 'P210'), codes(r).join(' '));
+}
+check('methanol, professional: P301+P310 is on the label', has(run(methanol, 'professional'), 'P301+P310'));
+
+const spray = ['H222', 'H229', 'H315', 'H319', 'H336', 'H411'].slice(0, 4);
+for (const who of ['professional', 'general_public'] as const) {
+  const r = run(spray, who);
+  check(`aerosol, ${who}: the four statements of Directive 75/324/EEC are on the label`, has(r, 'P210', 'P211', 'P251', 'P410+P412'), codes(r).join(' '));
+}
+check('aerosol for consumers: P102 rests on the Directive, not on our decision', !!unit(run(spray, 'general_public'), 'P102')?.reasons.some((r) => r.rule === 'directive'));
+check('aerosol 3 does not carry P211', !unit(run(['H229'], 'professional', 'Warning'), 'P211'));
+
+const withGloves = run(['H314'], 'professional');
+check('"unless P280 has already been assigned": P264 does not get the level beside P280', unit(withGloves, 'P264')?.level === null && !!unit(withGloves, 'P264')?.reasons.some((r) => r.rule === 'echa-unless'), String(unit(withGloves, 'P264')?.level));
+check('but P264 of H301 has no such condition and keeps its level beside P280', unit(run(['H314', 'H301'], 'professional'), 'P264')?.level === 'recommended');
+
+const carcinogen = run(['H350'], 'professional');
+check('H350, professional: P201 is on the label (the omission in column 5 is for consumer products)', has(carcinogen, 'P201') && unit(carcinogen, 'P201')?.level === 'highly_recommended', codes(carcinogen).join(' '));
+check('H351, consumer: P308+P313 is "recommended", not "highly recommended"', unit(run(['H351'], 'general_public', 'Warning'), 'P308+P313')?.level === 'recommended');
+
+const one = run(['H317', 'H312'], 'general_public', 'Warning');
+const two = run(['H312', 'H317'], 'general_public', 'Warning');
+const pro1 = run(['H317', 'H312'], 'professional', 'Warning');
+const pro2 = run(['H312', 'H317'], 'professional', 'Warning');
+check('the order of the H codes changes nothing', codes(one).join() === codes(two).join() && codes(pro1).join() === codes(pro2).join() && unit(pro1, 'P302+P352')?.verdict === unit(pro2, 'P302+P352')?.verdict, `${codes(pro1).join(' ')} / ${codes(pro2).join(' ')}`);
+check('H314 read as 1, 1A, 1B and 1C is one hazard', unit(withGloves, 'P280')?.covers === 1, String(unit(withGloves, 'P280')?.covers));
+check('H271 read as a liquid and as a solid is one hazard', unit(run(['H271'], 'professional'), 'P210')?.covers === 1, String(unit(run(['H271'], 'professional'), 'P210')?.covers));
+
 console.log(failed ? `\n⛔ провалено проверок: ${failed}` : '\n✅ все проверки прошли');
+if (failed) process.exitCode = 1;

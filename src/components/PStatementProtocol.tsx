@@ -45,6 +45,9 @@ const RULE_TITLE: Record<ProtocolLine['rule'], string> = {
   'duplicate': 'Required by more than one hazard',
   'ladder': 'Superseded by a more urgent statement',
   'sds-only': 'Safety data sheet, not the label',
+  'exceptional': 'Exceptional cases only',
+  'echa-unless': 'Another statement takes its place',
+  'directive': 'Required by the Aerosol Directive',
   'anchor-disposal': 'Pinned to the top',
   'level': 'Ranking',
   'coverage': 'Hazard coverage',
@@ -115,9 +118,9 @@ function UnitRow({ unit, index, open, onToggle }: {
         </code>
         <LevelBadge unit={unit} />
         <span className="text-[11px] uppercase tracking-wide text-slate-400">{unit.type}</span>
-        {unit.hazards.length > 0 && (
+        {unit.covers > 0 && (
           <span className="text-[11px] text-slate-400">
-            covers {unit.hazards.length} hazard{unit.hazards.length === 1 ? '' : 's'}
+            covers {unit.covers} hazard{unit.covers === 1 ? '' : 's'}
           </span>
         )}
         <button
