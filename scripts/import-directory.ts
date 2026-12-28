@@ -111,6 +111,12 @@ if (vocabBad.length) die(`facts outside vocabulary ${VOCAB_VERSION}:\n  ${vocabB
 const INTERNAL_MARKS = /(\bsession\b|\bs[0-9]{2,3}\b|\bTODO\b|to-verify|verify URL)/i
 const marked = facts.filter((f) => INTERNAL_MARKS.test(`${f.value ?? ''} ${f.detail ?? ''}`))
 if (marked.length) die(`internal marks in value or detail (the word «session», sNN, TODO, to-verify, verify URL) - reword: ${marked.slice(0, 12).map((f) => `#${f.id}`).join(', ')}`)
+// s145: the card prints ONE market line (DirectoryCard: gated('market')[0]) and check:dist asks for every confirmed market fact
+// on the page, so an entry holds one market fact. A wider statement of the vendor replaces the fact, it is not a second one.
+const marketCount = new Map<number, number>()
+for (const f of facts) if (f.kind === 'market' && (f.status ?? 'yes') === 'yes') marketCount.set(f.entry_id as number, (marketCount.get(f.entry_id as number) ?? 0) + 1)
+const manyMarkets = [...marketCount].filter(([, n]) => n > 1).map(([id]) => id)
+if (manyMarkets.length) die(`more than one market fact in an entry (the card prints one): entries ${manyMarkets.slice(0, 12).join(', ')}`)
 const legalKinds = resp.filter((f) => ['terms', 'legal_notice', 'policy'].includes(String(f.source_kind))).length
 console.log(`  цитат об ответственности ${resp.length}: из юридических документов ${legalKinds}, не печатаются ${resp.length - legalKinds}`)
 
