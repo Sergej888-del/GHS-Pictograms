@@ -527,6 +527,9 @@ export function printable(
   if (UNPRINTED_KINDS.includes(f.kind)) return false
   // v2.2: nor do codes collected for the report only (sectors of the user side, sector services, sector acts)
   if (codeUnprinted(f)) return false
+  // s145 (Sergej, 2026-12-28): a fact that a reading of the vendor's site took the confirmation from (confirmed = false)
+  // prints for no kind, gated or not. The fact stays in the table and in the history; facts an owner gave are not touched.
+  if (f.confirmed === false && f.provided_by !== 'owner') return false
   if (!GATED_KINDS.includes(f.kind)) return true
   // s96: цену, которую назвал сам владелец, печатаем и до подтверждения — это его цифра о себе, с подписью
   // «stated by the vendor» (ownerStated). Цитата об ответственности — без исключений: оба гейта.

@@ -27,6 +27,10 @@
  *   `select * from directory_snapshot('<дата проверки>');` — подтверждения и снятия попадают в историю
  *   каталога (directory_fact_history; 103-directory-numbers-history.sql). Без неё история узнает о
  *   проверке только при следующей заливке, и дата сдвинется.
+ * ⚠ s145 (rule of Sergej, 2026-12-28): earlier checks stay for history and analysis. The SQL of every reading also writes
+ *   its pass into directory_fact_checks (165b-directory-fact-checks.sql): one row per fact read, the fact as the pass left
+ *   it and the verdict (same / changed / gone / cannot_tell). The insert goes after the confirmations; rows are only added.
+ *   Pattern: scripts/sql/166b-directory-fact-checks-2026-12-28.sql.
  * ⚠ s104: виды regulation / market / turnaround / founded / hosting / format проверяются как «прочие» —
  *   по слову-маркеру (номер акта «2020/878», «1910.1200», страна, «working days», год). Они не гейтятся
  *   (PHASE_C_KINDS в GATED_KINDS: неподтверждённые не печатаются, как цены) — отчёт и карточка считают только confirmed.
