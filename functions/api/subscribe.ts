@@ -11,10 +11,10 @@ interface Env {
 // The only secret is BREVO_API_KEY, injected via Cloudflare env (same key used by leads.ts).
 const NEWSLETTER_LIST_ID = 6 // Brevo list "GHS Compliance Updates" — CONFIRMED subscribers land here
 // s114 (2026-10-19): sign-up for the full GHS Compliance Market Report (/reports/ai-gap-preview/).
-// ⚠ Until Sergej creates the Brevo list "GHS Compliance Market Report" and its id replaces the 6 below, report sign-ups
-//   land in the newsletter list (they agreed to newsletter updates too in the consent text) and are told apart by the
-//   GA4 event source "market_report_preview".
-const REPORT_LIST_ID = 6
+// s145 (2026-12-28): Brevo list "GHS Compliance Market Report", created by Sergej this day. Report sign-ups land there
+//   after the confirmation click and nowhere else; until this day they went to the newsletter list (id 6) and were told
+//   apart only by the GA4 event source "market_report_preview".
+const REPORT_LIST_ID = 8
 const LISTS: Record<string, number> = { newsletter: NEWSLETTER_LIST_ID, report: REPORT_LIST_ID }
 const DOI_TEMPLATE_ID = 3 // Brevo template "DOI Confirmation" (HTML, tagged "optin", Active)
 const REDIRECT_URL = 'https://ghspictograms.com/subscribed/' // where Brevo redirects after confirm
