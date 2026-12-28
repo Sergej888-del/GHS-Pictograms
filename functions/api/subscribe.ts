@@ -20,9 +20,9 @@ const DOI_TEMPLATE_ID = 3 // Brevo template "DOI Confirmation" (HTML, tagged "op
 const REDIRECT_URL = 'https://ghspictograms.com/subscribed/' // where Brevo redirects after confirm
 // s145: each list has its own letter and its own page after the confirmation click. The report page is the same file with
 // ?list=report (src/pages/subscribed.astro): it speaks about the report and offers no deadline calendar.
-// ⚠ The report still uses the newsletter letter (template 3) until Sergej creates a template of its own in Brevo, tagged
-//   "optin", with the {{ doubleoptin }} button; its id then replaces REPORT_DOI_TEMPLATE_ID.
-const REPORT_DOI_TEMPLATE_ID = DOI_TEMPLATE_ID
+// The report has its own letter: Brevo template 5 "DOI Confirmation — Market Report" (HTML, tagged "optin", Active,
+// created by Sergej on 2026-12-28 from template 3; same {{ doubleoptin }} button, text about the report).
+const REPORT_DOI_TEMPLATE_ID = 5
 const FLOWS: Record<number, { templateId: number; redirectionUrl: string }> = {
   [NEWSLETTER_LIST_ID]: { templateId: DOI_TEMPLATE_ID, redirectionUrl: REDIRECT_URL },
   [REPORT_LIST_ID]: { templateId: REPORT_DOI_TEMPLATE_ID, redirectionUrl: `${REDIRECT_URL}?list=report` },
