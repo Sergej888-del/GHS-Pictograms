@@ -105,6 +105,12 @@ const privateHere = facts.filter((f) => PRIVATE_KINDS.includes(String(f.kind)))
 if (privateHere.length) die(`private kinds in the public seed (they belong to the research file outside the repository): ${privateHere.slice(0, 8).map((f) => `#${f.id} ${f.kind}`).join(', ')}`)
 const vocabBad = facts.flatMap((f) => vocabProblems(f as { kind: string }, 'public').map((p) => `fact #${f.id}: ${p}`))
 if (vocabBad.length) die(`facts outside vocabulary ${VOCAB_VERSION}:\n  ${vocabBad.slice(0, 20).join('\n  ')}${vocabBad.length > 20 ? `\n  … and ${vocabBad.length - 20} more` : ''}`)
+// s145: the table refuses internal marks in value and detail (check directory_facts_no_internal_marks: the word «session»,
+// sNN, TODO, to-verify, verify URL). The same rule here, before any write: on 2026-12-28 a run passed --dry and stopped
+// halfway through the insert on the word «session» in the name of a training course.
+const INTERNAL_MARKS = /(\bsession\b|\bs[0-9]{2,3}\b|\bTODO\b|to-verify|verify URL)/i
+const marked = facts.filter((f) => INTERNAL_MARKS.test(`${f.value ?? ''} ${f.detail ?? ''}`))
+if (marked.length) die(`internal marks in value or detail (the word «session», sNN, TODO, to-verify, verify URL) - reword: ${marked.slice(0, 12).map((f) => `#${f.id}`).join(', ')}`)
 const legalKinds = resp.filter((f) => ['terms', 'legal_notice', 'policy'].includes(String(f.source_kind))).length
 console.log(`  цитат об ответственности ${resp.length}: из юридических документов ${legalKinds}, не печатаются ${resp.length - legalKinds}`)
 
