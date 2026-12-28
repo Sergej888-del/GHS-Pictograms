@@ -18,6 +18,15 @@ const REPORT_LIST_ID = 8
 const LISTS: Record<string, number> = { newsletter: NEWSLETTER_LIST_ID, report: REPORT_LIST_ID }
 const DOI_TEMPLATE_ID = 3 // Brevo template "DOI Confirmation" (HTML, tagged "optin", Active)
 const REDIRECT_URL = 'https://ghspictograms.com/subscribed/' // where Brevo redirects after confirm
+// s145: each list has its own letter and its own page after the confirmation click. The report page is the same file with
+// ?list=report (src/pages/subscribed.astro): it speaks about the report and offers no deadline calendar.
+// ⚠ The report still uses the newsletter letter (template 3) until Sergej creates a template of its own in Brevo, tagged
+//   "optin", with the {{ doubleoptin }} button; its id then replaces REPORT_DOI_TEMPLATE_ID.
+const REPORT_DOI_TEMPLATE_ID = DOI_TEMPLATE_ID
+const FLOWS: Record<number, { templateId: number; redirectionUrl: string }> = {
+  [NEWSLETTER_LIST_ID]: { templateId: DOI_TEMPLATE_ID, redirectionUrl: REDIRECT_URL },
+  [REPORT_LIST_ID]: { templateId: REPORT_DOI_TEMPLATE_ID, redirectionUrl: `${REDIRECT_URL}?list=report` },
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -53,8 +62,7 @@ export async function onRequestPost(
       body: JSON.stringify({
         email,
         includeListIds: [listId],
-        templateId: DOI_TEMPLATE_ID,
-        redirectionUrl: REDIRECT_URL,
+        ...(FLOWS[listId] ?? FLOWS[NEWSLETTER_LIST_ID]),
       }),
     })
 

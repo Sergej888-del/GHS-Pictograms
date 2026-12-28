@@ -1,5 +1,11 @@
 ---
+import { REPORT_FULL_ISSUE, REPORT_PREVIEW_SLUG } from '../lib/reportView'
+
 export const prerender = true
+// s145: one page, two texts. Brevo sends the person here after the confirmation click: /subscribed/ for the newsletter,
+// /subscribed/?list=report for the market report (functions/api/subscribe.ts). The report text carries no deadline
+// calendar: the person asked for the report, not for the calendar. Without the parameter, and without scripts, the
+// newsletter text shows.
 ---
 <!doctype html>
 <html lang="en">
@@ -69,6 +75,7 @@ export const prerender = true
         border-radius: 10px;
       }
       .btn-primary { background: var(--cta); color: #fff; }
+      [hidden] { display: none !important; }
       .btn-secondary { background: #eef1f8; color: var(--ink); }
 
       /* Welcome gift — the compliance deadline calendar */
@@ -112,6 +119,7 @@ export const prerender = true
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
       </div>
+      <div data-variant="newsletter">
       <h1>You're subscribed!</h1>
       <p>Thanks for confirming. You'll now receive GHS / CLP / OSHA compliance updates and regulatory deadline alerts from GHS Pictograms.</p>
       <p>You can unsubscribe at any time using the link at the bottom of any email.</p>
@@ -133,6 +141,23 @@ export const prerender = true
         <a class="btn btn-secondary" href="/">Back to GHS Pictograms</a>
         <a class="btn btn-secondary" href="/compliance/">Explore the Compliance Hub</a>
       </div>
+      </div>
+
+      <div data-variant="report" hidden>
+      <h1>You're on the list</h1>
+      <p>Thanks for confirming. We will email you when the GHS Compliance Market Report is out. The full issue is planned for {REPORT_FULL_ISSUE}.</p>
+      <p>Occasional GHS / CLP / OSHA compliance updates may follow. You can unsubscribe at any time using the link at the bottom of any email.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href={`/reports/${REPORT_PREVIEW_SLUG}/`}>Read the preview issue</a>
+        <a class="btn btn-secondary" href="/directory/">See the directory behind the report</a>
+      </div>
+      </div>
     </main>
+    <script is:inline>
+      if (new URLSearchParams(location.search).get('list') === 'report') {
+        for (const el of document.querySelectorAll('[data-variant]')) el.hidden = el.dataset.variant !== 'report'
+        document.title = 'You are on the list \u2014 GHS Compliance Market Report'
+      }
+    </script>
   </body>
 </html>
