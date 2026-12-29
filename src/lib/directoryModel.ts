@@ -813,6 +813,13 @@ export function buildCard(entry: DirectoryEntry, all: DirectoryFact[]): CardMode
   const facts = {} as Record<FactKind, DirectoryFact[]>
   for (const f of all) {
     if (f.entry_id !== entry.id) continue
+    // s146: the rule of printable() (Sergej, 2026-12-28) applied to the lines of the card that have no gate. A fact that a
+    // reading of the vendor's site took the confirmation from (confirmed = false) reaches none of them: «Covers», «Also»,
+    // «Certifications», «Integrations», the platforms and the other ungated lines read card.facts directly and printed
+    // such facts until now. Gated kinds stay in the model: each of their lines prints through printable() already, and
+    // the notes «more tiers than shown here» and «we print a price only after re-reading it» count the rows a reading
+    // did not confirm. Facts an owner gave stay.
+    if (f.confirmed === false && f.provided_by !== 'owner' && !GATED_KINDS.includes(f.kind)) continue
     ;(facts[f.kind] ??= []).push(f)
   }
   for (const k of Object.keys(facts) as FactKind[]) facts[k].sort((a, b) => a.sort - b.sort || a.id - b.id)
