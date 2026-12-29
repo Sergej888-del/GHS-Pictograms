@@ -82,3 +82,7 @@
 /directory/sds-management/helios-comply/ /directory/closed/helios-comply/ 301
 /directory/regulatory-databases/haz-map /directory/closed/haz-map/ 301
 /directory/regulatory-databases/haz-map/ /directory/closed/haz-map/ 301
+
+# s146 (2026-12-29): Chemscape returned from the closed archive to its listing; the archive address follows it.
+/directory/closed/chemscape /directory/authoring-services-consultants/chemscape/ 301
+/directory/closed/chemscape/ /directory/authoring-services-consultants/chemscape/ 301
