@@ -31,7 +31,7 @@ const places = home ? ['fixed'] : ['top', 'fixed']
       hidden={place === 'fixed'}
     >
       <a class="rc-bar-link" href={REPORT_HOME_PATH} data-rc-click={`bar-${place}`}>
-        <span class="rc-chip" aria-hidden="true"><span class="rc-before"><span data-rc-d>{REPORT_RELEASE.day}</span> <span data-rc-u>{REPORT_RELEASE.monthShort}</span> <span data-rc-t>{REPORT_RELEASE.year}</span></span><span class="rc-after">Out now</span></span>
+        <span class="rc-chip" aria-hidden="true"><span class="rc-before"><span data-rc-d>{REPORT_RELEASE.day}</span><span data-rc-u>{REPORT_RELEASE.monthShort}</span><span data-rc-t>{REPORT_RELEASE.year}</span></span><span class="rc-after">Out now</span></span>
         <span class="rc-bar-text"><span class="rc-wide">GHS Compliance </span>Market Report<span class="rc-wide"> · issue 01 · <span class="rc-before">free on {REPORT_RELEASE.dayMonth}</span><span class="rc-after">free to read</span></span></span>
         <span class="rc-bar-go"><span class="rc-before">Get it<span class="rc-wide"> by email</span></span><span class="rc-after">Read it</span> →</span>
       </a>
@@ -187,6 +187,11 @@ const places = home ? ['fixed'] : ['top', 'fixed']
     white-space: nowrap;
     padding: 3px 9px;
     border-radius: 4px;
+  }
+  /* The three parts of the chip are spaced by a margin, not by spaces in the markup: inside the map() above the
+     build drops the spaces between the tags (seen on the live site on 2026-12-30: "26DAYS13:00:00"). */
+  .rc-chip [data-rc-u] {
+    margin: 0 0.6em;
   }
   .rc-bar-go {
     font-weight: 700;
