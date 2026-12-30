@@ -1,0 +1,129 @@
+---
+// /reports/ — home of the GHS Compliance Market Report (s147, 2026-12-30).
+//
+// Asked by Sergej 2026-12-30: every page of the report PDF carries the address ghspictograms.com/reports, so that
+// address must open. This page says what the report is, when issue 01 comes out and how to get it.
+//
+// ⚠ It prints NO market figure and names NO vendor: figures appear only with a published issue.
+// ⚠ The link to the preview shows only when the preview itself is public (REPORT_PREVIEW_PUBLIC, src/lib/reportView.ts).
+// The section list repeats the 16 sections of the issue: when a section is renamed in the report, rename it here too.
+import Layout from '../../layouts/Layout.astro'
+import NewsletterOptIn from '../../components/NewsletterOptIn'
+import '../../styles/placard.css'
+import { REPORT_PREVIEW_PATH, REPORT_PREVIEW_PUBLIC } from '../../lib/reportView'
+
+export const prerender = true
+
+const ISSUE_DATE = '26 January 2027'
+const title = 'GHS Compliance Market Report'
+const description =
+  'A free quarterly report on the companies that sell SDS software, SDS authoring, GHS labels, regulatory data and ' +
+  `training in Europe and North America. Issue 01 is out on ${ISSUE_DATE}.`
+const canonical = 'https://ghspictograms.com/reports/'
+
+// [number, heading of the safety data sheet section, what the report puts there]
+const SECTIONS: [string, string, string][] = [
+  ['01', 'Identification', 'What this report is'],
+  ['02', 'Hazards identification', 'The findings in short'],
+  ['03', 'Composition', 'Who the sellers are'],
+  ['04', 'First-aid measures', 'Emergency phone numbers, country by country'],
+  ['05', 'Fire-fighting measures', 'Who pays for a wrong data sheet'],
+  ['06', 'Accidental release measures', 'Where your data is kept'],
+  ['07', 'Handling and storage', 'Prices, and how you buy'],
+  ['08', 'Exposure controls', 'Contracts, and the way out'],
+  ['09', 'Physical and chemical properties', 'What the software says it can do'],
+  ['10', 'Stability and reactivity', 'AI, and those who refuse it'],
+  ['11', 'Toxicological information', 'Which rules the sellers name'],
+  ['12', 'Ecological information', 'Sectors, countries, languages'],
+  ['13', 'Disposal considerations', 'What changed during the quarter'],
+  ['14', 'Transport information', 'New markets and data formats'],
+  ['15', 'Regulatory information', 'Inspections and the dates ahead'],
+  ['16', 'Other information', 'Method, indices and sources'],
+]
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: canonical,
+  publisher: { '@id': 'https://ghspictograms.com/#organization' },
+}
+---
+
+<Layout title={title} description={description} canonical={canonical}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+
+  <article class="pc">
+    <div class="pc-wrap">
+      <div class="pc-header">
+        <span>GHS Compliance Market Report</span>
+        <span>Issue 01</span>
+        <span>Europe and North America</span>
+        <span>Out {ISSUE_DATE}</span>
+      </div>
+
+      <header style="padding-block:2rem 1.25rem">
+        <h1 class="pc-title" style="font-size:clamp(2.25rem, 6vw, 3.75rem)">GHS Compliance Market Report</h1>
+        <p class="pc-verdict">The SDS market, written up as a safety data sheet.</p>
+        <p class="pc-lead">
+          A quarterly report on the companies that sell safety data sheet software, SDS authoring, GHS labels, regulatory
+          data and training in Europe and North America. It counts what they say in public: prices, terms, data security,
+          AI, the rules they name. And it shows what they leave out.
+        </p>
+        <p class="pc-lead">
+          Issue 01 is out on {ISSUE_DATE}. A new issue follows every quarter. Free, no paywall.
+        </p>
+      </header>
+
+      <section class="pc-signup" aria-labelledby="pc-get">
+        <h3 id="pc-get">Get issue 01 on {ISSUE_DATE}</h3>
+        <p>Leave your email and we will send you the report on the day it is out.</p>
+        <NewsletterOptIn
+          client:visible
+          source="market_report_home"
+          list="report"
+          consentText="Email me when the GHS Compliance Market Report is out, plus occasional GHS / CLP / OSHA compliance updates. Unsubscribe anytime."
+          buttonText="Notify me"
+        />
+      </section>
+
+      <div class="pc-section">
+        <span class="pc-section-no">16</span>
+        <h2 class="pc-section-t">Sections, like a safety data sheet</h2>
+      </div>
+      <div class="pc-table-wrap" style="margin-top:1.5rem">
+        <table class="pc-table">
+          <thead><tr><th>Section</th><th>On a data sheet</th><th>In the report</th></tr></thead>
+          <tbody>
+            {SECTIONS.map(([no, sds, topic]) => (
+              <tr><td class="code">{no}</td><td>{sds}</td><td>{topic}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pc-note">
+        <p>
+          The companies behind the numbers are in the <a href="/directory/">directory</a>, each with the sentences we
+          counted and a link to the page they stand on. The emergency numbers of section 4 are kept up to date in the
+          <a href="/directory/emergency-numbers/">list of emergency numbers by country</a>.
+        </p>
+        <p>
+          Are you a vendor? <a href="/directory/">Check what we say about you</a> before the next count. It is free.
+          {REPORT_PREVIEW_PUBLIC && (
+            <Fragment> A first look at one section: <a href={REPORT_PREVIEW_PATH}>The AI Gap</a>.</Fragment>
+          )}
+        </p>
+      </div>
+
+      <p class="pc-receipt pc-foot">
+        <span>Published by SIA Basis Assets, Riga</span>
+        <span>We rank no company and recommend none</span>
+        <span><a href="/affiliate-disclosure/">Who pays</a></span>
+      </p>
+    </div>
+  </article>
+</Layout>

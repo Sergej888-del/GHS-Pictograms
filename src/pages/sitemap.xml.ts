@@ -64,6 +64,8 @@ const STATIC_PAGES = [
   // ⚠ session 87 (№136): страница автора и компании — до неё сайт был анонимным,
   // а /about/ отдавал главную (soft-404, №145).
   { url: '/about/', changefreq: 'monthly', priority: '0.5' },
+  // s147: home of the GHS Compliance Market Report; every page of the report PDF links here.
+  { url: '/reports/', changefreq: 'monthly', priority: '0.7' },
   { url: '/find-a-consultant/', changefreq: 'monthly', priority: '0.8' },
   { url: '/for-consultants/', changefreq: 'monthly', priority: '0.7' },
   { url: '/for-consultants/profile/', changefreq: 'monthly', priority: '0.6' },
