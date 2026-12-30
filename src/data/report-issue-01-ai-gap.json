@@ -1,0 +1,202 @@
+{
+  "_source": "GHS Compliance Market Report, issue 01, section 10. Written by gen/teaser.py from the built chapter; do not edit by hand.",
+  "chapterSha256": "227ad78f9015681f97e936e245850fbe9cba85572b466321d0ce681eb892b8ab",
+  "issue": "01",
+  "section": 10,
+  "signal": "Warning",
+  "footer": "Company websites · Europe and North America · Oct–Dec 2026",
+  "companies": 336,
+  "verdict": "AI is everywhere in the SDS market. Mostly on the homepage.",
+  "lead": "We read the public websites of 336 companies that sell SDS and GHS software, services, labels and training in Europe and North America. 92 of them talk about AI somewhere on the site. 45 say it is in a product or service they sell. The distance between the two is the AI Gap. We will measure it again every quarter.",
+  "talk": {
+    "n": 92,
+    "base": 335,
+    "pct": 27.5,
+    "caption": "of companies talk about AI on their site."
+  },
+  "product": {
+    "n": 45,
+    "base": 335,
+    "pct": 13.4,
+    "caption": "say AI is in a product or service they sell."
+  },
+  "gap": {
+    "pp": 14.0,
+    "caption": "The AI Gap: talk minus product, in percentage points.",
+    "n": 47,
+    "base": 335
+  },
+  "grid": {
+    "title": "“Everywhere” means 92 companies out of 335",
+    "groups": [
+      {
+        "n": 45,
+        "label": "AI in a product they sell"
+      },
+      {
+        "n": 47,
+        "label": "AI talk only"
+      },
+      {
+        "n": 243,
+        "label": "no AI claim we could find"
+      }
+    ],
+    "text": [
+      "One diamond is one company. The black ones talk about AI, but not for the SDS or GHS product they sell. That is not a false claim. It may be a claim about something you are not buying.",
+      "For the outlined ones we found no AI claim. That does not prove there is no AI inside. It means that the company does not say so on its own pages."
+    ]
+  },
+  "regions": {
+    "title": "More AI talk in North America, not more AI",
+    "fig": "Fig. 10-2",
+    "caption": "Companies that talk about AI, companies that say it is in a product they sell, and the gap, by head office",
+    "rows": [
+      {
+        "label": "North America",
+        "companies": 94,
+        "talk": {
+          "n": 31,
+          "pct": 33.0
+        },
+        "product": {
+          "n": 13,
+          "pct": 13.8
+        },
+        "gapPp": 19.1
+      },
+      {
+        "label": "Europe",
+        "companies": 233,
+        "talk": {
+          "n": 58,
+          "pct": 24.9
+        },
+        "product": {
+          "n": 29,
+          "pct": 12.4
+        },
+        "gapPp": 12.4
+      }
+    ],
+    "text": [
+      "The continent changes the talk more than the product. A third of North American companies bring up AI, and a quarter of European ones.",
+      "In the product the two are 1.4 points apart. The gap in talk is about eight companies out of 94: a tilt, not a law. Eight companies from elsewhere are not shown."
+    ],
+    "elsewhere": 8
+  },
+  "checks": {
+    "title": "Who checks the AI? Software vendors say: the customer.",
+    "fig": "Fig. 10-3",
+    "caption": "36 software products and databases sold with AI: who reviews the output, in the vendor’s own words",
+    "base": 36,
+    "customer": 22,
+    "customerPct": 61.1,
+    "vendor": 1,
+    "notStated": 13,
+    "text": [
+      "Only one of the 36 says that the vendor’s own experts check the output. Services work the other way round. Nine consultancies and translators say they use AI. Six of them say their own experts check the result, and three do not say.",
+      "That can be a fair deal, as long as you know about it. Under REACH and OSHA’s HazCom standard, the supplier answers for the data sheet, whoever or whatever drafted it."
+    ],
+    "quotes": [
+      {
+        "text": "“No SDS is issued without your team’s approval.”",
+        "from": "from a software vendor’s site"
+      },
+      {
+        "text": "“A separate qualified linguist checks the target text”",
+        "from": "from a translation service’s site"
+      }
+    ]
+  },
+  "otherCamp": "Some sellers offer the opposite of AI. One consultancy says outright that it never uses it. Eight name AI or machine translation as the thing they are not. Nineteen set their people against software or AI.",
+  "table": [
+    {
+      "code": "AIG",
+      "signal": "AI Gap: companies that talk minus companies that sell",
+      "count": null,
+      "base": 335,
+      "share": "14.0 pp"
+    },
+    {
+      "code": "AI-01",
+      "signal": "Companies that talk about AI",
+      "count": 92,
+      "base": 335,
+      "share": "27.5%"
+    },
+    {
+      "code": "AI-02",
+      "signal": "Companies that say AI is in something they sell",
+      "count": 45,
+      "base": 335,
+      "share": "13.4%"
+    },
+    {
+      "code": "AI-03",
+      "signal": "Proof rate: talk that is backed by a product",
+      "count": 45,
+      "base": 92,
+      "share": "48.9%"
+    },
+    {
+      "code": "AI-04",
+      "signal": "Products and services sold with AI",
+      "count": 46,
+      "base": 356,
+      "share": "12.9%"
+    },
+    {
+      "code": "AI-05",
+      "signal": "Software with AI: the customer checks the output",
+      "count": 22,
+      "base": 36,
+      "share": "61.1%"
+    },
+    {
+      "code": "AI-06",
+      "signal": "Services with AI: the seller’s experts check the output",
+      "count": 6,
+      "base": 9,
+      "share": ""
+    },
+    {
+      "code": "AI-07",
+      "signal": "Human work set against software or AI",
+      "count": 19,
+      "base": 356,
+      "share": "5.3%"
+    },
+    {
+      "code": "AI-08",
+      "signal": "Human work stated as a selling point",
+      "count": 54,
+      "base": 356,
+      "share": "15.2%"
+    }
+  ],
+  "buyer": [
+    {
+      "code": "PB-AI-01",
+      "text": "Ask which clause says who checks the AI output before it reaches your safety data sheet."
+    },
+    {
+      "code": "PB-AI-02",
+      "text": "Ask whether “AI” describes the product you are buying or the company’s other work."
+    },
+    {
+      "code": "PB-AI-03",
+      "text": "Ask which company’s AI is used, and whether your documents train it."
+    },
+    {
+      "code": "PB-AI-04",
+      "text": "If you are sold human work, ask whether AI is used anywhere along the way, and who signs the result."
+    }
+  ],
+  "notes": {
+    "counted": "What companies say on their own public websites, in their terms and in their licences. Every fact has a quote and a link. “Smart” and “automatic” did not count as AI.",
+    "notShown": "How well any of it works, or whether a claim is true. We did not test the products and do not rank them. First issue: no earlier number to compare with.",
+    "who": "336 companies with a head office in Europe (233), North America (95) or elsewhere (8). For one we could not tell where it stands on AI.",
+    "disclosure": "This report is published by SIA Basis Assets, which runs ghspictograms.com. Its one affiliate partner, SDS Manager, is counted like every other company and is named nowhere else in this issue."
+  }
+}

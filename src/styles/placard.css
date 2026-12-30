@@ -234,3 +234,14 @@
 .pc-signup button:disabled { background: var(--pc-context); }
 
 .pc-foot { margin: 2.5rem 0 0; padding-bottom: 3.5rem; }
+
+/* s147: the preview page prints the chapter's own paragraphs and quotes under its figures.
+ * ⚠ Parts of a line are spaced by CSS (gap, margin), never by a space in the markup: inside a {…map()} expression the
+ *   build drops the spaces between tags (seen on the countdown chip, 2026-12-30). */
+.pc-text { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.625rem 2rem; max-width: 62rem; }
+.pc-text p { margin: 0; font-family: var(--pc-serif); font-size: 1rem; line-height: 1.55; color: var(--pc-ink-2); }
+.pc-quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem 2rem; max-width: 62rem; }
+.pc-quote { margin: 0; border-left: 4px solid var(--pc-plate); padding: 0.125rem 0 0.125rem 0.875rem; font-family: var(--pc-serif); font-weight: 600; font-size: 1.0625rem; line-height: 1.45; color: var(--pc-ink); }
+.pc-quote cite { display: block; margin-top: 0.25rem; font-family: var(--pc-mono); font-style: normal; font-weight: 400; font-size: 0.72rem; line-height: 1rem; color: var(--pc-ink-muted); }
+.pc-legend b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pc-gap-name small { margin-left: 0.5rem; font-weight: 400; font-size: 0.8125rem; color: var(--pc-ink-muted); }

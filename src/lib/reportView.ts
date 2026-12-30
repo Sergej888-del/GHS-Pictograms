@@ -1,12 +1,18 @@
 // src/lib/reportView.ts — pure part of the report pages (s114): types, the "1 in N" wording, formatters and the builder
 // that turns the metric rows of one snapshot into the preview page's numbers. No database access here, so scripts and
 // tests can import it without Supabase env. The build-time loader is src/lib/reportData.ts.
+//
+// ⚠ s147 (2026-12-30): the preview page (src/pages/reports/[issue].astro) no longer reads a snapshot. It prints the
+//   data of section 10 of the issue (src/data/report-issue-01-ai-gap.json), so the types and buildAiGapView below
+//   serve no page now; they stay for the snapshots already taken. The page, the sitemap and the page after the
+//   confirmation click use only the four constants that follow.
+import { REPORT_RELEASE } from './reportRelease'
 
 export const REPORT_PREVIEW_PUBLIC = false
 export const REPORT_PREVIEW_SLUG = 'ai-gap-preview'
 export const REPORT_PREVIEW_PATH = `/reports/${REPORT_PREVIEW_SLUG}/`
-/** When the full quarterly issue is planned (s111 handoff: Q4 2026 issue in January 2027). */
-export const REPORT_FULL_ISSUE = 'January 2027'
+/** The day issue 01 is out, as text ("26 January 2027"). One source: src/lib/reportRelease.ts, the countdown uses it too. */
+export const REPORT_FULL_ISSUE = REPORT_RELEASE.long
 
 export interface ReportSnapshot {
   id: number

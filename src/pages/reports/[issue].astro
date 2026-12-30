@@ -1,51 +1,43 @@
 ---
-// /reports/ai-gap-preview/ — GHS Compliance Market Report, preview issue "The AI Gap" (s114, 2026-10-19).
+// /reports/ai-gap-preview/ — preview of the GHS Compliance Market Report, issue 01: section 10, "The AI Gap".
 //
-// Agreed with Sergej 2026-10-19: five numbers, one chart by region, a short method box, a sign-up for the full issue;
-// light humour in the headline, strict numbers inside; jokes about the market, never about named vendors — this page
-// names NO vendor. Only confirmed facts (section G, dimension confirmed_only). Published after the facts are confirmed:
-// until REPORT_PREVIEW_PUBLIC is true the page carries noindex and is not in the sitemap.
+// s147 (2026-12-30), agreed with Sergej: the preview says what the issue says. Every number and every sentence of the
+// findings comes from src/data/report-issue-01-ai-gap.json. The report generator writes that file from the built chapter
+// of section 10 (gen/teaser.py in the report folder) and stops when the chapter and its numbers disagree.
+// ⚠ Nothing on this page is counted here and nothing is typed by hand; the page reads no database. To change a number,
+//   change the chapter, run gen/teaser.py and copy its output over the data file.
+// ⚠ Before s147 the page read a frozen snapshot of report_metrics (src/lib/reportData.ts, s114). It counted directory
+//   entries while the issue counts companies, so one index had two values (15.3 pp here, 14.0 pp in the issue).
 //
-// s115 (2026-10-24): set in Placard, the report's own visual language (src/styles/placard.css; the full system is the
-// design-system artifact "Placard Design System", project doc claude/report-design-placard-2026-10-24.md): a header
-// strip like a safety data sheet, the key figures on orange ADR plates, a signal word, the AI Gap drawn as two bars
-// joined by a step, every vendor as one diamond, a label-framed table with row codes, buyer statements coded like
-// P-statements, and a Receipt (base, snapshot, confirmed only) under every figure.
-//
-// ⚠ Every number comes from report_metrics of ONE frozen snapshot (src/lib/reportData.ts); nothing is typed by hand.
-//   No snapshot with section G yet → getStaticPaths returns [] and the page is simply not built.
+// Rules of the report that hold here too (Sergej, 2026-12-28 and 2026-12-30): the unit is the company; the scope is
+// Europe and North America; this page names no company; nothing about how the pages were read; the signal word stands
+// by a finding, never by a name.
+// Set in Placard, the report's own visual language (src/styles/placard.css). Until REPORT_PREVIEW_PUBLIC is true the
+// page carries noindex and is not in the sitemap. The page a subscriber lands on after confirming the address links
+// here (src/pages/subscribed.astro).
 import Layout from '../../layouts/Layout.astro'
 import NewsletterOptIn from '../../components/NewsletterOptIn'
 import '../../styles/placard.css'
-import {
-  REPORT_FULL_ISSUE, REPORT_PREVIEW_PATH, REPORT_PREVIEW_PUBLIC, REPORT_PREVIEW_SLUG, loadAiGapView, longDate,
-} from '../../lib/reportData'
-import type { Share } from '../../lib/reportData'
+import { REPORT_FULL_ISSUE, REPORT_PREVIEW_PATH, REPORT_PREVIEW_PUBLIC, REPORT_PREVIEW_SLUG } from '../../lib/reportView'
+import d from '../../data/report-issue-01-ai-gap.json'
 
 export const prerender = true
 
-export async function getStaticPaths() {
-  const view = await loadAiGapView()
-  return view ? [{ params: { issue: REPORT_PREVIEW_SLUG }, props: { view } }] : []
+export function getStaticPaths() {
+  return [{ params: { issue: REPORT_PREVIEW_SLUG } }]
 }
 
-const { view } = Astro.props as { view: NonNullable<Awaited<ReturnType<typeof loadAiGapView>>> }
-const v = view
-const snapDate = longDate(v.snapshot.snapshot_date)
-const snapShort = new Date(v.snapshot.snapshot_date + 'T00:00:00Z').toLocaleDateString('en-GB', {
-  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
-})
 const title = 'The AI Gap: GHS Compliance Market Report preview'
 const description =
-  `${v.cover.talk} SDS and GHS compliance vendors talk about AI; ${v.cover.product.toLowerCase()} show it in the product. ` +
-  `Five numbers from ${v.vendors} vendors, every fact a quote with a link.`
+  `${d.talk.n} of ${d.talk.base} companies that sell SDS and GHS software and services talk about AI on their site. ` +
+  `${d.product.n} say it is in a product they sell. A first look at the GHS Compliance Market Report, out on ${REPORT_FULL_ISSUE}.`
 const canonical = `https://ghspictograms.com${REPORT_PREVIEW_PATH}`
 
-// Placard number rules: one decimal in tables and text, "1 in N" on a plate only when exact within 2% (oneIn did that),
-// percentage points as "pp".
+// Placard number rules: one decimal in tables and text, percentage points as "pp".
 const pct1 = (x: number) => `${x.toFixed(1)}%`
 const pp = (x: number) => `${x.toFixed(1)} pp`
-const plateTop = (cover: string, s: Share) => (/^1 in \d+$/.test(cover) ? cover : pct1(s.pct))
+// Bars are drawn from the counts, not from the rounded shares, so a bar ends where its count puts it.
+const exact = (n: number, base: number) => (100 * n) / base
 
 // GapBar geometry: one scale per figure, from 0 to the next 10% above the largest bar; ticks every 10%.
 function scale(...values: number[]) {
@@ -58,53 +50,45 @@ function scale(...values: number[]) {
     ticks: Array.from({ length: max / 10 + 1 }, (_, i) => i * 10),
   }
 }
-const all = scale(v.talk.pct, v.product.pct)
-const reg = scale(...v.regions.flatMap((r) => [r.talk.pct, r.product.pct]))
-const widest = [...v.regions].sort((a, b) => b.gapPp - a.gapPp)[0]
-const regionTitle =
-  v.regions.length >= 2 && widest && v.regions.some((r) => r.gapPp < widest.gapPp)
-    ? `The gap is widest in ${widest.label}`
-    : 'Talk versus product, by region'
+const base = d.talk.base
+const talkX = exact(d.talk.n, base)
+const productX = exact(d.product.n, base)
+const all = scale(talkX, productX)
+const regions = d.regions.rows.map((r) => ({
+  ...r,
+  talkX: exact(r.talk.n, r.companies),
+  productX: exact(r.product.n, r.companies),
+}))
+const reg = scale(...regions.flatMap((r) => [r.talkX, r.productX]))
 
-// DiamondGrid: every vendor with a known AI status is one diamond, in three exclusive groups.
-const talkOnly = v.talk.n - v.product.n
-const silent = v.talk.base - v.talk.n
+// DiamondGrid: one diamond per company, in the three groups of the chapter and in its order.
 const COLS = 30
 const PITCH = 15
 const H = 5.5
-const groups: [number, string, string][] = [
-  [v.product.n, 'd-hi', 'AI in the listed product'],
-  [talkOnly, 'd-ink', 'Talks about AI, not in the product'],
-  [silent, 'd-none', 'No AI claim found'],
-]
+const GROUP_CLASS = ['d-hi', 'd-ink', 'd-none']
+const SWATCH_CLASS = ['pc-hi', 'pc-ink', '']
 const diamonds: { points: string; cls: string; label: string }[] = []
 let di = 0
-for (const [count, cls, label] of groups) {
-  for (let k = 0; k < count; k++, di++) {
+d.grid.groups.forEach((g, gi) => {
+  for (let k = 0; k < g.n; k++, di++) {
     const cx = 8 + (di % COLS) * PITCH
     const cy = 8 + Math.floor(di / COLS) * PITCH
-    diamonds.push({ points: `${cx},${cy - H} ${cx + H},${cy} ${cx},${cy + H} ${cx - H},${cy}`, cls, label })
+    diamonds.push({ points: `${cx},${cy - H} ${cx + H},${cy} ${cx},${cy + H} ${cx - H},${cy}`, cls: GROUP_CLASS[gi], label: g.label })
   }
-}
-const gridH = 16 + (Math.ceil(v.talk.base / COLS) - 1) * PITCH
+})
+const gridH = 16 + (Math.ceil(di / COLS) - 1) * PITCH
 
-// SplitBar: who checks the AI, among products with AI in them. The two stances are separate codes; on snapshot 2 no
-// product carries both (checked by SQL 2026-10-24). If a later snapshot ever makes them overlap, the bar is not drawn.
-const chk = v.checks
-const notStated = chk.customer.base - chk.customer.n - chk.vendor.n
-const splitOk = notStated >= 0 && chk.customer.base > 0
-const splitTitle =
-  chk.customer.n > chk.vendor.n ? 'Who checks the AI? More often you than the vendor.' : 'Who checks the AI?'
-
-const anti = v.antiAi
-const allSell = anti.sellAi === anti.warnAboutAi && anti.warnAboutAi > 0
+const chk = d.checks
+// SplitBar: a count is printed under its part of the bar only when the part is wide enough to carry it (8% of the
+// bar); on a phone a narrower part would run its number into the next one ("1" and "13" read as "113"). The legend
+// under the bar names every part with its count.
+const under = (n: number) => (n / chk.base >= 0.08 ? n : '')
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Report',
   name: title,
   description,
-  datePublished: v.snapshot.snapshot_date,
   url: canonical,
   publisher: { '@id': 'https://ghspictograms.com/#organization' },
 }
@@ -121,36 +105,31 @@ const jsonLd = {
       <div class="pc-header">
         <span>GHS Compliance Market Report</span>
         <span>Preview · The AI Gap</span>
-        <span>Snapshot {v.snapshot.id} · {snapShort}</span>
-        <span>Confirmed facts only</span>
-        <span>{v.vendors} vendors{v.countries ? ` · ${v.countries} countries` : ''}</span>
+        <span>Issue {d.issue} · section {d.section} of 16</span>
+        <span>Out {REPORT_FULL_ISSUE}</span>
+        <span>Europe and North America</span>
       </div>
 
       <header class="pc-hero">
         <div>
           <h1 class="pc-title">The AI Gap</h1>
-          <p style="margin:1.25rem 0 0"><span class="pc-signal pc-signal--warning">Warning</span></p>
-          <p class="pc-verdict">AI is everywhere in the SDS market. Mostly on the homepage.</p>
-          <p class="pc-lead">
-            {v.talk.n} of {v.talk.base} vendors ({pct1(v.talk.pct)}) talk about AI on their own site. {v.product.n}
-            ({pct1(v.product.pct)}) show it in the product we list. The rest are still on the press release. The distance
-            between the two is a new quarterly index: the AI Gap.
-          </p>
+          <p style="margin:1.25rem 0 0"><span class="pc-signal pc-signal--warning">{d.signal}</span></p>
+          <p class="pc-verdict">{d.verdict}</p>
+          <p class="pc-lead">{d.lead}</p>
         </div>
         <div class="pc-plates">
           <figure class="pc-plate-fig">
-            <div class="pc-plate"><div class="pc-plate-top">{plateTop(v.cover.talk, v.talk)}</div><div class="pc-plate-bot">{v.talk.n} / {v.talk.base}</div></div>
-            <figcaption class="pc-plate-cap">talk about AI on their site.</figcaption>
+            <div class="pc-plate"><div class="pc-plate-top">{pct1(d.talk.pct)}</div><div class="pc-plate-bot">{d.talk.n} / {d.talk.base}</div></div>
+            <figcaption class="pc-plate-cap">{d.talk.caption}</figcaption>
           </figure>
           <figure class="pc-plate-fig">
-            <div class="pc-plate"><div class="pc-plate-top">{plateTop(v.cover.product, v.product)}</div><div class="pc-plate-bot">{v.product.n} / {v.product.base}</div></div>
-            <figcaption class="pc-plate-cap">show AI in the product we list.</figcaption>
+            <div class="pc-plate"><div class="pc-plate-top">{pct1(d.product.pct)}</div><div class="pc-plate-bot">{d.product.n} / {d.product.base}</div></div>
+            <figcaption class="pc-plate-cap">{d.product.caption}</figcaption>
           </figure>
         </div>
         <p class="pc-receipt">
-          <span><i class="pc-dia"></i><b>confirmed facts only</b></span>
-          <span>n = {v.talk.base} vendors with a known AI status</span>
-          <span>snapshot {v.snapshot.id} · {snapShort}</span>
+          <span><i class="pc-dia"></i><b>{d.footer}</b></span>
+          <span>n = {base} companies</span>
           <span><a href="#method">how we counted</a></span>
         </p>
       </header>
@@ -158,98 +137,85 @@ const jsonLd = {
       <div class="pc-section"><span class="pc-section-no">01</span><h2 class="pc-section-t">The gap</h2></div>
 
       <figure class="pc-figure">
-        <div class="pc-figcode">Fig. G-01 · AIG</div>
-        <h3>A {pp(v.gapPp)} gap between talk and product</h3>
-        <p class="pc-figsub">
-          Share of {v.talk.base} vendors. "Talk" counts AI on the listing or anywhere on the vendor's own site; "product"
-          counts AI in the product or service we list.
-        </p>
-        <div class="pc-gap" role="img" aria-label={`Talk about AI ${pct1(v.talk.pct)}, AI in the product ${pct1(v.product.pct)}, AI Gap ${pp(v.gapPp)}`} style={`--tick:${all.tick}`}>
-          <div class="pc-row"><span class="pc-row-k">Talk about AI</span><span class="pc-track"><i class="pc-bar pc-bar--ctx" style={`width:${all.w(v.talk.pct)}`}></i></span><span class="pc-row-v"><b>{pct1(v.talk.pct)}</b><small>{v.talk.n} of {v.talk.base}</small></span></div>
-          <div class="pc-row"><span class="pc-row-k"></span><span class="pc-track pc-track--step"><i class="pc-step" style={`left:${all.left(v.product.pct)};width:${all.left(v.talk.pct - v.product.pct)}`}></i></span><span class="pc-row-v pc-code">AIG {pp(v.gapPp)}</span></div>
-          <div class="pc-row"><span class="pc-row-k">AI in the product</span><span class="pc-track"><i class="pc-bar pc-bar--hi" style={`width:${all.w(v.product.pct)}`}></i></span><span class="pc-row-v"><b>{pct1(v.product.pct)}</b><small>{v.product.n} of {v.product.base}</small></span></div>
+        <div class="pc-figcode">Section 10.1 · AIG</div>
+        <h3>The AI Gap is {d.gap.pp.toFixed(1)} points</h3>
+        <p class="pc-figsub">{d.gap.caption} Share of {base} companies.</p>
+        <div class="pc-gap" role="img" aria-label={`Talk about AI ${pct1(d.talk.pct)}, AI in a product ${pct1(d.product.pct)}, AI Gap ${pp(d.gap.pp)}`} style={`--tick:${all.tick}`}>
+          <div class="pc-row"><span class="pc-row-k">Talk about AI</span><span class="pc-track"><i class="pc-bar pc-bar--ctx" style={`width:${all.w(talkX)}`}></i></span><span class="pc-row-v"><b>{pct1(d.talk.pct)}</b><small>{d.talk.n} of {base}</small></span></div>
+          <div class="pc-row"><span class="pc-row-k">AI Gap</span><span class="pc-track pc-track--step"><i class="pc-step" style={`left:${all.left(productX)};width:${all.left(talkX - productX)}`}></i></span><span class="pc-row-v"><b>{pp(d.gap.pp)}</b><small>{d.gap.n} of {d.gap.base}</small></span></div>
+          <div class="pc-row"><span class="pc-row-k">AI in a product</span><span class="pc-track"><i class="pc-bar pc-bar--hi" style={`width:${all.w(productX)}`}></i></span><span class="pc-row-v"><b>{pct1(d.product.pct)}</b><small>{d.product.n} of {base}</small></span></div>
           <div class="pc-axis" aria-hidden="true"><span></span><span class="pc-axis-track">{all.ticks.map((t) => <span style={`left:${(100 * t) / all.max}%`}>{t}%</span>)}</span><span></span></div>
         </div>
-        <p class="pc-receipt"><span><i class="pc-dia"></i><b>confirmed facts only</b></span><span>n = {v.talk.base} vendors</span><span>snapshot {v.snapshot.id} · {snapShort}</span></p>
+        <p class="pc-receipt"><span><i class="pc-dia"></i><b>{d.footer}</b></span><span>n = {base} companies</span></p>
       </figure>
 
       <figure class="pc-figure">
-        <div class="pc-figcode">Fig. G-02 · AIG</div>
-        <h3>{v.talk.base} vendors, one diamond each</h3>
-        <p class="pc-figsub">
-          {v.product.n} have AI in the listed product. {talkOnly} more talk about AI only elsewhere on their site. {silent}
-          make no AI claim we could find.
-        </p>
+        <div class="pc-figcode">Section 10.1</div>
+        <h3>{d.grid.title}</h3>
         <div class="pc-grid">
-          <svg viewBox={`0 0 456 ${gridH}`} role="img" aria-label={`${v.talk.base} diamonds: ${v.product.n} AI in the product, ${talkOnly} AI talk only, ${silent} no AI claim`}>
-            {diamonds.map((d) => <polygon class={d.cls} points={d.points}><title>{d.label}</title></polygon>)}
+          <svg viewBox={`0 0 456 ${gridH}`} role="img" aria-label={`${di} diamonds, one per company: ${d.grid.groups.map((g) => `${g.n} ${g.label}`).join(', ')}`}>
+            {diamonds.map((x) => <polygon class={x.cls} points={x.points}><title>{x.label}</title></polygon>)}
           </svg>
         </div>
         <div class="pc-legend">
-          <span><i class="pc-sw pc-sw--dia pc-hi"></i>AI in the listed product · {v.product.n}</span>
-          <span><i class="pc-sw pc-sw--dia pc-ink"></i>Talks about AI, not in the product · {talkOnly}</span>
-          <span><i class="pc-sw pc-sw--dia" style="border:1px solid var(--pc-context)"></i>No AI claim found · {silent}</span>
+          {d.grid.groups.map((g, gi) => (
+            <span><i class={`pc-sw pc-sw--dia ${SWATCH_CLASS[gi]}`} style={gi === 2 ? 'border:1px solid var(--pc-context)' : undefined}></i><b>{g.n}</b>{g.label}</span>
+          ))}
         </div>
-        <p class="pc-receipt"><span><i class="pc-dia"></i><b>confirmed facts only</b></span><span>n = {v.talk.base} vendors</span><span>snapshot {v.snapshot.id} · {snapShort}</span></p>
+        <div class="pc-text">{d.grid.text.map((t) => <p>{t}</p>)}</div>
+        <p class="pc-receipt"><span><i class="pc-dia"></i><b>{d.footer}</b></span><span>n = {base} companies</span></p>
       </figure>
 
-      {v.regions.length > 0 && (
-        <figure class="pc-figure">
-          <div class="pc-figcode">Fig. G-03 · AIG</div>
-          <h3>{regionTitle}</h3>
-          <p class="pc-figsub">Share of vendors that talk about AI and share with AI in the listed product, by the country of the vendor's head office.</p>
-          {v.regions.map((r) => (
-            <div class="pc-gap" role="img" aria-label={`${r.label}: talk ${pct1(r.talk.pct)}, product ${pct1(r.product.pct)}, gap ${pp(r.gapPp)}`} style={`--tick:${reg.tick}`}>
-              <p class="pc-gap-name"><span>{r.label}</span><span class="pc-code">AIG {pp(r.gapPp)}</span></p>
-              <div class="pc-row"><span class="pc-row-k">Talk about AI</span><span class="pc-track"><i class="pc-bar pc-bar--ctx" style={`width:${reg.w(r.talk.pct)}`}></i></span><span class="pc-row-v"><b>{pct1(r.talk.pct)}</b><small>{r.talk.n} of {r.talk.base}</small></span></div>
-              <div class="pc-row"><span class="pc-row-k"></span><span class="pc-track pc-track--step"><i class="pc-step" style={`left:${reg.left(r.product.pct)};width:${reg.left(r.talk.pct - r.product.pct)}`}></i></span><span class="pc-row-v"></span></div>
-              <div class="pc-row"><span class="pc-row-k">AI in the product</span><span class="pc-track"><i class="pc-bar pc-bar--hi" style={`width:${reg.w(r.product.pct)}`}></i></span><span class="pc-row-v"><b>{pct1(r.product.pct)}</b><small>{r.product.n} of {r.product.base}</small></span></div>
-            </div>
-          ))}
-          <div class="pc-axis" aria-hidden="true" style="margin-top:0.25rem"><span></span><span class="pc-axis-track">{reg.ticks.map((t) => <span style={`left:${(100 * t) / reg.max}%`}>{t}%</span>)}</span><span></span></div>
-          <p class="pc-receipt"><span><i class="pc-dia"></i><b>confirmed facts only</b></span><span>Europe and North America by head-office country</span><span>snapshot {v.snapshot.id} · {snapShort}</span></p>
-        </figure>
-      )}
+      <figure class="pc-figure">
+        <div class="pc-figcode">{d.regions.fig} · AIG</div>
+        <h3>{d.regions.title}</h3>
+        <p class="pc-figsub">{d.regions.caption}</p>
+        {regions.map((r) => (
+          <div class="pc-gap" role="img" aria-label={`${r.label}, ${r.companies} companies: talk ${pct1(r.talk.pct)}, product ${pct1(r.product.pct)}, gap ${pp(r.gapPp)}`} style={`--tick:${reg.tick}`}>
+            <p class="pc-gap-name"><span>{r.label}<small>{r.companies} companies</small></span><span class="pc-code">gap {pp(r.gapPp)}</span></p>
+            <div class="pc-row"><span class="pc-row-k">Talk about AI</span><span class="pc-track"><i class="pc-bar pc-bar--ctx" style={`width:${reg.w(r.talkX)}`}></i></span><span class="pc-row-v"><b>{pct1(r.talk.pct)}</b><small>{r.talk.n} of {r.companies}</small></span></div>
+            <div class="pc-row"><span class="pc-row-k"></span><span class="pc-track pc-track--step"><i class="pc-step" style={`left:${reg.left(r.productX)};width:${reg.left(r.talkX - r.productX)}`}></i></span><span class="pc-row-v"></span></div>
+            <div class="pc-row"><span class="pc-row-k">AI in a product</span><span class="pc-track"><i class="pc-bar pc-bar--hi" style={`width:${reg.w(r.productX)}`}></i></span><span class="pc-row-v"><b>{pct1(r.product.pct)}</b><small>{r.product.n} of {r.companies}</small></span></div>
+          </div>
+        ))}
+        <div class="pc-axis" aria-hidden="true" style="margin-top:0.25rem"><span></span><span class="pc-axis-track">{reg.ticks.map((t) => <span style={`left:${(100 * t) / reg.max}%`}>{t}%</span>)}</span><span></span></div>
+        <div class="pc-text">{d.regions.text.map((t) => <p>{t}</p>)}</div>
+        <p class="pc-receipt"><span><i class="pc-dia"></i><b>{d.footer}</b></span><span>by head office</span></p>
+      </figure>
 
       <div class="pc-section"><span class="pc-section-no">02</span><h2 class="pc-section-t">Who checks the AI</h2></div>
 
-      {splitOk ? (
-        <figure class="pc-figure">
-          <div class="pc-figcode">Fig. G-04</div>
-          <h3>{splitTitle}</h3>
-          <p class="pc-figsub">
-            {chk.customer.base} products with AI in them: who reviews the AI output, in the vendor's own words. Read the terms
-            before you rely on the output.
-          </p>
-          <div role="img" aria-label={`Customer checks ${chk.customer.n}, vendor experts check ${chk.vendor.n}, not stated ${notStated}, of ${chk.customer.base}`}>
-            <div class="pc-split-bar" aria-hidden="true">
-              <i class="pc-s1" style={`flex:${chk.customer.n}`} title={`Customer checks: ${chk.customer.n}`}></i>
-              <i class="pc-s2" style={`flex:${chk.vendor.n}`} title={`Vendor experts check: ${chk.vendor.n}`}></i>
-              <i class="pc-ctx" style={`flex:${notStated}`} title={`Not stated: ${notStated}`}></i>
-            </div>
-            <div class="pc-split-nums" aria-hidden="true">
-              <span style={`flex:${chk.customer.n}`}>{chk.customer.n}</span>
-              <span style={`flex:${chk.vendor.n}`}>{chk.vendor.n}</span>
-              <span style={`flex:${notStated}`}>{notStated}</span>
-            </div>
+      <figure class="pc-figure">
+        <div class="pc-figcode">{chk.fig}</div>
+        <h3>{chk.title}</h3>
+        <p class="pc-figsub">{chk.caption}</p>
+        <div role="img" aria-label={`The customer checks ${chk.customer}, the vendor ${chk.vendor}, not stated ${chk.notStated}, of ${chk.base}`}>
+          <div class="pc-split-bar" aria-hidden="true">
+            <i class="pc-s1" style={`flex:${chk.customer}`}></i>
+            <i class="pc-s2" style={`flex:${chk.vendor}`}></i>
+            <i class="pc-ctx" style={`flex:${chk.notStated}`}></i>
           </div>
-          <div class="pc-legend">
-            <span><i class="pc-sw pc-s1"></i>The customer checks · {chk.customer.n} ({pct1(chk.customer.pct)})</span>
-            <span><i class="pc-sw pc-s2"></i>Vendor experts check · {chk.vendor.n} ({pct1(chk.vendor.pct)})</span>
-            <span><i class="pc-sw pc-ctx"></i>Not stated · {notStated}</span>
+          <div class="pc-split-nums" aria-hidden="true">
+            <span style={`flex:${chk.customer}`}>{under(chk.customer)}</span>
+            <span style={`flex:${chk.vendor}`}>{under(chk.vendor)}</span>
+            <span style={`flex:${chk.notStated}`}>{under(chk.notStated)}</span>
           </div>
-          <p class="pc-receipt"><span><i class="pc-dia"></i><b>confirmed facts only</b></span><span>base: {chk.customer.base} products with AI in them</span><span>snapshot {v.snapshot.id} · {snapShort}</span></p>
-        </figure>
-      ) : (
-        <p class="pc-note"><span class="pc-signal">Note</span><span>Of {chk.customer.base} vendors with AI in the product, {chk.customer.n} say the customer must check the output; {chk.vendor.n} say their own experts do.</span></p>
-      )}
+        </div>
+        <div class="pc-legend">
+          <span><i class="pc-sw pc-s1"></i><b>{chk.customer}</b>the customer checks ({pct1(chk.customerPct)})</span>
+          <span><i class="pc-sw pc-s2"></i><b>{chk.vendor}</b>the vendor</span>
+          <span><i class="pc-sw pc-ctx"></i><b>{chk.notStated}</b>not stated</span>
+        </div>
+        <div class="pc-text">{chk.text.map((t) => <p>{t}</p>)}</div>
+        <div class="pc-quotes">
+          {chk.quotes.map((q) => <blockquote class="pc-quote">{q.text}<cite>{q.from}</cite></blockquote>)}
+        </div>
+        <p class="pc-receipt"><span><i class="pc-dia"></i><b>{d.footer}</b></span><span>base: {chk.base} software products and databases sold with AI</span></p>
+      </figure>
 
       <div class="pc-note">
         <span class="pc-signal">Note</span>
-        <p>
-          {anti.humanFirst} vendors sell themselves on not being a machine. {anti.warnAboutAi} of them warn about AI or machine
-          translation by name, and {allSell ? `all ${anti.sellAi}` : anti.sellAi} of those sell it themselves.{anti.pure > 0 && ` Vendors that reject AI and sell none: ${anti.pure}.`}
-        </p>
+        <p>{d.otherCamp}</p>
       </div>
 
       <div class="pc-section"><span class="pc-section-no">03</span><h2 class="pc-section-t">The numbers</h2></div>
@@ -258,45 +224,42 @@ const jsonLd = {
         <table class="pc-table">
           <thead><tr><th>Code</th><th>Signal</th><th class="num">Count</th><th class="num">Base</th><th class="num">Share</th></tr></thead>
           <tbody>
-            <tr><td class="code">AIG</td><td>AI Gap: talk minus product, in percentage points</td><td class="num muted">–</td><td class="num">{v.talk.base}</td><td class="num"><b>{pp(v.gapPp)}</b></td></tr>
-            <tr><td class="code">AI-01</td><td>Talk about AI (listing or vendor site)</td><td class="num">{v.talk.n}</td><td class="num">{v.talk.base}</td><td class="num">{pct1(v.talk.pct)}</td></tr>
-            <tr><td class="code">AI-02</td><td>AI in the listed product</td><td class="num">{v.product.n}</td><td class="num">{v.product.base}</td><td class="num">{pct1(v.product.pct)}</td></tr>
-            <tr><td class="code">AI-03</td><td>Proof rate: vendors that talk about AI and have it in the product</td><td class="num">{v.proof.n}</td><td class="num">{v.proof.base}</td><td class="num">{pct1(v.proof.pct)}</td></tr>
-            <tr><td class="code">AI-04</td><td>AI products where the customer checks the output</td><td class="num">{chk.customer.n}</td><td class="num">{chk.customer.base}</td><td class="num">{pct1(chk.customer.pct)}</td></tr>
-            <tr><td class="code">AI-05</td><td>AI products where the vendor's experts check the output</td><td class="num">{chk.vendor.n}</td><td class="num">{chk.vendor.base}</td><td class="num">{pct1(chk.vendor.pct)}</td></tr>
-            {v.humanFirstShare && (
-              <tr><td class="code">AI-06</td><td>Sell themselves on not using AI</td><td class="num">{v.humanFirstShare.n}</td><td class="num">{v.humanFirstShare.base}</td><td class="num">{pct1(v.humanFirstShare.pct)}</td></tr>
-            )}
-            <tr><td class="code">AI-07</td><td>Mention insurance cover in their terms or pages</td><td class="num">{v.insurance.n}</td><td class="num">{v.insurance.base}</td><td class="num">{pct1(v.insurance.pct)}</td></tr>
+            {d.table.map((r) => (
+              <tr>
+                <td class="code">{r.code}</td>
+                <td>{r.signal}</td>
+                <td class={r.count === null ? 'num muted' : 'num'}>{r.count === null ? '–' : r.count}</td>
+                <td class="num">{r.base}</td>
+                <td class="num">{r.code === 'AIG' ? <b>{r.share}</b> : r.share}</td>
+              </tr>
+            ))}
           </tbody>
-          <caption>Every row counts confirmed facts only: a claim found again on the vendor's own page · snapshot {v.snapshot.id} · {snapDate}</caption>
+          <caption>{d.footer} · section {d.section} of issue {d.issue}</caption>
         </table>
       </div>
 
       <section class="pc-pstate" aria-label="Buyer statements for the AI chapter">
         <div class="pc-pstate-hd"><span>Buyer statements · AI</span><span>PB-AI</span></div>
         <ol>
-          <li><span class="pc-c">PB-AI-01</span><span>Ask which clause says who checks AI output before it reaches your safety data sheet.</span></li>
-          <li><span class="pc-c">PB-AI-02</span><span>Ask whether "AI" describes the product you are buying or the company's other work.</span></li>
-          <li><span class="pc-c">PB-AI-03</span><span>Ask which model provider is used and whether your documents are used to train it.</span></li>
+          {d.buyer.map((s) => <li><span class="pc-c">{s.code}</span><span>{s.text}</span></li>)}
         </ol>
       </section>
 
       <div class="pc-section" id="method"><span class="pc-section-no">04</span><h2 class="pc-section-t">How we counted</h2></div>
       <ul class="pc-method">
-        <li>We read the websites, terms and licences of {v.vendors} vendors in the <a href="/directory/">GHS Tools &amp; Services Directory</a>. Every fact is a verbatim quote with a link to the vendor's own page.</li>
-        <li>Each source page is read again, by a script or, where a site blocks scripts, in a browser; only facts found there again are counted here.</li>
-        <li><strong>Talk about AI</strong>: the vendor claims AI for the listed product or anywhere else on its own site. Claims made only by a parent group, and AI sold in an unrelated business line, are not counted.</li>
-        <li><strong>AI in product</strong>: the vendor says the product or service we list uses AI (machine learning, language models, neural machine translation). "Smart" or "automatic" without AI words does not count.</li>
-        <li>No ratings, no rankings. A place in the directory is never sold. This page names no vendor: findings are aggregates.</li>
+        <li><strong>What we counted.</strong> {d.notes.counted}</li>
+        <li><strong>What this does not show.</strong> {d.notes.notShown}</li>
+        <li><strong>Who is counted.</strong> {d.notes.who} All facts: <a href="/directory/">ghspictograms.com/directory</a></li>
+        <li><strong>Disclosure.</strong> {d.notes.disclosure}</li>
       </ul>
 
       <div class="pc-section"><span class="pc-section-no">05</span><h2 class="pc-section-t">The full report</h2></div>
       <section class="pc-signup" aria-labelledby="pc-full">
         <h3 id="pc-full">The full report, {REPORT_FULL_ISSUE}</h3>
         <p>
-          Prices and how to buy, who is liable for a wrong safety data sheet, languages and jurisdictions, security, 24/7
-          emergency lines, and the AI chapter with every number broken down. Free, no paywall.
+          This page is section {d.section} of 16. The other fifteen cover prices and how you buy, who pays for a wrong
+          data sheet, contracts and the way out, where your data is kept, emergency phone numbers country by country, and
+          which rules the sellers name. Free, no paywall. <a href="/reports/">See all 16 sections</a>
         </p>
         <NewsletterOptIn
           client:visible
@@ -308,8 +271,8 @@ const jsonLd = {
       </section>
 
       <p class="pc-receipt pc-foot">
-        <span>Preview figures from snapshot {v.snapshot.id} of {snapDate}</span>
-        <span>The full issue may differ as more facts are confirmed</span>
+        <span>Preview of section {d.section}, issue {d.issue}</span>
+        <span>The issue of {REPORT_FULL_ISSUE} carries the final count</span>
       </p>
     </div>
   </article>

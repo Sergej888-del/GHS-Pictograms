@@ -22,9 +22,10 @@ import { MAP_HREF } from '../lib/directoryMap';
 import { INDEPENDENTS_HREF } from '../lib/directoryIndependents';
 import { IMPORTS_HREF, builtImports, importHref } from '../lib/directoryImport';
 import { emergencyPageExists } from '../lib/emergencyData';
-// s114: the report preview joins the sitemap only once it is public (same flag that drops its noindex) and built
-// (a snapshot with section G exists) — the same loadAiGapView that decides getStaticPaths of /reports/[issue].
-import { REPORT_PREVIEW_PATH, REPORT_PREVIEW_PUBLIC, loadAiGapView } from '../lib/reportData';
+// s114: the report preview joins the sitemap only once it is public (same flag that drops its noindex).
+// s147: the preview is always built now (its numbers come from a data file of the issue, not from a snapshot), so the
+// flag alone decides.
+import { REPORT_PREVIEW_PATH, REPORT_PREVIEW_PUBLIC } from '../lib/reportView';
 
 export const prerender = true;
 
@@ -416,7 +417,7 @@ export const GET: APIRoute = async () => {
     fetchDirectorySitemapEntries(),
   ]);
 
-  const reportPages = REPORT_PREVIEW_PUBLIC && (await loadAiGapView())
+  const reportPages = REPORT_PREVIEW_PUBLIC
     ? [{ url: REPORT_PREVIEW_PATH, changefreq: 'monthly', priority: '0.7' }]
     : [];
 
