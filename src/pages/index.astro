@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 import NewsletterCtaBand from '../components/NewsletterCtaBand.astro'
 import SiteHeader from '../components/SiteHeader.astro'
 import SiteFooter from '../components/SiteFooter.astro'
+import ReportCountdownPlate from '../components/ReportCountdownPlate.astro'
 import { layoutLabel, renderSvg } from '../lib/labelEngine'
 import { JURISDICTION_BRANCHES } from '../lib/labelMakerHub'
 import { CATEGORIES as DIR_CATEGORIES, categoryHref as dirHref, entriesInCategory } from '../lib/directoryModel'
@@ -1905,6 +1906,9 @@ const roles = [
           </div>
         )
       }
+
+      {/* s147: countdown to the release of the market report - the plate in the top left corner of the hero. */}
+      <ReportCountdownPlate />
 
       <div class="wrap hp-hero-inner">
         <p class="hp-hero-eyebrow">Chemical safety reference · EU CLP + US OSHA</p>

@@ -31,6 +31,7 @@ import { industryNav } from '../lib/directoryIndustryNav'
 import { IMPORTS_HREF, importNav } from '../lib/directoryImportNav'
 import { TOOL_COUNT, PICTOGRAM_CALCULATORS } from '../lib/toolsCatalog'
 import { ANNEX_VI_ENTRIES, GHS_CLASSES } from '../lib/siteCounts'
+import ReportCountdown from './ReportCountdown.astro'
 
 const { sdsCount = '109', animateMark = false } = Astro.props
 // s117: live directory count for the header link - same build snapshot as /directory/ (loadDirectory is cached per build).
@@ -47,6 +48,11 @@ const indHalf = Math.ceil(indMakers.length / 2)
 const impNav = await importNav()
 const impOr = impNav.filter((i) => i.act === 'yes')
 const impOwn = impNav.filter((i) => i.act !== 'yes')
+// s147: countdown to the release of the market report - a bar under the header on every page and the same bar fixed
+// to the bottom once the first one is out of view (ReportCountdown.astro). Not on the report's own pages: the sign-up
+// form is already there. On the home page the hero carries the plate, so the bar under the header is left out.
+const reportPath = Astro.url.pathname
+const showReportCountdown = !reportPath.startsWith('/reports')
 ---
 
 <header class="sh-header">
@@ -273,6 +279,7 @@ const impOwn = impNav.filter((i) => i.act !== 'yes')
     <a href="/ghs-label-maker/" class="sh-cta mobile-cta">Build a label</a>
   </div>
 </header>
+{showReportCountdown && <ReportCountdown home={reportPath === '/'} />}
 
 <script is:inline>
   ;(function () {

@@ -1,0 +1,202 @@
+---
+// The countdown plate in the hero of the home page (s147): an ADR-style orange plate, the days large, the clock
+// under them. From 1280px it stands in the top left corner of the hero and takes no room. Under 1280px there is no
+// free corner, so it stands in the flow above the headline.
+// Measured on the live page at 1280, 1366 and 1440px: at least 29px between the block and the second line of the
+// headline. If the headline or its size changes, measure again.
+// The numbers are filled in by the script of ReportCountdown.astro. It comes with the site header, so it is on the
+// page before this markup; the state classes (rc-before, rc-after, rc-js) are in its styles too.
+// Without JavaScript the plate prints the release date.
+import { REPORT_RELEASE, REPORT_HOME_PATH } from '../lib/reportRelease'
+---
+
+<a
+  class="rc-hero"
+  href={REPORT_HOME_PATH}
+  aria-label={`GHS Compliance Market Report, issue 01. Release date: ${REPORT_RELEASE.long}.`}
+  data-rc-root
+  data-rc-release={REPORT_RELEASE.iso}
+  data-rc-click="hero"
+>
+  <span class="rc-plate" aria-hidden="true">
+    <span class="rc-strip">Market report<span class="rc-strip-more rc-before"> · out<span class="rc-js"> in</span></span><span class="rc-strip-more rc-after"> · issue 01</span></span>
+    <span class="rc-top"><b class="rc-before" data-rc-d>{REPORT_RELEASE.day}</b><i class="rc-before" data-rc-u>{REPORT_RELEASE.monthShort}</i><b class="rc-after">Out</b></span>
+    <span class="rc-bot"><span class="rc-before" data-rc-t>{REPORT_RELEASE.year}</span><span class="rc-after">now</span></span>
+  </span>
+  <span class="rc-cap">
+    <strong>GHS Compliance Market Report</strong>
+    <span class="rc-cap-line">Issue 01 · <span class="rc-before">free on {REPORT_RELEASE.long}</span><span class="rc-after">free to read</span></span>
+    <span class="rc-btn"><span class="rc-before">Get it by email</span><span class="rc-after">Read it</span> →</span>
+  </span>
+</a>
+<script is:inline>
+  if (window.ghsReportTick) window.ghsReportTick()
+</script>
+
+<style is:global>
+  .rc-hero {
+    --rc-w: 150px;
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 26px 20px 0;
+    color: #ffffff;
+    text-decoration: none;
+    font-family: var(--font-heading, 'Space Grotesk', system-ui, sans-serif);
+  }
+  .rc-hero:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 6px;
+    border-radius: 6px;
+  }
+  .rc-plate {
+    flex: none;
+    display: block;
+    width: var(--rc-w);
+    border: calc(var(--rc-w) * 0.03) solid #121417;
+    border-radius: calc(var(--rc-w) * 0.045);
+    background: #ff8a1e;
+    color: #121417;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    overflow: hidden;
+    transform: rotate(-3deg);
+    transition: transform 200ms ease-out;
+  }
+  .rc-hero:hover .rc-plate,
+  .rc-hero:focus-visible .rc-plate {
+    transform: rotate(0deg) scale(1.03);
+  }
+  .rc-strip {
+    display: block;
+    background: #121417;
+    color: #ff8a1e;
+    font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+    font-size: max(9px, calc(var(--rc-w) * 0.052));
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    padding: 0 0 calc(var(--rc-w) * 0.02);
+  }
+  .rc-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: calc(var(--rc-w) * 0.03);
+    padding: calc(var(--rc-w) * 0.02) 0 calc(var(--rc-w) * 0.01);
+  }
+  .rc-top b {
+    font-size: calc(var(--rc-w) * 0.38);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .rc-top i {
+    font-style: normal;
+    font-size: calc(var(--rc-w) * 0.09);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .rc-bot {
+    display: block;
+    border-top: calc(var(--rc-w) * 0.03) solid #121417;
+    padding: calc(var(--rc-w) * 0.03) 0;
+    font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+    font-size: calc(var(--rc-w) * 0.13);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .rc-cap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+  }
+  .rc-cap strong {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .rc-cap-line {
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .rc-btn {
+    display: inline-block;
+    background: #ffffff;
+    color: #121417;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 8px 13px;
+    border-radius: 8px;
+  }
+  /* In the flow (under 1280px) the plate brings its own space above the headline. */
+  .hp-hero > .rc-hero ~ .hp-hero-inner {
+    padding-top: 30px;
+  }
+  @media (min-width: 1280px) {
+    .rc-hero {
+      --rc-w: clamp(176px, calc(176px + (100vw - 1280px) * 0.25), 230px);
+      position: absolute;
+      top: 24px;
+      left: clamp(24px, calc(24px + (100vw - 1280px) * 0.1), 72px);
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 0;
+    }
+    .rc-cap strong,
+    .rc-cap-line {
+      display: none;
+    }
+    .hp-hero > .rc-hero ~ .hp-hero-inner {
+      padding-top: clamp(48px, 7vw, 96px);
+    }
+  }
+  @media (min-width: 1500px) {
+    .rc-cap-line {
+      display: block;
+    }
+  }
+  @media (max-width: 520px) {
+    .rc-hero {
+      --rc-w: 116px;
+      gap: 12px;
+      padding: 18px 14px 0;
+    }
+    /* Three classes on purpose: stronger than `.rc-out .rc-after` in ReportCountdown.astro, whatever the order. */
+    .rc-hero .rc-strip .rc-strip-more {
+      display: none;
+    }
+    .rc-cap strong {
+      font-size: 14.5px;
+    }
+    .rc-cap-line {
+      font-size: 12px;
+    }
+    .rc-btn {
+      font-size: 12.5px;
+      padding: 7px 10px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rc-plate {
+      transition: none;
+    }
+  }
+  @media print {
+    .rc-hero {
+      display: none;
+    }
+  }
+</style>
