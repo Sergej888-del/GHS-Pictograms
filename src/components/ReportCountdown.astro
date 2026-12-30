@@ -1,0 +1,287 @@
+---
+// Countdown to the release of the market report, on every page that has the site header (s147).
+//  - `top`: an orange bar in the page flow, right under the header. It scrolls away with the page.
+//  - `fixed`: the same bar fixed to the bottom of the screen. It shows once the top bar (on the home page: the hero
+//    with the plate) has left the screen.
+// Why the bar that stays is at the bottom and not under the header: the sticky strips of the substance, SDS and
+// directory pages stand at `top: 64px`, the height of the header row (hub.css, .sub-toc). A taller sticky header
+// would cover them.
+// The cookie banner (z 9999) and the compare bar of the directory (z 40) stay above the fixed bar (z 39).
+// The cross hides both bars for a week (localStorage). After the release moment the script switches the words to
+// "out now" by itself; no rebuild is needed for that.
+// The classes rc-before / rc-after / rc-js and the script below also serve ReportCountdownPlate.astro.
+import { REPORT_RELEASE, REPORT_HOME_PATH } from '../lib/reportRelease'
+
+interface Props {
+  /** Home page: no top bar there, the hero carries the plate (ReportCountdownPlate.astro). */
+  home?: boolean
+}
+const { home = false } = Astro.props
+const places = home ? ['fixed'] : ['top', 'fixed']
+---
+
+{
+  places.map((place) => (
+    <aside
+      class:list={['rc-bar', place === 'fixed' && 'rc-bar-fixed']}
+      id={`rc-bar-${place}`}
+      aria-label="GHS Compliance Market Report"
+      data-rc-root
+      data-rc-release={REPORT_RELEASE.iso}
+      hidden={place === 'fixed'}
+    >
+      <a class="rc-bar-link" href={REPORT_HOME_PATH} data-rc-click={`bar-${place}`}>
+        <span class="rc-chip" aria-hidden="true"><span class="rc-before"><span data-rc-d>{REPORT_RELEASE.day}</span> <span data-rc-u>{REPORT_RELEASE.monthShort}</span> <span data-rc-t>{REPORT_RELEASE.year}</span></span><span class="rc-after">Out now</span></span>
+        <span class="rc-bar-text"><span class="rc-wide">GHS Compliance </span>Market Report<span class="rc-wide"> · issue 01 · <span class="rc-before">free on {REPORT_RELEASE.dayMonth}</span><span class="rc-after">free to read</span></span></span>
+        <span class="rc-bar-go"><span class="rc-before">Get it<span class="rc-wide"> by email</span></span><span class="rc-after">Read it</span> →</span>
+      </a>
+      <button type="button" class="rc-bar-x" aria-label="Hide the report countdown for a week">×</button>
+    </aside>
+  ))
+}
+
+<script is:inline>
+  ;(function () {
+    // One script for every counter on the page: the bar under the header, the bar fixed to the bottom,
+    // and the plate in the hero of the home page.
+    var first = document.querySelector('[data-rc-release]')
+    if (!first) return
+    var release = Date.parse(first.getAttribute('data-rc-release'))
+    if (isNaN(release)) return
+    // Reduced motion: no running seconds, the clock moves once a minute.
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+    function two(n) {
+      return (n < 10 ? '0' : '') + n
+    }
+    function setText(root, selector, text) {
+      var list = root.querySelectorAll(selector)
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].textContent !== text) list[i].textContent = text
+      }
+    }
+    function tick() {
+      var left = Math.floor((release - Date.now()) / 1000)
+      var roots = document.querySelectorAll('[data-rc-root]')
+      for (var i = 0; i < roots.length; i++) {
+        var root = roots[i]
+        if (left <= 0) {
+          root.classList.remove('rc-live')
+          root.classList.add('rc-out')
+          continue
+        }
+        var d = Math.floor(left / 86400)
+        var h = Math.floor((left % 86400) / 3600)
+        var m = Math.floor((left % 3600) / 60)
+        var s = left % 60
+        setText(root, '[data-rc-d]', String(d))
+        setText(root, '[data-rc-u]', d === 1 ? 'day' : 'days')
+        setText(root, '[data-rc-t]', calm ? two(h) + ':' + two(m) : two(h) + ':' + two(m) + ':' + two(s))
+        root.classList.add('rc-live')
+      }
+    }
+    // The plate of the home page comes later in the document; it calls this once it is there.
+    window.ghsReportTick = tick
+    tick()
+    setInterval(tick, calm ? 20000 : 1000)
+
+    // The cross: both bars stay away for a week.
+    var KEY = 'ghs-report-bar-closed'
+    var WEEK = 7 * 86400000
+    var topBar = document.getElementById('rc-bar-top')
+    var fixedBar = document.getElementById('rc-bar-fixed')
+    var closed = false
+    try {
+      closed = Date.now() - Number(window.localStorage.getItem(KEY) || 0) < WEEK
+    } catch (e) {}
+
+    function showFixed(on) {
+      if (!fixedBar) return
+      on = on && !closed
+      fixedBar.hidden = !on
+      var html = document.documentElement
+      if (on) {
+        html.style.setProperty('--rc-fixed-h', fixedBar.offsetHeight + 'px')
+        html.classList.add('rc-fixed-on')
+      } else {
+        html.classList.remove('rc-fixed-on')
+      }
+    }
+    function close() {
+      closed = true
+      try {
+        window.localStorage.setItem(KEY, String(Date.now()))
+      } catch (e) {}
+      if (topBar) topBar.hidden = true
+      showFixed(false)
+    }
+    if (closed && topBar) topBar.hidden = true
+    var crosses = document.querySelectorAll('.rc-bar-x')
+    for (var i = 0; i < crosses.length; i++) crosses[i].addEventListener('click', close)
+
+    // The fixed bar shows when the top bar - on the home page the hero with the plate - is out of view.
+    // 64px is the height of the sticky header row: what is under it is out of view too.
+    function watch() {
+      if (closed || !fixedBar || !('IntersectionObserver' in window)) return
+      var plate = document.querySelector('.rc-hero')
+      var target = topBar || (plate && plate.parentNode)
+      if (!target) return
+      new IntersectionObserver(
+        function (entries) {
+          showFixed(!entries[entries.length - 1].isIntersecting)
+        },
+        { rootMargin: '-64px 0px 0px 0px' },
+      ).observe(target)
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch)
+    else watch()
+
+    // Clicks, to Umami and GA4, with the place: bar-top, bar-fixed or hero.
+    document.addEventListener('click', function (e) {
+      var el = e.target
+      while (el && el !== document && !(el.getAttribute && el.getAttribute('data-rc-click'))) el = el.parentNode
+      if (!el || el === document) return
+      var data = { placement: el.getAttribute('data-rc-click'), page: location.pathname }
+      if (window.umami && typeof window.umami.track === 'function') window.umami.track('report_countdown_click', data)
+      if (typeof window.gtag === 'function') window.gtag('event', 'report_countdown_click', data)
+    })
+  })()
+</script>
+
+<style is:global>
+  .rc-bar {
+    position: relative;
+    display: flex;
+    background: #ff8a1e;
+    color: #121417;
+  }
+  .rc-bar[hidden] {
+    display: none;
+  }
+  .rc-bar-link {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    min-height: 38px;
+    padding: 6px 46px;
+    color: #121417;
+    text-decoration: none;
+    font-family: var(--font-body, system-ui, sans-serif);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .rc-chip {
+    background: #121417;
+    color: #ff8a1e;
+    font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding: 3px 9px;
+    border-radius: 4px;
+  }
+  .rc-bar-go {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+  }
+  .rc-bar-x {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    margin-top: -15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #121417;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .rc-bar-x:hover {
+    background: rgba(18, 20, 23, 0.14);
+  }
+  .rc-bar-link:focus-visible,
+  .rc-bar-x:focus-visible {
+    outline: 2px solid #121417;
+    outline-offset: -3px;
+  }
+  .rc-bar-fixed {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 39;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -6px 18px rgba(5, 31, 92, 0.22);
+    animation: rc-up 220ms ease-out;
+  }
+  @keyframes rc-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  /* Room for the fixed bar at the end of the page, so that it never covers the last lines of the footer. */
+  html.rc-fixed-on:not(.dir-cmp-open) body {
+    padding-bottom: var(--rc-fixed-h, 38px);
+  }
+  /* The compare bar of the directory takes the bottom of the screen while it is open. */
+  html.dir-cmp-open .rc-bar-fixed {
+    display: none;
+  }
+
+  /* States, set by the script on every [data-rc-root]: rc-live while it counts, rc-out after the release. */
+  .rc-after,
+  .rc-js {
+    display: none;
+  }
+  .rc-live .rc-js {
+    display: inline;
+  }
+  .rc-out .rc-before {
+    display: none;
+  }
+  .rc-out .rc-after {
+    display: inline;
+  }
+
+  @media (max-width: 640px) {
+    .rc-bar .rc-wide {
+      display: none;
+    }
+    .rc-bar-link {
+      justify-content: flex-start;
+      gap: 4px 10px;
+      padding: 6px 40px 6px 12px;
+      font-size: 13px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rc-bar-fixed {
+      animation: none;
+    }
+  }
+  @media print {
+    .rc-bar {
+      display: none !important;
+    }
+  }
+</style>
