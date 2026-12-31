@@ -48,7 +48,8 @@ export const IMPORT_COMPARE: readonly ImportCompare[] = [
     short: {
       '2027-01-01': 'Distributors that move hazardous mixtures to other Member States or relabel them inform the poison centres',
       '2027-02-05': 'SME status for lower ECHA fees is applied for two months before the submission',
-      '2028-01-01': 'Offers on the internet show the label elements',
+      '2028-07-19': 'Offers on the internet show the label elements, and the new rules on label format apply',
+      '2030-01-19': 'The label names a digital contact of the supplier',
     },
   },
   {

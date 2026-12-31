@@ -49,6 +49,9 @@ const COSM = lex('02009R1223-20260518')
 export const REACH = lex('02006R1907-20260622')
 export const CLP = lex('02008R1272-20260701')
 export const CLP_REVISION = lex('02024R2865-20251223')
+// Regulation (EU) 2026/2655 (OJ L, 29.12.2026), read on 2026-12-31. It rewrites the rules of the 2024 revision that had
+// not applied yet and moves them from 01.01.2028 to 19.07.2028. No consolidated text carries it yet: link the act itself.
+export const CLP_SIMPLIFICATION = lex('32026R2655')
 export const CLP_NEW_CLASSES = lex('32023R0707')
 const PCN_ANNEX = lex('32017R0542')
 const SDS_FORMAT = lex('32020R0878')
@@ -146,8 +149,8 @@ const EU_PCN: Rule = {
 }
 const EU_CLP_REVISION: Rule = {
   title: 'The 2024 revision of CLP',
-  text: 'Regulation (EU) 2024/2865, as amended in December 2025, brings its changes in on three dates: 1 July 2026, 1 January 2027 and 1 January 2028. Article 2 lists which change falls on which date.',
-  src: { cite: 'Regulation (EU) 2024/2865, Article 2 (consolidated 23 December 2025)', url: CLP_REVISION },
+  text: 'Regulation (EU) 2024/2865 brings its changes in on three dates: 1 July 2026, 1 January 2027 and 19 July 2028. The third date was 1 January 2028 until Regulation (EU) 2026/2655 moved it and rewrote the rules that fall on it: label format, label updates, advertisements, distance-sale offers and fuel pumps. Regulation (EU) 2026/2655 adds a date of its own: from 19 January 2030 the label names a digital contact of the supplier.',
+  src: { cite: 'Regulation (EU) 2024/2865, Article 2, as amended by Regulation (EU) 2026/2655, Article 4; Regulation (EU) 2026/2655, Article 6 (read on 31 December 2026)', url: CLP_SIMPLIFICATION },
   service: 'label_artwork',
 }
 const EU_NEW_CLASSES: Rule = {
@@ -335,8 +338,9 @@ const DATES_CLP: readonly RuleDate[] = [
   { date: '2026-07-01', region: 'EU', text: 'First set of changes of the 2024 CLP revision applies.', src: EU_CLP_REVISION.src },
   { date: '2026-11-01', region: 'EU', text: 'Substances already on the market are classified for endocrine disruption for human health.', src: EU_NEW_CLASSES.src },
   { date: '2027-01-01', region: 'EU', text: 'Second set of changes of the 2024 CLP revision applies.', src: EU_CLP_REVISION.src },
-  { date: '2028-01-01', region: 'EU', text: 'Third set of changes of the 2024 CLP revision applies.', src: EU_CLP_REVISION.src },
   { date: '2028-05-01', region: 'EU', text: 'Mixtures already on the market are classified for endocrine disruption for human health.', src: EU_NEW_CLASSES.src },
+  { date: '2028-07-19', region: 'EU', text: 'Third set of changes of the 2024 CLP revision applies, in the wording of Regulation (EU) 2026/2655: label format, label updates, advertisements, distance-sale offers and fuel pumps.', src: EU_CLP_REVISION.src },
+  { date: '2030-01-19', region: 'EU', text: 'The label names a digital contact of the supplier.', src: EU_CLP_REVISION.src },
 ]
 const DATES_HCS: readonly RuleDate[] = [
   { date: '2026-05-19', region: 'US', text: 'Manufacturers, importers and distributors comply with the updated Hazard Communication Standard for substances.', src: US_HCS_DATES.src },
@@ -1128,7 +1132,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'Petroleum substances: the notes that decide the carcinogen classification', text: 'For the entries of Annex VI that carry them, the notes tie the harmonised classification to composition. Under Note K the carcinogen or mutagen classification need not apply below 0.1 % 1,3-butadiene. Under Notes L, N and P it applies unless the substance has less than 3 % DMSO extract measured by IP 346, a known refining history from a feed that is not a carcinogen, or less than 0.1 % benzene.', src: { cite: 'CLP, Annex VI, Part 1, Notes K, L, N and P', url: CLP }, service: 'classification' },
           { title: 'Aspiration hazard: child-resistant fastening', text: 'Packaging of any capacity that holds a substance or mixture supplied to the general public and presenting an aspiration hazard has a child-resistant fastening, except for aerosols and containers fitted with a sealed spray attachment.', src: { cite: 'CLP, Annex II, section 3.1.1.2', url: CLP }, service: 'label_artwork' },
           { title: 'Lamp oils and grill lighter fluids', text: 'Lamp oils labelled with H304 and intended for the general public are marked “Keep lamps filled with this liquid out of the reach of children”; grill lighter fluids labelled with H304 are marked “Just a sip of grill lighter fluid may lead to life threatening lung damage”. Both are packaged in black opaque containers of no more than 1 litre.', src: { cite: 'REACH, Annex XVII, entry 3', url: REACH }, service: 'label_artwork' },
-          { title: 'Fuel at filling stations', text: 'From 1 January 2028, for a substance or mixture pumped at a filling station directly into a receptacle that is an integral part of a vehicle, the label elements are shown on a visible place on the pump. When vehicle fuel is pumped into a portable receptacle designed for fuels, a physical copy of the label elements is also provided to be attached to it.', src: { cite: 'Regulation (EU) 2024/2865, Annex II, point (2), and Article 2(3a)', url: CLP_REVISION }, service: 'label_artwork' },
+          { title: 'Fuel at filling stations', text: 'From 19 July 2028, for a substance or mixture pumped at a filling station directly into a receptacle that is an integral part of a vehicle, a copy of the label elements of Article 17(1), points (c) to (h), is shown on a visible place on the pump. When vehicle fuel is pumped into a portable receptacle designed for fuels, a copy of those label elements is provided to be attached to the receptacle, unless it is already appropriately labelled. The unique formula identifier does not need to be given in either case.', src: { cite: 'CLP, Annex II, Part 5, as replaced by Regulation (EU) 2026/2655, Annex I, point (11), and Article 6(2) (read on 31 December 2026)', url: CLP_SIMPLIFICATION }, service: 'label_artwork' },
           EU_PCN,
           { title: 'Poison centre notification of fuels', text: 'For the fuels listed in Table 3 of Part B of Annex VIII, among them petrol, diesel, LPG, LNG, heating oil, aviation fuels and marine fuel, the submission may give the identity and concentration of the components listed in the safety data sheet. Any other known component is submitted as well.', src: { cite: 'CLP, Annex VIII, Part B, section 3.7', url: CLP }, service: 'pcn_notification' },
         ],
@@ -1152,7 +1156,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
     faq: [
       { q: 'Is crude oil registered under REACH?', a: 'Entry 7 of Annex V exempts crude oil, coal and raw and processed natural gas from registration as substances that occur in nature, if they are not chemically modified. A substance outside that exemption is under the general rule of Articles 5 and 6.' },
       { q: 'What decides whether a base oil is classified as a carcinogen?', a: 'Where the Annex VI entry carries Note L, the harmonised classification as a carcinogen applies unless it can be shown that the substance contains less than 3 % DMSO extract as measured by IP 346.' },
-      { q: 'Does fuel sold at the pump need a CLP label?', a: 'From 1 January 2028 the revised Part 5 of Annex II to CLP requires the label elements to be shown on a visible place on the pump, and a physical copy to be provided for portable fuel receptacles (Regulation (EU) 2024/2865, Annex II, point (2)).' },
+      { q: 'Does fuel sold at the pump need a CLP label?', a: 'From 19 July 2028 Part 5 of Annex II to CLP requires a copy of the label elements of Article 17(1), points (c) to (h), on a visible place on the pump, and a copy to attach to a portable fuel receptacle that is not already labelled. The unique formula identifier does not need to be given (Regulation (EU) 2026/2655, Annex I, point (11)).' },
     ],
   },
 
@@ -1423,8 +1427,8 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
         rules: [
           { title: 'Labelled and packaged before it is placed on the market', text: 'Where a substance or mixture is classified as hazardous, suppliers ensure that it is labelled and packaged in accordance with CLP before placing it on the market. Substances and mixtures may not be placed on the market unless they comply with the Regulation.', src: { cite: 'CLP, Article 4(4) and (10)', url: CLP }, service: 'label_artwork' },
           { title: 'A supplier established in the EU, named on the label', text: 'A substance or a mixture may not be placed on the market unless a supplier established in the Union, identified on the label, fulfils the requirements of CLP for it in the course of an industrial or professional activity. The paragraph has applied since 1 July 2026.', src: { cite: 'CLP, Article 4(11), added by Regulation (EU) 2024/2865, Article 1(3)(b)', url: CLP_REVISION }, service: 'label_artwork' },
-          { title: 'Online offers of chemicals', text: 'From 1 January 2028, when substances or mixtures are placed on the market through distance sales, the offer clearly and visibly indicates the label elements.', src: { cite: 'CLP, Article 48a, inserted by Regulation (EU) 2024/2865, Article 1(27)', url: CLP_REVISION }, service: 'label_artwork' },
-          { title: 'Advertisements', text: 'From 1 January 2028 any advertisement for a substance or a mixture classified as hazardous indicates the hazard pictograms, signal words, hazard statements and supplemental EUH statements. An advertisement for sale to the general public adds: “Always follow the information on the product label.”', src: { cite: 'CLP, Article 48, as replaced by Regulation (EU) 2024/2865, Article 1(26)', url: CLP_REVISION }, service: 'label_artwork' },
+          { title: 'Online offers of chemicals', text: 'From 19 July 2028, when substances or mixtures are placed on the market for the general public through distance sales, the offer clearly and visibly indicates the label elements. The same holds for an offer to professional or industrial users if a member of the general public can also conclude a distance contract through it.', src: { cite: 'CLP, Article 48a, as replaced by Regulation (EU) 2026/2655, Article 1(8) (read on 31 December 2026)', url: CLP_SIMPLIFICATION }, service: 'label_artwork' },
+          { title: 'Advertisements', text: 'From 19 July 2028 an advertisement to the general public for a substance or a mixture classified as hazardous, or for a mixture containing substances referred to in Part 2 of Annex II, includes the sentence “Always read the label and product information before use.” and the applicable hazard pictograms or signal word. This does not apply to advertisements to professional and industrial users that are not targeted at the general public.', src: { cite: 'CLP, Article 48, as replaced by Regulation (EU) 2026/2655, Article 1(7) (read on 31 December 2026)', url: CLP_SIMPLIFICATION }, service: 'label_artwork' },
           EU_LABEL_LANGUAGE,
           EU_ARTICLES_SVHC,
           EU_KEEP_INFORMATION,
@@ -1453,7 +1457,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
     faq: [
       { q: 'Does a shop have to hand out a safety data sheet with a hazardous product?', a: 'Not to a member of the general public when the product carries enough information for safe use. A downstream user or distributor can still ask for one, and then it has to be supplied (REACH, Article 31(4)).' },
       { q: 'Can a seller outside the EU place a chemical on the EU market directly?', a: 'Since 1 July 2026 Article 4(11) of CLP requires a supplier established in the Union, identified on the label, that fulfils the requirements of the Regulation for the substance or mixture.' },
-      { q: 'What does an online listing of a hazardous product have to show?', a: 'From 1 January 2028 the offer clearly and visibly indicates the label elements (CLP, Article 48a). For consumer products in general, Article 19 of Regulation (EU) 2023/988 already lists what a distance-sales offer shows: the manufacturer, the responsible person in the EU where needed, product identification with a picture, and warnings.' },
+      { q: 'What does an online listing of a hazardous product have to show?', a: 'From 19 July 2028 an offer to the general public clearly and visibly indicates the label elements (CLP, Article 48a, as replaced by Regulation (EU) 2026/2655). For consumer products in general, Article 19 of Regulation (EU) 2023/988 already lists what a distance-sales offer shows: the manufacturer, the responsible person in the EU where needed, product identification with a picture, and warnings.' },
       { q: 'What does a US retailer owe a business customer?', a: 'A retail distributor that sells hazardous chemicals to employers having a commercial account provides a safety data sheet on request and posts a sign, or otherwise informs them, that one is available (29 CFR 1910.1200(g)(7)(iii)).' },
     ],
   },
@@ -1472,7 +1476,7 @@ export const INDUSTRY_RULES: readonly IndustryRules[] = [
           { title: 'No authorisation and no restriction for scientific research', text: 'The authorisation requirement does not apply to the use of substances in scientific research and development, and the restrictions of Annex XVII do not apply to the manufacture, placing on the market or use of a substance in scientific research and development.', src: { cite: 'REACH, Articles 56(3) and 67(1)', url: REACH } },
           { title: 'Product and process orientated research: five years without registration', text: 'The registration articles do not apply for five years to a substance manufactured or imported for product and process orientated research and development, in a quantity limited to that purpose and under the conditions of the article.', src: { cite: 'REACH, Article 9(1)', url: REACH }, service: 'registration_dossiers' },
           { title: 'PPORD: the notification', text: 'To use the exemption the manufacturer, importer or producer of articles notifies ECHA of its identity, the identity of the substance, its classification if any, the estimated quantity and the list of customers, and pays the fee. The five years begin when ECHA receives the notification.', src: { cite: 'REACH, Article 9(2)', url: REACH }, service: 'registration_dossiers' },
-          { title: 'Small containers for research and quality control', text: 'The label elements may be omitted from inner packaging of no more than 10 ml when the substance or mixture is supplied to a distributor or downstream user for scientific research and development or quality control analysis and the inner packaging is contained in outer packaging that meets the labelling requirements.', src: { cite: 'CLP, Annex I, section 1.5.2.4.1, as replaced by Regulation (EU) 2024/2865, Annex I, point (10)', url: CLP_REVISION }, service: 'label_artwork' },
+          { title: 'Small containers for research and quality control', text: 'The label elements may be omitted from inner packaging of no more than 10 ml when the substance or mixture is placed on the market for scientific research and development or quality control analysis and the outer packaging meets the labelling requirements. The inner packaging keeps the product identifier and, where applicable, the pictograms GHS01, GHS05, GHS06 or GHS08. This wording applies from 18 January 2027; until then the section also names supply to a distributor or downstream user.', src: { cite: 'CLP, Annex I, sections 1.5.2.4.1 and 1.5.2.4.2, as replaced by Regulation (EU) 2026/2655, Annex I, points (6) and (7) (read on 31 December 2026)', url: CLP_SIMPLIFICATION }, service: 'label_artwork' },
         ],
       },
       UK_GROUP_WORK,

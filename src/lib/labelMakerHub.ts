@@ -413,20 +413,40 @@ export const BRANCHES: Branch[] = [
       },
       {
         eyebrow: '04 · What is changing',
-        h2: 'Regulation (EU) 2024/2865 adds formatting rules',
+        h2: 'New formatting rules apply from 19 July 2028',
         blocks: [
           {
             p: [
-              'The 2024 amendment introduces something CLP never had: minimum font sizes, minimum line spacing and character spacing, explicit rules for fold-out labels, and a framework for digital labelling through new Articles 34a and 34b. Application dates were subsequently adjusted by Regulation (EU) 2025/2439.',
+              'Regulation (EU) 2024/2865 brought explicit rules for fold-out labels and a framework for digital labelling through new Articles 34a and 34b. It also set a table of minimum font sizes and required black text on a white background. Those two rules never applied: Regulation (EU) 2026/2655, published on 29 December 2026, replaced them before their date.',
             ],
           },
           {
-            warn:
-              'The application dates for these provisions are the one thing on this page we have not been able to verify to our own standard — EUR-Lex returned errors on the annexes during our last check. Read Article 2 of Regulation (EU) 2024/2865 as amended by 2025/2439 before you plan a label change around a date.',
+            h3: 'What the label text has to meet',
+            list: [
+              'A colour that contrasts with the background',
+              'A single typeface that is easily legible and without serifs',
+              'Letter spacing and line spacing that suit the typeface, with no overlapping lines',
+              'A font size that suits the size of the label, the elements it has to carry and the intended user',
+              'On products for the general public: an x-height (the height of a lower-case x) of at least 1.2 mm, or at least 0.9 mm where the package holds no more than 125 ml',
+            ],
+            cite: 'CLP Annex I, section 1.2.1.5, as replaced by Regulation (EU) 2026/2655, Annex I, point (2)',
           },
           {
             p: [
-              'Great Britain has not adopted the 2024 amendment. A label built for both markets will diverge from here on; the GB branch of this tool covers what differs today.',
+              'The label and pictogram dimensions of Table 1.3 do not change. A product labelled under the rules in force on 17 January 2027 and placed on the market before 31 July 2028 does not have to be relabelled until 19 July 2030, and the new format may be used before its date.',
+            ],
+            cite: 'CLP Art. 61(9); Regulation (EU) 2026/2655, Articles 5(1) and 6(2)',
+          },
+          {
+            h3: 'A digital contact from 19 January 2030',
+            p: [
+              'The supplier details on the label will include a digital contact: an online channel such as an e-mail address that is free of charge and needs no registration. The telephone number may then be left off the label when it is directly available through that contact.',
+            ],
+            cite: 'CLP Art. 17(1)(a) and (aa), as amended by Regulation (EU) 2026/2655, Article 1(2)',
+          },
+          {
+            p: [
+              'We read these dates in the Official Journal text of Regulation (EU) 2026/2655 on 31 December 2026. Great Britain has not adopted the 2024 amendment. A label built for both markets will diverge from here on; the GB branch of this tool covers what differs today.',
             ],
           },
         ],
@@ -460,6 +480,7 @@ export const BRANCHES: Branch[] = [
     ],
     sources: [
       { label: 'CLP (EC) 1272/2008 — consolidated text', url: 'https://eur-lex.europa.eu/eli/reg/2008/1272/' },
+      { label: 'Regulation (EU) 2026/2655 — label format from 19 July 2028', url: 'https://eur-lex.europa.eu/eli/reg/2026/2655/oj' },
       { label: 'ECHA — labelling and packaging guidance', url: 'https://echa.europa.eu/regulations/clp/labelling' },
     ],
   },
@@ -671,13 +692,10 @@ export const BRANCHES: Branch[] = [
         blocks: [
           {
             p: [
-              'The EU adopted Regulation (EU) 2024/2865, which for the first time puts minimum font sizes, line and character spacing, fold-out label rules and a digital labelling framework into CLP. Great Britain has not adopted it.',
-              'From the point at which those provisions apply, a label that satisfies EU CLP will carry formatting constraints that GB CLP does not impose, and one artwork for both markets stops being straightforward. Anyone maintaining a dual-market label should plan for two artworks rather than one.',
+              'The EU adopted Regulation (EU) 2024/2865, which puts fold-out label rules, a digital labelling framework and formatting rules into CLP, and then Regulation (EU) 2026/2655, which rewrote the formatting rules before they applied. Great Britain has not adopted the 2024 amendment.',
+              'From 19 July 2028 a label that satisfies EU CLP will carry formatting constraints that GB CLP does not impose, among them an x-height of at least 1.2 mm on products for the general public. From 19 January 2030 it will also name a digital contact of the supplier. From then on one artwork for both markets stops being straightforward. Anyone maintaining a dual-market label should plan for two artworks rather than one.',
             ],
-          },
-          {
-            warn:
-              'The application dates in Regulation (EU) 2024/2865 as amended by Regulation (EU) 2025/2439 are not verified to our standard — check Article 2 of the amending regulation directly before planning around them.',
+            cite: 'Regulation (EU) 2026/2655, Article 6(2) and (3), read on 31 December 2026',
           },
         ],
       },
