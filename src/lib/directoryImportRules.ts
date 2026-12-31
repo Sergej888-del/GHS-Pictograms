@@ -9,6 +9,8 @@
  * READ ON 2026-12-23, EUR-Lex, English text:
  *   REACH, consolidated 22.06.2026 · CLP, consolidated 01.05.2026, plus the changes that apply from 01.07.2026,
  *   01.01.2027 and 01.01.2028 in Regulation (EU) 2024/2865, consolidated 23.12.2025 · Fee Regulation (EC) No 340/2008,
+ *   (READ ON 2026-12-31: Regulation (EU) 2026/2655, OJ L of 29.12.2026. It moves 01.01.2028 to 19.07.2028, replaces
+ *   Articles 48 and 48a of CLP and adds the digital contact on the label from 19.01.2030. Only those statements changed.)
  *   consolidated 05.11.2025 and 05.02.2027 · Regulation (EU) 2020/1435 · Delegated Regulation (EU) 2023/707 ·
  *   Regulation (EU) 2023/988, consolidated 29.05.2026 · Regulation (EU) No 649/2012, consolidated 01.10.2026.
  *   Also ECHA, "REACH and CLP for non-EU companies", and HSENI, "Chemicals".
@@ -93,7 +95,7 @@
  *   2023. Do not copy a CLP statement of the EU page to the page of Great Britain without reading the GB text.
  */
 import {
-  CLP, CLP_NEW_CLASSES, CLP_REVISION, GPSR, REACH, lex,
+  CLP, CLP_NEW_CLASSES, CLP_REVISION, CLP_SIMPLIFICATION, GPSR, REACH, lex,
   type Rule, type RuleDate, type RuleFaq, type RuleSource,
 } from './directoryIndustryRules'
 import { industryHref } from './directoryIndustries'
@@ -180,7 +182,9 @@ export interface ImportRules {
 const SRC_OR: RuleSource = { cite: 'REACH, Article 8', url: REACH }
 const SRC_EU_SUPPLIER: RuleSource = { cite: 'CLP, Article 4(11), added by Regulation (EU) 2024/2865, Article 1(3)(b)', url: CLP_REVISION }
 const SRC_DISTRIBUTORS: RuleSource = { cite: 'CLP, Article 45(1c), added by Regulation (EU) 2024/2865, Article 1(24)(b)', url: CLP_REVISION }
-const SRC_DISTANCE: RuleSource = { cite: 'CLP, Articles 48 and 48a, as set by Regulation (EU) 2024/2865, Article 1(26) and (27)', url: CLP_REVISION }
+const SRC_DISTANCE: RuleSource = { cite: 'CLP, Articles 48 and 48a, as replaced by Regulation (EU) 2026/2655, Article 1(7) and (8) (read on 31 December 2026)', url: CLP_SIMPLIFICATION }
+const SRC_SIMPLIFICATION: RuleSource = { cite: 'Regulation (EU) 2026/2655, Articles 4 and 6 (read on 31 December 2026)', url: CLP_SIMPLIFICATION }
+const SRC_DIGITAL_CONTACT: RuleSource = { cite: 'CLP, Article 17(1), points (a) and (aa), as amended by Regulation (EU) 2026/2655, Article 1(2) (read on 31 December 2026)', url: CLP_SIMPLIFICATION }
 const SRC_SME: RuleSource = { cite: 'Regulation (EC) No 340/2008, Article 13 (consolidated 5 February 2027)', url: FEES_2027 }
 
 const GB_OR: RuleSource = { cite: 'UK REACH, Article 8', url: ukReach('article/8') }
@@ -391,7 +395,7 @@ export const IMPORT_RULES: readonly ImportRules[] = [
           { title: 'Poison centre information before the first sale', text: 'Before placing a mixture that is hazardous for its health or physical effects on the market, the importer submits its composition and hazards to the appointed body of each Member State where it is sold, in the language of that Member State unless it provides otherwise.', src: { cite: 'CLP, Annex VIII, Part A, sections 3.1 and 3.3', url: CLP }, service: 'pcn_notification' },
           { title: 'The UFI code', text: 'The submitter creates a unique formula identifier that links the product to the submission. It stands on the label or, next to the other label elements, on the inner packaging. For packaged mixtures used at an industrial site it may be given in the safety data sheet instead.', src: { cite: 'CLP, Annex VIII, Part A, section 5', url: CLP }, service: 'ufi_generation' },
           { title: 'Distributors who move or rebrand goods', text: 'From 1 January 2027 a distributor that passes a hazardous mixture on into other Member States, or rebrands or relabels it, submits the poison centre information too, unless it can show that the appointed bodies already have it.', src: SRC_DISTRIBUTORS, service: 'pcn_notification' },
-          { title: 'Offers on the internet', text: 'From 1 January 2028 an offer by distance sale clearly and visibly shows the label elements, and an advertisement for a hazardous product shows its pictograms, signal word and hazard statements.', src: SRC_DISTANCE, service: 'label_artwork' },
+          { title: 'Offers on the internet', text: 'From 19 July 2028 an offer by distance sale to the general public clearly and visibly shows the label elements, and an advertisement to the general public for a hazardous product carries the sentence “Always read the label and product information before use.” and its hazard pictograms or signal word.', src: SRC_DISTANCE, service: 'label_artwork' },
         ],
       },
       {
@@ -442,11 +446,12 @@ export const IMPORT_RULES: readonly ImportRules[] = [
       { date: '2026-05-01', region: 'EU', text: 'New mixtures are classified for endocrine disruption for human health; those already on the market follow by 1 May 2028.', src: { cite: 'Delegated Regulation (EU) 2023/707, Annex, section 3.11.3.4', url: CLP_NEW_CLASSES } },
       { date: '2026-07-01', region: 'EU', text: 'A supplier established in the EU has to be identified on the label.', src: SRC_EU_SUPPLIER },
       { date: '2026-11-01', region: 'EU', text: 'Substances placed on the market before 1 May 2025 are classified for endocrine disruption for human health.', src: { cite: 'Delegated Regulation (EU) 2023/707, Annex, section 3.11.2.4', url: CLP_NEW_CLASSES } },
-      { date: '2026-11-19', region: 'EU', text: 'The Council approves the chemicals part of the Omnibus VI package. It changes the CLP rules and dates on label format, advertising and online sales once it is in force, 20 days after publication in the Official Journal. Until then the dates below stand.', src: { cite: 'European Parliament, legislative train, read on 24 December 2026', url: 'https://www.europarl.europa.eu/legislative-train/theme-internal-market-and-consumer-protection-imco/file-omnibus-vi-chemicals' } },
+      { date: '2026-12-29', region: 'EU', text: 'Regulation (EU) 2026/2655 is published in the Official Journal and enters into force on 18 January 2027. It moves the CLP rules on label format, label updates, advertising and distance-sale offers from 1 January 2028 to 19 July 2028 and rewrites them.', src: SRC_SIMPLIFICATION },
       { date: '2027-01-01', region: 'EU', text: 'Distributors that move hazardous mixtures into other Member States, rebrand or relabel them submit poison centre information.', src: SRC_DISTRIBUTORS },
       { date: '2027-02-05', region: 'EU', text: 'SME status for reduced ECHA fees is applied for at least two months before the submission.', src: SRC_SME },
-      { date: '2028-01-01', region: 'EU', text: 'Distance-sale offers show the label elements; advertisements show pictograms, signal words and hazard statements.', src: SRC_DISTANCE },
       { date: '2028-05-01', region: 'EU', text: 'Mixtures placed on the market before 1 May 2026 are classified for endocrine disruption for human health.', src: { cite: 'Delegated Regulation (EU) 2023/707, Annex, section 3.11.3.4', url: CLP_NEW_CLASSES } },
+      { date: '2028-07-19', region: 'EU', text: 'The rewritten CLP rules apply: offers by distance sale and advertisements to the general public show hazard information, label text meets the new legibility rules, and a label is updated within 15 months of a more severe classification.', src: SRC_SIMPLIFICATION },
+      { date: '2030-01-19', region: 'EU', text: 'The label names a digital contact of the supplier, such as an e-mail address. The telephone number may be left off the label when it is directly available through that contact.', src: SRC_DIGITAL_CONTACT },
     ],
     faq: [
       { q: 'Can a company outside the EU register under REACH itself?', a: 'No. The registration is filed by a manufacturer or importer, and REACH defines both as persons established in the EU (Articles 3(9), 3(11) and 6(1)). A manufacturer outside the EU can leave registration to its importers, or appoint an Only Representative established in the EU under Article 8.' },
