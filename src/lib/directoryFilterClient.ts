@@ -14,6 +14,11 @@
 // ⚠ `syncUrl`: общий вид хранит выбор в адресе (?geo=c:DE&ops=…&section=…&q=…), чтобы ссылкой можно было поделиться и чтобы
 //   форма «Find by country» на хабе вела сразу в отфильтрованный список. Страницы категорий адрес не трогают.
 
+// s149: the state a visitor settles on (filters, search words, how many listings are left) goes to /api/directory-signal.
+//   What is stored and what is not: functions/api/directory-signal.ts.
+
+import { settledSender } from './directoryDemandClient'
+
 type Opts = { syncUrl?: boolean }
 
 export function initDirectoryFilters({ syncUrl = false }: Opts = {}): void {
@@ -64,6 +69,17 @@ export function initDirectoryFilters({ syncUrl = false }: Opts = {}): void {
   const active = (): boolean =>
     selects.some(([, s]) => !!s?.value) || !!named?.checked || !!(q?.value ?? '').trim()
 
+  // s149: what the visitor settled on goes to /api/directory-signal (directoryDemandClient.ts).
+  // `source` tells a list opened by a link (?geo=…) from a choice made on the page.
+  let fromLink = false
+  const reportDemand = settledSender(() => {
+    if (!active()) return null
+    const filters: Record<string, string> = { source: fromLink ? 'link' : 'page' }
+    for (const [name, s] of selects) if (s?.value) filters[name] = s.value
+    if (named?.checked) filters.named = '1'
+    return { kind: 'filter', filters, q: (q?.value ?? '').trim(), n: rows.filter((r) => !r.classList.contains('hub-hide')).length }
+  })
+
   // «Only vendors that name it»: числа в списке «Operates in» — со «worldwide» (data-n) или только прямые (data-nn).
   const relabel = () => {
     ops?.querySelectorAll<HTMLOptionElement>('option[data-label]').forEach((opt) => {
@@ -107,6 +123,7 @@ export function initDirectoryFilters({ syncUrl = false }: Opts = {}): void {
     if (reset) reset.hidden = !active()
     writeUrl()
     syncAllLink()
+    reportDemand()
   }
 
   // Начальный выбор из адреса: форма на хабе отправляет ?geo=…&ops=…; значение, которого нет среди опций, молча пропускается.
@@ -119,8 +136,13 @@ export function initDirectoryFilters({ syncUrl = false }: Opts = {}): void {
     if (named && params.get('named') === '1') named.checked = true
     if (q && params.get('q')) q.value = params.get('q') ?? ''
     relabel()
+    fromLink = active()
   }
 
+  // A change made by the visitor: from here on the state is a choice, not a link. Capture phase, so it runs before apply().
+  const touched = () => { fromLink = false }
+  root.addEventListener('change', touched, true)
+  root.addEventListener('input', touched, true)
   for (const [, s] of selects) s?.addEventListener('change', apply)
   named?.addEventListener('change', () => { relabel(); apply() })
   q?.addEventListener('input', apply)

@@ -6913,6 +6913,31 @@ const CHECKS: Check[] = [
     },
   },
   {
+    id: 'directory-demand',
+    group: 'Каталог',
+    title: 'Filters, search and comparisons of the directory reach /api/directory-signal, and /privacy/ says so',
+    run: async () => {
+      // s149. The record of what visitors look for (scripts/sql/172-*) is fed by two scripts in the browser. A change that
+      // drops the import leaves the site whole and the table empty, and nobody notices for months.
+      const problems: string[] = []
+      const assets = assetFiles()
+      const callers = assets.filter((a) => a.text.includes('/api/directory-signal')).length
+      if (callers === 0) problems.push('no dist/_astro/*.js calls /api/directory-signal')
+      // The name of the RPC in a bundle would mean a call from the browser past the function.
+      const leaked = assets.filter((a) => a.text.includes('record_directory_demand')).map((a) => a.name)
+      if (leaked.length) problems.push(`record_directory_demand is named in a bundle: ${leaked.join(', ')}`)
+      const privacy = readPage('privacy/index.html') ?? ''
+      if (!privacy.includes('Directory searches and comparisons')) problems.push('/privacy/ does not describe the record of directory searches and comparisons')
+      return {
+        id: 'directory-demand',
+        group: 'Каталог',
+        ok: problems.length === 0,
+        headline: problems.length === 0 ? `/api/directory-signal is called from ${callers} bundle file(s), /privacy/ describes the record` : `problems: ${problems.length}`,
+        detail: problems,
+      }
+    },
+  },
+  {
     id: 'directory-snapshot',
     group: 'Каталог',
     title: 'Снимок /data/directory.json собран, сходится с базой, и каждая его ссылка ведёт на собранную страницу',

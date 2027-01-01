@@ -8,6 +8,8 @@
  *
  * ⚠ No imports: this file goes to the browser, and the directory model must not follow it there. Everything it needs
  *   to know (storage key, limit, addresses) comes in data-cmp-* attributes written from directoryCompare.ts.
+ *   One exception since s149: directoryDemandClient.ts, which imports nothing itself. Through it the set a visitor settles
+ *   on goes to /api/directory-signal (functions/api/directory-signal.ts says what is stored and what is not).
  * ⚠ The shortlist is a JSON array of { s: slug, t: title } in localStorage. Storage may be missing or throw (private
  *   mode): then the shortlist lives in memory for the page, and the link of the comparison still works.
  * ⚠ Text from the data file goes to the page through textContent only.
@@ -15,6 +17,8 @@
  *   directory_compare_copy (n). Clicks to a vendor from the table are ordinary `a[data-dir-out]` links with
  *   placement `compare` — the listener in GoogleAnalytics.astro counts them like every other one.
  */
+
+import { settledSender } from './directoryDemandClient'
 
 interface Chosen { s: string; t: string }
 interface Config { href: string; max: number; key: string; param: string }
@@ -214,6 +218,11 @@ export function initComparePage(): void {
 
   let data: Payload | null = null
   let picks: Chosen[] = []
+  // s149: the set the visitor settled on goes to /api/directory-signal; `cameFrom` is bar | link | saved.
+  let cameFrom = 'saved'
+  const reportSet = settledSender(() => picks.length >= 2
+    ? { kind: 'compare', entries: picks.map((p) => p.s), filters: { source: cameFrom }, n: picks.length }
+    : null)
   const say = (text: string) => { if (status) status.textContent = text }
 
   function setUrl(): void {
@@ -322,6 +331,7 @@ export function initComparePage(): void {
     setUrl()
     render()
     say(message ?? '')
+    reportSet()
   }
 
   root.addEventListener('click', (ev) => {
@@ -400,6 +410,7 @@ export function initComparePage(): void {
         seen.add(s)
         next.push({ s, t: e.t })
       }
+      cameFrom = source
       commit(next)
       if (picks.length >= 2) track('directory_compare_open', { n: picks.length, source })
     })

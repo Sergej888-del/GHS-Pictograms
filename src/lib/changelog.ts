@@ -6,6 +6,7 @@ export type ChangeKind = 'Added' | 'Changed' | 'Corrected'
 export interface Change { date: string; kind: ChangeKind; text: string; href?: string }
 
 export const CHANGELOG: readonly Change[] = [
+  { date: '2027-01-01', kind: 'Changed', text: 'Directory: the site now records which filters, search words and comparisons are used, the same way it counts clicks to vendors: no IP address and nothing stored on your device. The privacy policy describes it.', href: '/privacy/' },
   { date: '2026-12-31', kind: 'Changed', text: 'EU CLP: Regulation (EU) 2026/2655 was published on 29 December 2026. The rules on label format, label updates, advertisements, online offers and fuel pumps now show its wording and its date, 19 July 2028, where we had 1 January 2028. New: a digital contact on the label from 19 January 2030.', href: '/compliance/clp/' },
   { date: '2026-12-31', kind: 'Changed', text: 'Label maker, EU and GB pages: the new EU formatting rules and their dates, read in the Official Journal. The note that we could not verify the dates is gone.', href: '/ghs-label-maker/clp-eu/' },
   { date: '2026-12-31', kind: 'Corrected', text: 'CLP guide: the rules for refill stations were not postponed in 2025, they have applied since 1 July 2026. The six months for updating a label after a more severe classification never applied: the postponement of 2025 covered that deadline too, and it is 15 months from 19 July 2028.', href: '/compliance/clp/' },
