@@ -51,7 +51,7 @@ export const FLAGSHIP_TOOLS: FlagshipTool[] = [
     line: '#fed7aa',
     soft: '#fff7ed',
     ink: '#ea580c',
-    desc: 'Build print-ready GHS labels sized to your actual container per CLP Annex I — auto-filled pictograms, signal word and H/P statements for 4,000+ substances, your logo, PDF/SVG export. Free, no signup.',
+    desc: 'Build print-ready GHS labels sized to your actual container per CLP Annex I — auto-filled pictograms, signal word and H/P statements for 4,000+ substances, in one or two of the 24 official EU languages, your logo, PDF/SVG export. Free, no signup.',
     cta: 'Build a Label →',
   },
   {

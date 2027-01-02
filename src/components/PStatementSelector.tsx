@@ -22,7 +22,8 @@ import { usePPrecedence } from '../lib/usePPrecedence'
 import PStatementProtocol from './PStatementProtocol'
 import { labelMakerHref, resolveStatementCodes, parseLabelMakerParams } from '../lib/labelMakerLink'
 import { logSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery, CAS_SHAPE } from '../lib/searchQuery'
+import { normalizeSearchQuery, CAS_SHAPE, INDEX_SHAPE, dashlessCas, identifierTokens } from '../lib/searchQuery'
+import { askRemote } from '../lib/remoteLookup'
 import { casForDisplay } from '../lib/substanceIdentifiers'
 import type { Audience } from '../lib/pPrecedence'
 import SaveResultButton from './SaveResultButton'
@@ -200,11 +201,45 @@ export default function PStatementSelector() {
    * прощает опечаток, тогда как Fuse прощает. Кому нужен перебор — ссылка на
    * страницу подбора стоит рядом.
    */
+  /**
+   * s150: before a miss is declared, the server is asked for what these queries cannot see — a CAS number that Annex VI
+   * prints as a later member of a group entry (nickel oxide 11099-02-8), a name in another language version
+   * («méthanol»). See remoteLookup.ts. A failed call counts as «nothing found».
+   */
+  async function fromServer(q: string): Promise<Substance[]> {
+    const found = await askRemote(q)
+    if (!found.length) return []
+    const { data } = await supabase.from('substances').select(SUB_COLS)
+      .in('index_number', found.map((c) => c.indexNumber)).limit(NAME_LIMIT + 1)
+    return (data ?? []) as Substance[]
+  }
+
+  /** One row is applied, several are offered — the rule of the name search below. */
+  function offer(q: string, list: Substance[]) {
+    if (list.length === 1) { applySubstance(list[0]); return }
+    setSubState({ kind: 'matches', q, list: list.slice(0, NAME_LIMIT), more: list.length > NAME_LIMIT })
+  }
+
   async function pickSubstance(raw: string) {
     const typed = raw.trim()
     if (!typed) return
-    const cas = normalizeCas(typed)
+    const clean = normalizeSearchQuery(typed)
+    // s150: the number may come without hyphens («7732185») or inside a paste («111-76-2 1-5») — searchQuery.ts
+    const cas = CAS_SHAPE.test(normalizeCas(typed))
+      ? normalizeCas(typed)
+      : dashlessCas(clean) ?? identifierTokens(clean).find((t) => t.kind === 'cas')?.value ?? ''
     setSubLoading(true); setSubState({ kind: 'idle' })
+
+    // ── s150: the index number of Annex VI is a third way in, next to the CAS number and the name ──
+    if (INDEX_SHAPE.test(clean)) {
+      const { data, error } = await supabase.from('substances').select(SUB_COLS).eq('index_number', clean.toUpperCase()).limit(2)
+      setSubLoading(false)
+      if (error) { setSubState({ kind: 'error', message: error.message }); return }
+      const rows = (data ?? []) as Substance[]
+      if (!rows.length) { setSubState({ kind: 'miss', q: clean, byName: false }); logSearchMiss('p-statement-selector', clean); return }
+      offer(clean, rows)
+      return
+    }
 
     // ── Путь 1: точный номер ────────────────────────────────────────────────
     if (CAS_SHAPE.test(cas)) {
@@ -225,13 +260,19 @@ export default function PStatementSelector() {
        */
       const { data, error } = await supabase.from('substances').select(SUB_COLS)
         .eq('cas_primary', cas).order('index_number').limit(2)
-      setSubLoading(false)
       if (error) {
+        setSubLoading(false)
         setSubState({ kind: 'error', message: error.message }); return
       }
       const casRows = (data ?? []) as Substance[]
       const hit = casRows.find((r) => (r.cas_number ?? '').trim() === cas) ?? casRows[0]
-      if (!hit) { setSubState({ kind: 'miss', q: cas, byName: false }); logSearchMiss('p-statement-selector', cas); return }
+      if (!hit) {
+        const group = await fromServer(cas)
+        setSubLoading(false)
+        if (group.length) { offer(cas, group); return }
+        setSubState({ kind: 'miss', q: cas, byName: false }); logSearchMiss('p-statement-selector', cas); return
+      }
+      setSubLoading(false)
       applySubstance(hit)
       return
     }
@@ -277,10 +318,9 @@ export default function PStatementSelector() {
       supabase.from('substances').select(SUB_COLS).or(prefix).limit(NAME_LIMIT + 1),
       supabase.from('substances').select(SUB_COLS).or(anywhere).limit(NAME_LIMIT + 1),
     ])
-    setSubLoading(false)
 
     const error = exa.error ?? pref.error ?? any.error
-    if (error) { setSubState({ kind: 'error', message: error.message }); return }
+    if (error) { setSubLoading(false); setSubState({ kind: 'error', message: error.message }); return }
 
     const nameOf = (s: Substance) => s.display_name_short || s.common_name || s.iupac_name || ''
     const lower = name.toLowerCase()
@@ -303,7 +343,13 @@ export default function PStatementSelector() {
       seen.add(s.cas_number)
       list.push(s)
     }
-    if (list.length === 0) { setSubState({ kind: 'miss', q: typed, byName: true }); logSearchMiss('p-statement-selector', typed); return }
+    if (list.length === 0) {
+      const foreign = await fromServer(clean)
+      setSubLoading(false)
+      if (foreign.length) { offer(typed, foreign); return }
+      setSubState({ kind: 'miss', q: typed, byName: true }); logSearchMiss('p-statement-selector', typed); return
+    }
+    setSubLoading(false)
     /**
      * ⚠⚠ ЕДИНСТВЕННОЕ СОВПАДЕНИЕ ПРИМЕНЯЕТСЯ САМО, НЕСКОЛЬКО — ВЫБИРАЕТ ЧЕЛОВЕК.
      * Взять первое из списка было бы удобнее и опаснее: «acetone» и «acetone

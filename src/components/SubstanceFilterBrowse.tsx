@@ -6,7 +6,8 @@ import { substanceName, substanceNameFull } from '../lib/substanceName'
 import { casForDisplay, ecForDisplay, casShapeOk } from '../lib/substanceIdentifiers'
 import { substanceHref } from '../lib/substanceSlug'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery, exactHits, withExactFirst, isWaterQuery, pictogramQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, searchRows, isWaterQuery, pictogramQuery } from '../lib/searchQuery'
+import { useRemoteLookup, rowsForCandidates, remoteNote } from '../lib/remoteLookup'
 // ⚠⚠ Ссылка в конструктор строится СБОРЩИКОМ, а не склейкой строк. Session 52:
 // ровно здесь и на девяти страницах пиктограмм стоял `?cas=${casEnc}` без
 // проверки формы, и у 156 записей Annex VI в адрес уезжала склейка
@@ -129,11 +130,11 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
   // Filtering. s130: one list for the rows and the counter (they were two copies of the same code);
   // «GHS02» typed into the search is the pictogram filter; HCl, NaOH, EC and index numbers are exact hits first.
   const typedPictogram = pictogramQuery(queryNorm)
-  const matched = useMemo(() => {
+  const localMatched = useMemo(() => {
     let list = typedPictogram
       ? all.filter(s => (s.ghs_pictogram_codes ?? []).includes(typedPictogram))
       : queryNorm.length >= 2
-        ? withExactFirst(exactHits(all, queryNorm), fuse.search(queryNorm).map(r => r.item))
+        ? searchRows(all, queryNorm, () => fuse.search(queryNorm).map(r => r.item))
         : all
 
     if (picFilters.length > 0) {
@@ -148,15 +149,26 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
 
     return list
   }, [queryNorm, typedPictogram, picFilters, signalFilter, all, fuse])
+
+  // s150: what the snapshot cannot know — a later CAS number of a group entry, a name in another language — is asked
+  // from the server, only when the search box alone narrowed the list to nothing (see remoteLookup.ts).
+  const askRemote = !loading && queryNorm.length >= 2 && localMatched.length === 0 && picFilters.length === 0 && !signalFilter
+  const remote = useRemoteLookup(queryNorm, askRemote)
+  const matched = useMemo(
+    () => (askRemote && remote.candidates.length ? rowsForCandidates(all, remote.candidates) : localMatched),
+    [askRemote, remote, localMatched, all],
+  )
+  const foundRemotely = askRemote && matched.length > 0 ? remoteNote(remote.candidates) : null
   const results = useMemo(() => matched.slice(0, 100), [matched])
 
   // «Искал и не нашёл» (s88, сигнал E): только по строке поиска, без фильтров
   useEffect(() => {
     const typed = query.trim()
     if (loading || queryNorm.length < 2 || picFilters.length > 0 || signalFilter) { cancelSearchMiss('substances'); return }
-    if (results.length === 0) logSearchMiss('substances', typed)
+    // s150: a miss is a miss only after the server has answered too
+    if (results.length === 0 && remote.status !== 'pending') logSearchMiss('substances', typed)
     else cancelSearchMiss('substances')
-  }, [query, results, loading, picFilters, signalFilter])
+  }, [query, results, loading, picFilters, signalFilter, remote.status])
 
   const togglePic = (code: string) => {
     setPicFilters(prev =>
@@ -257,10 +269,11 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
       {/* Счётчик */}
       <p className="text-sm text-gray-500">
         {total === 0
-          ? 'No substances match these filters.'
+          ? remote.status === 'pending' ? 'Looking in the other language versions and in the group entries of Annex VI…' : 'No substances match these filters.'
           : total > 100
           ? `Showing first 100 of ${total} substances`
           : `${total} substance${total === 1 ? '' : 's'}`}
+        {foundRemotely && <span> — {foundRemotely}</span>}
       </p>
 
       {/* Список */}
@@ -268,7 +281,7 @@ export default function SubstanceFilterBrowse({ onSelectSubstance }: Props = {})
         <div className="text-center py-12 text-gray-400 text-sm">
           {isWaterQuery(queryNorm)
             ? 'Water is not a hazardous substance under GHS or CLP, so it has no entry in this reference.'
-            : 'No substances found. Try different filters.'}
+            : remote.status === 'pending' ? 'Searching…' : 'No substances found. Try different filters.'}
         </div>
       ) : (
         <ul className="divide-y divide-gray-200 border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">

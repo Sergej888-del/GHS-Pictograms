@@ -50,7 +50,8 @@ import { substanceNameFull, truncateName } from '../lib/substanceName'
 import { ecForDisplay, casForDisplay, casShapeOk } from '../lib/substanceIdentifiers'
 import SaveResultButton from './SaveResultButton'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery, exactHits, withExactFirst, isWaterQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, searchRows, isWaterQuery } from '../lib/searchQuery'
+import { useRemoteLookup, rowsForCandidates, remoteNote } from '../lib/remoteLookup'
 
 // SDS Manager affiliate — the callout already tells the reader to verify against
 // the SDS; this link serves that exact moment. fp_sid is shared with ATE; since s89
@@ -316,16 +317,27 @@ export default function StorageTool() {
     [all],
   )
 
-  const filtered = useMemo(() => {
+  const localFiltered = useMemo(() => {
     // №149 (s91): общая чистка (NFKC, тире, подпись «CAS») — ДО островной norm()
     const typed = normalizeSearchQuery(query)
     const q = norm(typed)
     // s130: index numbers (no Fuse key here) and exact synonyms such as «HNO3» come first
-    let list = q.length >= 2 ? withExactFirst(exactHits(all, typed), fuse.search(q).map(r => r.item)) : all
+    let list = q.length >= 2 ? searchRows(all, typed, () => fuse.search(q).map(r => r.item)) : all
     const pic = HAZARD_CHIPS.find(c => c.label === chip)?.pic
     if (pic) list = list.filter(s => (s.ghs_pictogram_codes ?? []).includes(pic))
     return list
   }, [query, chip, all, fuse])
+
+  // s150: what the snapshot cannot know — a later CAS number of a group entry, a name in another language — is asked
+  // from the server, only when the search box alone (no pictogram chip) narrowed the list to nothing (remoteLookup.ts).
+  const queryNorm = normalizeSearchQuery(query)
+  const askRemote = !loading && norm(queryNorm).length >= 2 && chip === 'All' && localFiltered.length === 0
+  const remote = useRemoteLookup(queryNorm, askRemote)
+  const filtered = useMemo(
+    () => (askRemote && remote.candidates.length ? rowsForCandidates(all, remote.candidates) : localFiltered),
+    [askRemote, remote, localFiltered, all],
+  )
+  const foundRemotely = askRemote && filtered.length > 0 ? remoteNote(remote.candidates) : null
 
   const shown = filtered.slice(0, 60)
 
@@ -334,9 +346,10 @@ export default function StorageTool() {
   useEffect(() => {
     const q = query.trim()
     if (loading || normalizeSearchQuery(q).length < 2 || chip !== 'All') { cancelSearchMiss('storage-matrix'); return }
-    if (filtered.length === 0) logSearchMiss('storage-matrix', q)
+    // s150: a miss is a miss only after the server has answered too
+    if (filtered.length === 0 && remote.status !== 'pending') logSearchMiss('storage-matrix', q)
     else cancelSearchMiss('storage-matrix')
-  }, [query, filtered, loading, chip])
+  }, [query, filtered, loading, chip, remote.status])
 
   // Fetch the verdict whenever the selected CAS changes; keep the URL shareable.
   useEffect(() => {
@@ -544,6 +557,7 @@ export default function StorageTool() {
 
           <p className="tool-count">
             {loading ? 'Loading substances…' : `${filtered.length} of ${all.length} substances`}
+            {foundRemotely && <span> — {foundRemotely}</span>}
           </p>
 
           {!loading && (
@@ -552,7 +566,7 @@ export default function StorageTool() {
                 <li className="tool-empty">
                   {isWaterQuery(normalizeSearchQuery(query))
                     ? 'Water is not a hazardous substance under GHS or CLP, so it has no storage class here.'
-                    : 'No substances match.'}
+                    : remote.status === 'pending' ? 'Searching…' : 'No substances match.'}
                 </li>
               ) : (
                 shown.map(s => (

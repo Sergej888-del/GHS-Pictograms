@@ -18,6 +18,7 @@
 // Ничего личного в нём нет, и ни с чем он не связан.
 
 import { getTurnstileToken } from './turnstile'
+import { normalizeSearchQuery, worthLoggingMiss } from './searchQuery'
 
 const VISITOR_KEY = 'ghsp_visitor'
 let sessionVisitor: string | null = null
@@ -92,14 +93,19 @@ export function recordToolFeedback(tool: string, wants: string[], comment: strin
 /**
  * «Искал и не нашёл». Вызывается из островов на КАЖДОЕ состояние «запрос ≥ 2 знаков,
  * результатов 0», поэтому вся дисциплина здесь:
- *   • отправка через 900 мс тишины — пока человек печатает, ничего не уходит;
+ *   • отправка после паузы — пока человек печатает, ничего не уходит;
  *   • расширение уже отправленного промаха («acetonx» → «acetonxy») не отправляется:
  *     это тот же промах; новая строка — только когда запрос перестал быть его продолжением;
  *   • тот же запрос дважды за сессию не уходит (RPC ещё и сам гасит дубли за день).
  * Логировать можно смело: строка поиска — не персональные данные, а название вещества.
+ *
+ * s150: the pause is 2.5 s, not 0.9 s, and `worthLoggingMiss` (searchQuery.ts) decides what is a query at all — a
+ * number caught half-typed and the tail of a query being deleted are not. Everything sent for a tool is remembered,
+ * not only the last query: the tail of the first of three misses is still a tail.
  */
+const MISS_QUIET_MS = 2500
 const missTimers = new Map<string, number>()
-const missSent = new Map<string, string>() // tool → последний отправленный запрос (в нижнем регистре)
+const missSent = new Map<string, string[]>() // tool → every query sent from this page, cleaned and lower-case
 
 export function logSearchMiss(tool: string, query: string): void {
   if (typeof window === 'undefined') return
@@ -107,15 +113,14 @@ export function logSearchMiss(tool: string, query: string): void {
   const prev = missTimers.get(tool)
   if (prev) window.clearTimeout(prev)
   if (q.length < 2 || q.length > 120) return
-  const norm = q.toLowerCase()
-  const last = missSent.get(tool)
-  if (last && (norm === last || norm.startsWith(last))) return
+  const sent = missSent.get(tool) ?? []
+  if (!worthLoggingMiss(q, sent)) return
   const t = window.setTimeout(() => {
     missTimers.delete(tool)
-    missSent.set(tool, norm)
+    missSent.set(tool, [...(missSent.get(tool) ?? []), normalizeSearchQuery(q).toLowerCase()])
     void signal('miss', { tool, query: q })
     track('search_miss', { tool, query_length: q.length })
-  }, 900)
+  }, MISS_QUIET_MS)
   missTimers.set(tool, t)
 }
 

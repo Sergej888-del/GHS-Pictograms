@@ -4,7 +4,8 @@ import { loadSubstancesIndex } from '../lib/substancesIndexData'
 import { substanceName, substanceNameFull } from '../lib/substanceName'
 import { casForDisplay, ecForDisplay, casShapeOk } from '../lib/substanceIdentifiers'
 import { logSearchMiss, cancelSearchMiss } from '../lib/toolSignals'
-import { normalizeSearchQuery, exactHits, withExactFirst, isWaterQuery, pictogramQuery } from '../lib/searchQuery'
+import { normalizeSearchQuery, searchRows, isWaterQuery, pictogramQuery } from '../lib/searchQuery'
+import { useRemoteLookup, rowsForCandidates, remoteNote } from '../lib/remoteLookup'
 import {
   LM_PARAM, LM_STICKY_PARAMS, LABEL_MAKER_BASE, labelMakerHref, parseLabelMakerParams,
   readReturnBase,
@@ -167,11 +168,11 @@ export default function SubstancePicker({ branchPaths = [] }: Props) {
 
   // s130: «GHS02» typed into the search is the pictogram filter; HCl, NaOH, EC and index numbers are exact hits first.
   const typedPictogram = pictogramQuery(queryNorm)
-  const results = useMemo(() => {
+  const localResults = useMemo(() => {
     let list = typedPictogram
       ? all.filter((s) => (s.ghs_pictogram_codes ?? []).includes(typedPictogram))
       : queryNorm.length >= 2
-        ? withExactFirst(exactHits(all, queryNorm), fuse.search(queryNorm).map((r) => r.item))
+        ? searchRows(all, queryNorm, () => fuse.search(queryNorm).map((r) => r.item))
         : all
     if (letter) list = list.filter((s) => firstLetter(substanceName(s)) === letter)
     if (picFilters.length > 0) {
@@ -181,14 +182,25 @@ export default function SubstancePicker({ branchPaths = [] }: Props) {
     return list
   }, [queryNorm, typedPictogram, letter, picFilters, signalFilter, all, fuse])
 
+  // s150: what the snapshot cannot know — a later CAS number of a group entry, a name in another language — is asked
+  // from the server, only when the search box alone narrowed the list to nothing (see remoteLookup.ts).
+  const askRemote = !loading && queryNorm.length >= 2 && localResults.length === 0 && !letter && picFilters.length === 0 && !signalFilter
+  const remote = useRemoteLookup(queryNorm, askRemote)
+  const results = useMemo(
+    () => (askRemote && remote.candidates.length ? rowsForCandidates(all, remote.candidates) : localResults),
+    [askRemote, remote, localResults, all],
+  )
+  const foundRemotely = askRemote && results.length > 0 ? remoteNote(remote.candidates) : null
+
   // «Искал и не нашёл» (s88, сигнал E): только по строке поиска, без фильтров — иначе
   // промахом считалась бы буква или пиктограмма, а не вещество.
   useEffect(() => {
     const typed = query.trim()
     if (loading || queryNorm.length < 2 || letter || picFilters.length > 0 || signalFilter) { cancelSearchMiss('label-maker'); return }
-    if (results.length === 0) logSearchMiss('label-maker', typed)
+    // s150: a miss is a miss only after the server has answered too
+    if (results.length === 0 && remote.status !== 'pending') logSearchMiss('label-maker', typed)
     else cancelSearchMiss('label-maker')
-  }, [query, results, loading, letter, picFilters, signalFilter])
+  }, [query, results, loading, letter, picFilters, signalFilter, remote.status])
 
   /** Какие буквы вообще что-то дадут — пустые кнопки не должны выглядеть живыми. */
   const letterHas = useMemo(() => {
@@ -311,12 +323,17 @@ export default function SubstancePicker({ branchPaths = [] }: Props) {
               : capped
                 ? `First ${nf(UNFILTERED_MAX)} of ${nf(results.length)} — pick a letter or search to see the rest`
                 : `${nf(results.length)} substance${results.length === 1 ? '' : 's'}`}
+            {foundRemotely && <span> — {foundRemotely}</span>}
           </p>
           <a href={backHref} className="tool-preview-all">← Back to the label maker</a>
         </div>
 
         {!loading && (
-          shown.length === 0 ? (
+          shown.length === 0 && remote.status === 'pending' ? (
+            <div className="tool-blank">
+              <p className="s">Looking in the other language versions and in the group entries of Annex VI…</p>
+            </div>
+          ) : shown.length === 0 ? (
             <div className="tool-blank">
               <p className="t">Nothing matches</p>
               {isWaterQuery(queryNorm) ? (

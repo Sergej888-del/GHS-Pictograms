@@ -14,7 +14,7 @@
 
 import type { EventContext } from '@cloudflare/workers-types';
 import { corsHeaders, fail, json, loadProfiles, rateLimit, rpc, tooMany, type Env } from './_shared.ts';
-import { normalizeSearchQuery } from '../../../src/lib/searchQuery.ts';
+import { identifierTokens, normalizeSearchQuery } from '../../../src/lib/searchQuery.ts';
 
 interface Candidate {
   indexNumber: string;
@@ -24,6 +24,9 @@ interface Candidate {
   hCodes: string[] | null;
   formsSharingCas: number;
   pairs: number;
+  exactName?: boolean;
+  /** SQL 173: how an entry was found when not by its own number or English name — a later CAS number of a group entry, a name in another language. */
+  matched?: { by: 'cas_member' } | { by: 'name'; lang: string; text: string } | null;
 }
 
 export async function onRequestGet(
@@ -36,7 +39,11 @@ export async function onRequestGet(
   }
 
   // №149 (s91): та же чистка, что в островах — прямой вызов API тоже видит «ＣＡＳ １０８－８８－３»
-  const q = normalizeSearchQuery(new URL(request.url).searchParams.get('q'));
+  const url = new URL(request.url);
+  const q = normalizeSearchQuery(url.searchParams.get('q'));
+  // s150: the other search boxes ask here after their own index found nothing. They need the entries only, not the
+  // classification cards, and they must not spend the hourly allowance of the classifier's own search.
+  const brief = url.searchParams.get('brief') === '1';
   if (q.length < 2) {
     return json({ ok: true, query: q, candidates: [], profiles: {} });
   }
@@ -48,15 +55,31 @@ export async function onRequestGet(
   // лимит свой, отдельным ведром, чтобы набор в поле не съедал квоту расчётов.
   let rate;
   try {
-    rate = await rateLimit(env, request, 'lookup');
+    rate = await rateLimit(env, request, brief ? 'lookup-brief' : 'lookup');
   } catch {
     return fail(503, 'RATE_LIMIT_UNAVAILABLE', 'Search is busy. Try again in a minute.');
   }
   if (!rate.allowed) return tooMany(rate);
 
   try {
-    const candidates = await rpc<Candidate[]>(env, 'classifier_lookup', { p_q: q, p_limit: 10 });
-    const profiles = candidates.length
+    // s150: numbers pasted together with other text («Cetiol OE 629-82-3 211-112-6», a row of section 3 of an SDS) —
+    // each number is looked up on its own; the text around them is not searched. At most four calls: the CAS numbers
+    // first, because one substance often comes with its CAS, EC and index number side by side.
+    const ORDER = { cas: 0, index: 1, ec: 2 } as const;
+    const numbers = identifierTokens(q).sort((a, b) => ORDER[a.kind] - ORDER[b.kind]).slice(0, 4).map((t) => t.value);
+    const lists = await Promise.all((numbers.length ? numbers : [q]).map(
+      (term) => rpc<Candidate[]>(env, 'classifier_lookup', { p_q: term, p_limit: 10 }),
+    ));
+    const seen = new Set<string>();
+    const candidates: Candidate[] = [];
+    for (const list of lists) {
+      for (const c of list) {
+        if (seen.has(c.indexNumber) || candidates.length >= 10) continue;
+        seen.add(c.indexNumber);
+        candidates.push(c);
+      }
+    }
+    const profiles = candidates.length && !brief
       ? await loadProfiles(env, candidates.map((c) => c.indexNumber))
       : {};
     return json({

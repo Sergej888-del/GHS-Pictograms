@@ -60,7 +60,7 @@ export const MCP_TOOLS: readonly McpTool[] = [
   {
     id: 'build_label_link', h: 'Open the label maker',
     asks: 'A CAS number, or the codes of a mixture, with the market and the language.',
-    gives: 'A link that opens our label maker with everything filled in.',
+    gives: 'A link that opens our label maker with everything filled in. On the page you can add a second language: the H and P statements come in all 24 official EU languages.',
     limit: 'It does not print a label. You check and export it on the site.',
     acc: '#f97316', line: '#fed7aa', soft: '#fff7ed', ink: '#c2410c',
   },
